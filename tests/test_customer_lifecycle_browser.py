@@ -17,7 +17,7 @@ def test_lifecycle_and_independent_opportunity_ui(enabled,width):
     folder=Path('docs/images/customer-lifecycle');folder.mkdir(parents=True,exist_ok=True)
     with browser(SimpleNamespace(client=client),width) as (page,errors,calls):
         page.set_viewport_size({'width':width,'height':915 if width==412 else 768})
-        page.goto('https://loyalty.test/crm/customer-lifecycle');page.locator('#lc-customer').fill(str(cid));page.locator('#lc-load').click();expect(page.locator('#lc-profile')).to_contain_text('Paid Customer');expect(page.locator('#lc-profile')).to_contain_text('350.00')
+        page.goto('https://loyalty.test/customers');page.locator('#cw-directory button').filter(has_text='Synthetic returning customer').click();expect(page.locator('#lc-profile')).to_contain_text('Paid Customer');expect(page.locator('#lc-profile')).to_contain_text('350.00')
         page.screenshot(path=str(folder/f'{width}-customer.png'),full_page=True)
         page.goto('https://loyalty.test/crm/sales-pipeline');expect(page.locator('.pl-card')).to_have_count(2);page.screenshot(path=str(folder/f'{width}-opportunities.png'),full_page=True)
         page.goto('https://loyalty.test/crm/whatsapp?conversation='+str(ids[0]));expect(page.locator('select[aria-label="Current opportunity"] option')).to_have_count(2);

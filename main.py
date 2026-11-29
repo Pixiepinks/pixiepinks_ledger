@@ -2125,13 +2125,9 @@ def create_account(
 # ---------------------- Customers ----------------------
 @app.get("/customers", response_class=HTMLResponse)
 def list_customers(request: Request, q:str='',offset:int=0, db: Session = Depends(get_db), user: User = Depends(require_user)):
-    import customer_registration as registration
     if not staff_access.allowed(user,'customers'):raise HTTPException(403,'Customer management access required')
     if offset<0 or offset>100000:raise HTTPException(422,'Invalid customer page')
-    if q:
-        ids={r['id'] for r in registration.search(db,q)['rows']};customers=db.query(Customer).filter(Customer.id.in_(ids)).order_by(Customer.id).all()
-    else:customers=db.query(Customer).order_by(Customer.id).offset(offset).limit(50).all()
-    return templates.TemplateResponse('customers.html',{'request':request,'user':user,'customers':customers,'summaries':{c.id:registration.describe(db,c) for c in customers},'csrf_token':_csrf_token(request),'registration_key':secrets.token_urlsafe(24),'q':q,'offset':offset},headers={'Cache-Control':'private, no-store'})
+    return templates.TemplateResponse('customer_lifecycle.html',{'request':request,'user':user,'page_title':'Customer Management','csrf_token':_csrf_token(request),'workspace_default':'customers','initial_q':q,'initial_page':offset//20+1},headers={'Cache-Control':'private, no-store'})
 
 @app.post('/customers')
 def create_customer(request:Request,name:str=Form(...),email:str=Form(''),phone:str=Form(''),csrf_token:str=Form(''),registration_key:str=Form(''),db:Session=Depends(get_db),user:User=Depends(require_user)):
