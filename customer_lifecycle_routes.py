@@ -30,9 +30,8 @@ def build_router(get_db,require_user,csrf,token,templates):
         feature()
         if not staff_access.allowed(user,'customers'):raise HTTPException(403,'Customer management required')
         value=service.projection(db,cid)
-        from sqlalchemy import or_,and_
-        canonical_orders=db.query(SalesOrder.id).filter(SalesOrder.customer_id==cid)
-        opportunities=pipeline.scope(db,user).filter(or_(O.customer_id==cid,and_(O.customer_id.is_(None),O.order_id.in_(canonical_orders)))).order_by(O.id.desc()).limit(100).all() if settings.SALES_PIPELINE_ENABLED else []
+        from opportunity_identity import customer_opportunities
+        opportunities=customer_opportunities(db,pipeline.scope(db,user),cid) if settings.SALES_PIPELINE_ENABLED else []
         value['opportunities']=pipeline.batch(db,opportunities)
         value['opportunity_summary']={k:sum((v['stage'] not in {'CLOSED','CONFIRMED'}) if k=='active' else v.get('won',False) if k=='won' else v['stage']=='CLOSED' for v in value['opportunities']) for k in ['active','won','lost']}
         if staff_access.allowed(user,'loyalty.members.view'):

@@ -41,6 +41,16 @@ def stage(o,lead):
     if o.independent:return o.data.get('stage','NEW')
     return STAGES.get(lead.status,'CLOSED') if o.active_conversation_id else o.data.get('stage','CLOSED')
 
+
+def projected_stage(o,lead,order=None):
+    """Stage shown by lifecycle/pipeline views; selection is not closure."""
+    current=stage(o,lead)
+    if o.independent:return current
+    if current=='CONFIRMED' and not (order and order.crm_conversation_id==o.conversation_id and convertible(order)):
+        return 'PAYMENT' if lead and lead.status=='PAID' else 'INTERESTED'
+    return current
+
+
 def parsed_date(value):
     if value in (None,''):return None
     try:return date.fromisoformat(value).isoformat()
@@ -108,10 +118,9 @@ def batch(db,rows):
     messages={m.phone_number:m.message_text or '' for m in db.query(M).join(last,M.id==last.c.mid).filter(last.c.position==1)}
     result=[]
     for o in rows:
-        c=cs[o.conversation_id];l=ls[o.lead_id];d={k:v for k,v in o.data.items() if k!='investigation'};s=stage(o,l);order=orders.get(d.get('order_id'))
+        c=cs[o.conversation_id];l=ls[o.lead_id];d={k:v for k,v in o.data.items() if k!='investigation'};order=orders.get(d.get('order_id'));s=projected_stage(o,l,order)
         # A status label alone is never evidence of authoritative order conversion.
         valid=bool(order and order.crm_conversation_id==c.id and convertible(order))
-        if s=='CONFIRMED' and not valid:s='PAYMENT' if l.status=='PAID' else 'INTERESTED'
         linked=bool(order and order.crm_conversation_id==c.id)
         total=Decimal(str(order.grand_total)) if linked else Decimal(d['agreed']) if d.get('agreed') else None
         verified=paid.get((order.id,order.currency),Decimal(0)) if linked else None
