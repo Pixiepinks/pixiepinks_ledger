@@ -1,0 +1,68 @@
+{
+  "baseline_main": "dfe8261",
+  "distinct_final_results": {
+    "passed": 460
+  },
+  "deduplication": "JUnit classname + testcase name; overlapping later reruns replace earlier outcomes and are not added again.",
+  "reports": [
+    {
+      "report": "calculator-inbox-regression.xml",
+      "tests": "158",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "163.793",
+      "timestamp": "2026-11-29T17:41:07.392523+00:00"
+    },
+    {
+      "report": "calculator-management-regression.xml",
+      "tests": "234",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "226.671",
+      "timestamp": "2026-11-29T17:41:16.532665+00:00"
+    },
+    {
+      "report": "calculator-final-verified.xml",
+      "tests": "66",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "50.609",
+      "timestamp": "2026-11-29T17:51:56.295022+00:00"
+    },
+    {
+      "report": "calculator-browser-final.xml",
+      "tests": "19",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "54.265",
+      "timestamp": "2026-11-29T17:54:32.960186+00:00"
+    }
+  ],
+  "passing_cases_by_module": {
+    "tests.test_active_opportunity_diagnostics": 18,
+    "tests.test_crm_whatsapp_inbox": 14,
+    "tests.test_customer_lifecycle": 35,
+    "tests.test_customer_registration_browser": 5,
+    "tests.test_customer_workspace": 21,
+    "tests.test_customer_workspace_browser": 12,
+    "tests.test_loyalty": 60,
+    "tests.test_loyalty_postgres": 5,
+    "tests.test_manual_unread": 8,
+    "tests.test_order_recipient_identity": 1,
+    "tests.test_sales_orders_phase1": 10,
+    "tests.test_sales_orders_phase2": 9,
+    "tests.test_sales_pipeline": 31,
+    "tests.test_sales_pipeline_reconciliation": 52,
+    "tests.test_smart_calculator": 49,
+    "tests.test_smart_calculator_browser": 19,
+    "tests.test_whatsapp_inbox_lead_status": 10,
+    "tests.test_whatsapp_outbound_media": 33,
+    "tests.test_whatsapp_quick_messages": 29,
+    "tests.test_whatsapp_reply_context": 39
+  },
+  "environment": "Local synthetic SQLite/disposable PostgreSQL, Node engine execution, mocked provider/hardware APIs and routed headless Chromium. Physical Android and real clipboard permissions remain operator acceptance."
+}
