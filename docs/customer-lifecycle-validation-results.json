@@ -1,0 +1,102 @@
+{
+  "distinct_passed": 503,
+  "unresolved_failures": 0,
+  "unresolved_skips": 0,
+  "runs": [
+    {
+      "report": "lifecycle-core.xml",
+      "tests": 97,
+      "passed": 97,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "report": "lifecycle-broad.xml",
+      "tests": 288,
+      "passed": 287,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "report": "lifecycle-final-ui-pg.xml",
+      "tests": 61,
+      "passed": 61,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "report": "lifecycle-financial-pg.xml",
+      "tests": 146,
+      "passed": 145,
+      "failed": 0,
+      "skipped": 1
+    },
+    {
+      "report": "lifecycle-skipped-pg.xml",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "report": "lifecycle-final.xml",
+      "tests": 34,
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "report": "lifecycle-off-history.xml",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "report": "lifecycle-lost-filter.xml",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "report": "lifecycle-final-safety.xml",
+      "tests": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "report": "lifecycle-probe.xml",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "report": "lifecycle-existing-association.xml",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "report": "lifecycle-final-inbox-browser.xml",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "resolved_findings": [
+    "SQLite migration rollback foreign-key name compatibility fixed and rerun successfully",
+    "Conditional fulfillment test skipped on SQLite, explicitly passed on disposable PostgreSQL",
+    "Inbox initialization race fixed; desktop and Android-sized browser actions passed"
+  ],
+  "source_tests": "Disposable SQLite/PostgreSQL; mocked Shopify/WhatsApp/Windows hardware",
+  "production_mutations": 0,
+  "shopify_requests": 0,
+  "whatsapp_messages": 0,
+  "physical_printer_validation": false,
+  "migration": "20261129_63"
+}

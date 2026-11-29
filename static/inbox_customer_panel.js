@@ -15,6 +15,7 @@ function render(value){
   rows.push(['customer','Customer',value.name+' · ID '+value.customer_id],['mobile','Registered mobile',value.mobile||'Unavailable']);
   if(value.membership_id)rows.push(['membership','Membership',value.membership_id]);
   if(value.state==='SUGGESTED')rows.push(['status','Membership status',value.membership_status==='PENDING_FIRST_PURCHASE'?'Pending first qualifying purchase':value.membership_status==='PENDING_ACTIVATION'?'Membership activation pending':value.membership_status.replaceAll('_',' ')]);
+  if(value.lifecycle){const l=value.lifecycle;rows.push(['lifecycle','Customer lifecycle',({NEW:'New Customer',PAID:'Paid Customer',REPEAT:'Repeat Customer'})[l.classification]],['segments','Segments',l.segments.join(', ')||'None'],['lifecycle-count','Verified paid orders',l.qualifying_count],['lifecycle-sales','Lifetime net sales',money(l.lifetime_net)],['first-purchase','First purchase',localTime(l.first_purchase_at)],['last-purchase','Last purchase',localTime(l.last_purchase_at)]);}
   rows.push(['purchases','Qualifying purchases',value.qualifying_count]);
   if(Object.hasOwn(value,'lifetime_net'))rows.push(['lifetime','Lifetime purchases',money(value.lifetime_net)]);
   if(Object.hasOwn(value,'lifetime_savings'))rows.push(['savings','Loyalty savings',money(value.lifetime_savings)]);

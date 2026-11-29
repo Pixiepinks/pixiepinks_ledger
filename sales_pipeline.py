@@ -37,7 +37,9 @@ def authorize(user):
 def manageable(db,u,c):
     if not access.permissions(db,u,c)['can_manage']:raise HTTPException(403,'Conversation owner or administrator required')
 
-def stage(o,lead):return STAGES.get(lead.status,'CLOSED') if o.active_conversation_id else o.data.get('stage','CLOSED')
+def stage(o,lead):
+    if o.independent:return o.data.get('stage','NEW')
+    return STAGES.get(lead.status,'CLOSED') if o.active_conversation_id else o.data.get('stage','CLOSED')
 
 def parsed_date(value):
     if value in (None,''):return None
@@ -82,7 +84,11 @@ def ensure(db,lead,actor=None,*,new_intent=False):
 
 def scope(db,u):
     ids=access.scope(db.query(C.id),u).subquery()
-    return db.query(O).filter(O.conversation_id.in_(select(ids.c.id)))
+    visible=O.conversation_id.in_(select(ids.c.id))
+    if allowed(u,'customers'):
+        from sqlalchemy import and_,or_
+        visible=or_(visible,and_(O.conversation_id.is_(None),O.independent==1,True if u.role=='ADMIN' else O.assigned_user_id==u.id))
+    return db.query(O).filter(visible)
 
 def due_label(value,now=None):
     if not value:return 'Date not confirmed'
@@ -90,6 +96,8 @@ def due_label(value,now=None):
     return f'Overdue by {-n} days' if n<0 else 'Due today' if n==0 else 'Due tomorrow' if n==1 else f'Due in {n} days'
 
 def batch(db,rows):
+    standalone=[o for o in rows if o.conversation_id is None]
+    rows=[o for o in rows if o.conversation_id is not None]
     cids={o.conversation_id for o in rows};lids={o.lead_id for o in rows}
     cs={c.id:c for c in db.query(C).filter(C.id.in_(cids or [-1]))};ls={l.id:l for l in db.query(Lead).filter(Lead.id.in_(lids or [-1]))}
     orders={v.id:v for v in db.query(SalesOrder).filter(SalesOrder.id.in_([o.data.get('order_id') for o in rows if o.data.get('order_id')] or [-1]))}
@@ -109,6 +117,9 @@ def batch(db,rows):
         verified=paid.get((order.id,order.currency),Decimal(0)) if linked else None
         outstanding=max(Decimal(0),total-verified) if linked and order.currency=='LKR' else total if not order and total is not None else None
         result.append({**d,'id':o.id,'version':o.version,'conversation_id':c.id,'assignment_version':c.assignment_version,'lead_status':l.status if o.active_conversation_id else d.get('archived_lead_status',CANONICAL.get(s,'LOST')),'stage':s,'source_stage':STAGES.get(l.status,'CLOSED') if o.active_conversation_id else s,'label':LABELS[s],'name':c.customer_name or l.customer_name,'phone':c.phone_number,'assigned_id':c.assigned_to_user_id,'assigned':users.get(c.assigned_to_user_id,'Unassigned'),'message':messages.get(c.phone_number,''),'activity_at':(c.last_customer_message_at or c.last_message_at or o.created_at).replace(tzinfo=timezone.utc).astimezone(TZ).isoformat(),'created_at':o.created_at.replace(tzinfo=timezone.utc).astimezone(TZ).isoformat(),'verified':str(verified) if verified is not None else None,'outstanding':str(outstanding) if outstanding is not None else None,'total':str(total) if total is not None else None,'review_required':STAGES.get(l.status)=='CONFIRMED' and not valid,'order':{'id':order.id,'number':order.internal_order_number,'status':order.order_status,'payment':order.payment_status,'shopify':order.shopify_order_name if order.shopify_order_id else None,'customer_id':order.customer_id,'currency':order.currency,'confirmed':valid} if linked else None,'due_label':due_label(d.get('payment_date') if s=='PAYMENT' else d.get('purchase_date')),'current':o.active_conversation_id is not None})
+    if settings.CUSTOMER_LIFECYCLE_ENABLED or settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED:
+        import customer_lifecycle_views
+        customer_lifecycle_views.enrich(db,rows,result)
     for value in result:
         value['status_label']=display_status(value['lead_status'],value['verified'])
         if value['order'] and value['order']['confirmed']:
@@ -117,6 +128,9 @@ def batch(db,rows):
         value['payment_due']=date_state(value.get('payment_date'))
         value['purchase_due']=date_state(value.get('purchase_date'))
         value['followup_due']=date_state(value.get('followup_date'))
+    if standalone:
+        import customer_lifecycle_views
+        result.extend(customer_lifecycle_views.standalone(db,standalone))
     return result
 
 def filtered(items,p,u,*,include_closed=False):
@@ -127,7 +141,14 @@ def filtered(items,p,u,*,include_closed=False):
     if p.get('date_type','created_at') not in {'created_at','payment_date','purchase_date','followup_date'}:raise HTTPException(422,'Choose a date type')
     def keep(v):
         if p.get('stage') and v['stage']!=p['stage']:return False
-        if not include_closed and not p.get('stage') and v['stage']=='CLOSED':return False
+        if p.get('lifecycle') and v.get('lifecycle',{}).get('classification')!=p['lifecycle']:return False
+        if p.get('customer_type')=='returning' and v.get('lifecycle',{}).get('classification') not in {'PAID','REPEAT'}:return False
+        if p.get('customer_type')=='new' and v.get('lifecycle',{}).get('classification')!='NEW':return False
+        if p.get('channel') and v.get('channel')!=p['channel']:return False
+        if p.get('outcome')=='active' and v['stage'] in {'CLOSED','CONFIRMED'}:return False
+        if p.get('outcome')=='won' and not v.get('won'):return False
+        if p.get('outcome')=='lost' and v['stage']!='CLOSED':return False
+        if not include_closed and not p.get('stage') and p.get('outcome')!='lost' and v['stage']=='CLOSED':return False
         if p.get('priority') and v.get('priority')!=p['priority']:return False
         staff=p.get('staff','')
         if staff=='mine' and v['assigned_id']!=u.id:return False
@@ -156,9 +177,9 @@ def report(db,u,p,*,export=False):
     # Bounded, batched projection; explicit limit fails rather than silently truncating totals.
     query=scope(db,u)
     staff=p.get('staff','')
-    if staff=='mine':query=query.filter(O.conversation_id.in_(db.query(C.id).filter(C.assigned_to_user_id==u.id)))
-    elif staff=='unassigned':query=query.filter(O.conversation_id.in_(db.query(C.id).filter(C.assigned_to_user_id.is_(None))))
-    elif staff.isdigit():query=query.filter(O.conversation_id.in_(db.query(C.id).filter(C.assigned_to_user_id==int(staff))))
+    if staff=='mine' and not settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED:query=query.filter(O.conversation_id.in_(db.query(C.id).filter(C.assigned_to_user_id==u.id)))
+    elif staff=='unassigned' and not settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED:query=query.filter(O.conversation_id.in_(db.query(C.id).filter(C.assigned_to_user_id.is_(None))))
+    elif staff.isdigit() and not settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED:query=query.filter(O.conversation_id.in_(db.query(C.id).filter(C.assigned_to_user_id==int(staff))))
     if p.get('priority'):query=query.filter(O.data['priority'].as_string()==p['priority'])
     date_column={'payment_date':O.payment_date,'purchase_date':O.purchase_date,'followup_date':O.followup_date,'created_at':O.created_at}.get(p.get('date_type','created_at'))
     if date_column is None:raise HTTPException(422,'Invalid date type')
@@ -178,7 +199,7 @@ def report(db,u,p,*,export=False):
     pending=[v for v in items if v['stage']=='PAYMENT'];future=[v for v in items if v['stage']=='FUTURE']
     kpi={'open':sum(v['stage'] in {'NEW','INTERESTED','PAYMENT','FUTURE'} for v in items),'pending':len(pending),'pending_value':total(pending,'outstanding'),'pending_unknown':sum(v.get('outstanding') is None for v in pending),'week':sum(bool(v.get('payment_date') and week<=date.fromisoformat(v['payment_date'])<=week+timedelta(days=6)) for v in pending),'week_start':str(week),'week_end':str(week+timedelta(days=6)),'future':len(future),'future_value':total(future,'estimated'),'future_unknown':sum(v.get('estimated') is None for v in future)}
     sort_items(items,p.get('sort','default'),now)
-    for value in items:value['can_edit']=bool(value['current'] and (u.role=='ADMIN' or value['assigned_id']==u.id))
+    for value in items:value['can_edit']=bool(((value['current'] and not value.get('independent')) or (value.get('independent') and settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED)) and (u.role=='ADMIN' or value['assigned_id']==u.id))
     if export:return items
     counts={s:sum(v['stage']==s for v in items) for s in LABELS}
     offset=int(p.get('offset','0'));limit=50
@@ -211,6 +232,11 @@ def report(db,u,p,*,export=False):
     return {'columns':board,'counts':counts,'kpi':kpi,'offset':offset,'limit':limit,'limits':limits,'offsets':offsets,'report':{'expected_payments':expected,'potential_purchases_by_period':future_periods,'staff':staff,'confirmed_order_value':total([v for v in unique.values() if v['order']['currency']=='LKR'],'total'),'verified_received_applied':total([v for v in unique.values() if v['order']['currency']=='LKR'],'verified'),'overdue_expected':total([v for v in pending if v.get('payment_date') and v['payment_date']<str(now)],'outstanding'),'unknown_values':sum(v.get('total') is None and v.get('estimated') is None for v in items),'conversion':{'cohort':'Filtered opportunity creation dates and staff scope; closed/lost included unless a specific stage is selected; one purchase intent per opportunity','converted':sum(bool(v['order'] and v['order']['confirmed']) for v in cohort),'opportunities':len(cohort)}},'integration':{'status':'Configured — live delivery not verified' if settings.META_WHATSAPP_PHONE_NUMBER_ID and settings.META_WHATSAPP_ACCESS_TOKEN else 'Not configured'},'today':str(now)}
 
 def update(db,u,oid,p,key):
+    import multiple_opportunities as multi
+    candidate=scope(db,u).filter(O.id==oid).one_or_none()
+    if candidate and candidate.independent:
+        if not multi.enabled():raise HTTPException(409,'Independent opportunity editing is disabled')
+        return multi.update(db,u,candidate,p,key)
     if not isinstance(p,dict) or set(p)-FIELDS-{'version','owner_id','assignment_version'}:raise HTTPException(422,'Unknown opportunity field')
     if not key or len(key)>80:raise HTTPException(422,'Idempotency key required')
     candidate=scope(db,u).filter(O.id==oid).one_or_none()
@@ -300,13 +326,23 @@ def synchronize_lead_commit(db):
     try:
         db.flush()
         for order in orders:
+            if settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED:
+                from customer_lifecycle import purchase
+                verified,error=purchase(db,order)
+                if not error and verified['net']>0:
+                    for independent in db.query(O).filter(O.order_id==order.id,O.independent==1):
+                        if independent.data.get('stage') in {'CONFIRMED','CLOSED'}:continue
+                        old=dict(independent.data);now=datetime.utcnow().isoformat()
+                        independent.data={**old,'stage':'CONFIRMED','stage_since':now,'closed_at':now,'closed_reason':'Verified qualifying paid order'};independent.version+=1
+                        db.add(E(opportunity_id=independent.id,actor_id=getattr(db.info.get('inbox_user'),'id',None),previous=old,current=independent.data,key='verified-won:'+str(uuid4())))
             if not convertible(order):continue
             for linked in db.query(O).filter(O.active_conversation_id==order.crm_conversation_id):
                 if linked.data.get('order_id')!=order.id:continue
+                if linked.independent:continue
                 lead=db.get(Lead,linked.lead_id);lead.status='ORDER_CONFIRMED';leads.append(lead)
         for lead in leads:
             o=ensure(db,lead)
-            if not o:continue
+            if not o or o.independent:continue
             new=STAGES.get(lead.status,'CLOSED')
             if o.data.get('stage')==new and o.data.get('lead_status')==lead.status and o.data.get('product')==(lead.product_interest or '') and o.data.get('followup_date')==stamp(lead.next_followup):continue
             old=dict(o.data);o.data={**old,'stage':new,'lead_status':lead.status,'product':lead.product_interest or '', 'followup_date':stamp(lead.next_followup)};o.followup_date=lead.next_followup;o.version+=1;o.updated_at=datetime.utcnow()
