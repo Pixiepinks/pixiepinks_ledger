@@ -61,8 +61,12 @@ def build_router(get_db,require_user,csrf,token,templates):
     def detail(oid:int,db=Depends(get_db),user=Depends(require_user)):
         s.authorize(user);o=s.scope(db,user).filter(O.id==oid).one_or_none()
         if not o:raise HTTPException(404,'Opportunity not found')
-        c=access.require_visible(db,user,o.conversation_id)
-        return {'opportunity':s.batch(db,[o])[0],'can_edit':access.permissions(db,user,c)['can_manage'] and o.active_conversation_id is not None,'history':[{'previous':{k:x for k,x in v.previous.items() if user.role=='ADMIN' or k!='investigation'},'current':{k:x for k,x in v.current.items() if user.role=='ADMIN' or k!='investigation'},'actor_id':v.actor_id,'at':s.stamp(v.created_at)} for v in db.query(E).filter_by(opportunity_id=oid).order_by(E.id.desc()).limit(50) if user.role=='ADMIN' or v.current.get('source')!='ADMIN_ORDER_RECONCILIATION']}
+        if o.conversation_id is None:
+            import multiple_opportunities as multi
+            can_edit=multi.enabled()
+        else:
+            c=access.require_visible(db,user,o.conversation_id);can_edit=access.permissions(db,user,c)['can_manage']
+        return {'opportunity':s.batch(db,[o])[0],'can_edit':can_edit and (o.active_conversation_id is not None or bool(o.independent and s.settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED)),'history':[{'previous':{k:x for k,x in v.previous.items() if user.role=='ADMIN' or k!='investigation'},'current':{k:x for k,x in v.current.items() if user.role=='ADMIN' or k!='investigation'},'actor_id':v.actor_id,'at':s.stamp(v.created_at)} for v in db.query(E).filter_by(opportunity_id=oid).order_by(E.id.desc()).limit(50) if user.role=='ADMIN' or v.current.get('source')!='ADMIN_ORDER_RECONCILIATION']}
     @r.post('/crm/sales-pipeline/api/{oid:int}')
     async def edit(oid:int,request:Request,db=Depends(get_db),user=Depends(require_user)):
         s.authorize(user);csrf(request);p=await read_body(request)
@@ -77,6 +81,12 @@ def build_router(get_db,require_user,csrf,token,templates):
         s.authorize(user);csrf(request);p=await read_body(request)
         c=access.require_visible(db,user,cid);s.manageable(db,user,c)
         db.query(C).filter_by(id=cid).with_for_update().one()
+        import multiple_opportunities as multi
+        if multi.enabled():
+            try:
+                o=multi.create(db,user,cid,p,request.headers.get('Idempotency-Key',''));db.commit();return {'opportunity':s.batch(db,[o])[0]}
+            except (IntegrityError,OperationalError):
+                db.rollback();raise HTTPException(409,'Concurrent opportunity request; recover using the same key') from None
         current=db.query(O).filter_by(active_conversation_id=cid).one_or_none()
         if current:
             if s.stage(current,db.get(Lead,current.lead_id)) not in {'CLOSED','CONFIRMED'}:return {'opportunity':s.batch(db,[current])[0]}
@@ -151,7 +161,7 @@ def build_router(get_db,require_user,csrf,token,templates):
         if p.get('version')!=o.version:raise HTTPException(409,'Opportunity changed; link existing order after review')
         old=dict(o.data);o.data={**old,'order_id':order.id};o.order_id=order.id;o.version+=1
         db.add(E(opportunity_id=o.id,actor_id=user.id,previous=old,current=o.data,key='order:'+str(uuid4())))
-        if s.convertible(order):
+        if s.convertible(order) and not o.independent:
             db.get(Lead,o.lead_id).status='ORDER_CONFIRMED'
         s.schedule(db,o,c);db.commit();return {'linked':True,'stage':s.stage(o,db.get(Lead,o.lead_id))}
     @r.post('/crm/sales-pipeline/api/{oid:int}/assign')

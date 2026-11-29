@@ -39,6 +39,9 @@
     const time = document.createElement("time"); text(time, c.last_message_at ? inboxTime(c.last_message_at, true) : ""); line.append(name, time);
     const preview = document.createElement("p"); text(preview, c.latest_message || c.phone_number);
     const meta = document.createElement("div"); meta.className = "conversation-meta"; meta.append(badge(c.mode, c.mode.toLowerCase())); const leadStatus = badge(c.lead_status_label || "Not organized", "lead-status"); leadStatus.dataset.leadStatus = c.lead_status || "UNORGANIZED"; leadStatus.setAttribute("aria-label", `Lead status: ${c.lead_status_label || "Not organized"}`); meta.append(leadStatus);
+    if(c.customer_lifecycle){const l=c.customer_lifecycle;meta.append(badge(({NEW:'New Customer',PAID:'Paid Customer',REPEAT:'Repeat Customer'})[l.classification],'lifecycle-'+l.classification.toLowerCase()));const segment=l.segments.includes('VIP')?'VIP':l.segments.includes('LOYAL')?'Loyal':null;if(segment)meta.append(badge(segment,segment==='VIP'?'lifecycle-vip':'lifecycle-loyal'));}
+    if(c.selected_opportunity)meta.append(badge('OP-'+c.selected_opportunity+' · '+(c.opportunity_stage||'NEW')));
+    if(c.active_opportunities>1)meta.append(badge(c.active_opportunities+' active opportunities'));
     if (c.payment_required) meta.append(badge("PAYMENT REQUIRED", "payment"));
     meta.append(badge(c.owner ? c.owner.username + (c.owner.active ? "" : " (inactive)") : "Unassigned"));
     if (c.reply_queue === "needs_reply") {

@@ -34,4 +34,7 @@ def snapshot(db,user,conversation):
     if full:
         result.update(lifetime_net=value['lifetime_net'],lifetime_savings=value['lifetime_savings'],activated_at=value['activated_at'])
         if value['member_id']:result['membership_url']='/crm/loyalty/members/'+str(value['member_id'])
+    if settings.CUSTOMER_LIFECYCLE_ENABLED and relationship=='CONFIRMED_ORDER':
+        import customer_lifecycle
+        result['lifecycle']={k:v for k,v in customer_lifecycle.projection(db,cid).items() if k not in {'orders','exceptions'}}
     return result

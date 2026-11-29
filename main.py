@@ -2367,8 +2367,10 @@ def whatsapp_conversations(response: Response, search: str = "", filter: str = "
     manual_marks=manual_unread.snapshots(db,[row.id for row in rows])
     work_states=conversation_work_service.snapshots(db,rows)
     owner_users=conversation_access.owners(db,rows)
+    import customer_lifecycle_views
+    lifecycle_summaries=customer_lifecycle_views.summaries(db,rows)
     linked_leads={row.whatsapp_conversation_id:row for row in db.query(Lead.id,Lead.status,Lead.whatsapp_conversation_id).filter(Lead.whatsapp_conversation_id.in_([item.id for item in rows] or [-1])).all()}
-    return {"conversations": [{**_conversation_payload(db, row, payment_phones, latest_messages, linked_leads,owner_users,manual_marks), **queue_payloads[row.id],"work":work_states[row.id]} for row in rows],
+    return {"conversations": [{**_conversation_payload(db, row, payment_phones, latest_messages, linked_leads,owner_users,manual_marks), **queue_payloads[row.id],"work":work_states[row.id],**lifecycle_summaries.get(row.id,{})} for row in rows],
             "unread_total": unread_total,"has_more":has_more,"next_offset":offset+len(rows) if has_more else None}
 
 
@@ -3378,6 +3380,7 @@ async def create_sales_order(request: Request, db: Session = Depends(get_db),
         pipeline.manageable(db,user,conversation)
         db.refresh(pipeline_opportunity,with_for_update=True)
         if not pipeline_opportunity.active_conversation_id or payload.get('crm_conversation_id')!=conversation.id:raise HTTPException(409,'Current opportunity/conversation identity changed')
+        if pipeline_opportunity.independent and pipeline_opportunity.customer_id is not None and payload.get('customer_id')!=pipeline_opportunity.customer_id:raise HTTPException(409,'Selected opportunity purchaser differs; review the registered customer before creating an order')
         key='pipeline-order:'+str(pipeline_opportunity.id)
         if pipeline_opportunity.order_id:
             existing_order=db.get(SalesOrder,pipeline_opportunity.order_id)
@@ -4848,3 +4851,8 @@ from monara_routes import build_router as build_monara_router
 app.include_router(build_monara_router(get_db, require_user, _require_csrf, _csrf_token, templates,
     lambda: SessionLocal, lambda raw: upload_whatsapp_audio(raw),
     lambda recipient, media: send_whatsapp_audio(recipient, media, voice=False, return_outcome=True)))
+
+from customer_lifecycle_routes import build_router as build_customer_lifecycle_router
+app.include_router(build_customer_lifecycle_router(get_db,require_user,_require_csrf,_csrf_token,templates))
+templates.env.globals["customer_lifecycle_enabled"]=lambda: settings.CUSTOMER_LIFECYCLE_ENABLED
+templates.env.globals["multiple_opportunities_enabled"]=lambda: settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED

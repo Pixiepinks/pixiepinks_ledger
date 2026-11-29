@@ -6,9 +6,13 @@ from database import Base
 class SalesOpportunity(Base):
     __tablename__='sales_opportunities'
     id=Column(Integer,primary_key=True)
-    conversation_id=Column(Integer,ForeignKey('whatsapp_conversations.id'),nullable=False,index=True)
+    conversation_id=Column(Integer,ForeignKey('whatsapp_conversations.id'),nullable=True,index=True)
     active_conversation_id=Column(Integer,ForeignKey('whatsapp_conversations.id'),unique=True)
-    lead_id=Column(Integer,ForeignKey('leads.id'),nullable=False,index=True)
+    lead_id=Column(Integer,ForeignKey('leads.id'),nullable=True,index=True)
+    customer_id=Column(Integer,ForeignKey('customers.id'),index=True)
+    assigned_user_id=Column(Integer,ForeignKey('users.id'),index=True)
+    independent=Column(Integer,nullable=False,default=0,server_default='0')
+    channel=Column(String(20),nullable=True,index=True)
     order_id=Column(Integer,ForeignKey('sales_orders.id'),unique=True,index=True)
     payment_date=Column(Date,index=True)
     purchase_date=Column(Date,index=True)
@@ -45,3 +49,19 @@ class SalesPipelineControl(Base):
     __tablename__='sales_pipeline_control'
     id=Column(Integer,primary_key=True)
     data=Column(JSON,nullable=False,default=dict)
+
+class CustomerLifecyclePolicy(Base):
+    __tablename__='customer_lifecycle_policy'
+    id=Column(Integer,primary_key=True)
+    version=Column(Integer,nullable=False,default=0)
+    data=Column(JSON,nullable=False,default=dict)
+
+class CustomerLifecycleEvent(Base):
+    __tablename__='customer_lifecycle_events'
+    id=Column(Integer,primary_key=True)
+    actor_id=Column(Integer,ForeignKey('users.id'),nullable=False)
+    customer_id=Column(Integer,ForeignKey('customers.id'),index=True)
+    action=Column(String(40),nullable=False)
+    detail=Column(JSON,nullable=False)
+    key=Column(String(100),nullable=False,unique=True)
+    created_at=Column(DateTime,nullable=False,default=datetime.utcnow)

@@ -84,6 +84,9 @@ class Settings(BaseSettings):
     SHOPIFY_CLIENT_SECRET: Optional[str] = None
     SHOPIFY_WEBHOOK_SECRET: Optional[str] = None
     SHOPIFY_API_VERSION: str = "2026-07"
+    CUSTOMER_LIFECYCLE_ENABLED: bool = False
+    MULTIPLE_SALES_OPPORTUNITIES_ENABLED: bool = False
+    CUSTOMER_LIFECYCLE_REPORTING_ENABLED: bool = False
     SALES_PIPELINE_ENABLED: bool = False
     SALES_PIPELINE_REMINDERS_ENABLED: bool = False
     SALES_ORDERS_ENABLED: bool = False

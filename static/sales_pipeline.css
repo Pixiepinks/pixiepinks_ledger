@@ -12,3 +12,9 @@
 /* Keep all five headings visible on the supported laptop viewport. */
 @media(min-width:1200px) and (max-width:1500px){#pipeline{grid-template-columns:minmax(0,1fr) 250px}.pl-board{grid-template-columns:repeat(5,minmax(0,1fr))}.pl-column>header{padding:10px 7px 6px;flex-basis:108px}.pl-column h3{font-size:13px}.pl-card{padding:9px!important}.pl-card h4{grid-template-columns:17px minmax(0,1fr);gap:3px;font-size:13px}.pl-card h4 .pl-priority{grid-column:2;justify-self:end}.pl-card p{font-size:11px!important}.pl-card .pl-status{font-size:11px}.pl-cards{padding-left:5px;padding-right:5px}}
 .pl-column-prev{flex:0 0 auto;margin:5px 7px 0;font-size:12px!important}
+/* Customer classification is independent of stage and genuine unread counters. */
+.lifecycle-NEW,.lifecycle-new{background:#edf0f4;color:#374151}
+.lifecycle-PAID,.lifecycle-paid{background:#d9f8e5;color:#14532d}
+.lifecycle-REPEAT,.lifecycle-repeat{background:#dbeafe;color:#1e3a8a}
+.lifecycle-LOYAL{background:#ede9fe;color:#5b21b6}
+.lifecycle-VIP{background:#fef3c7;color:#78350f}
