@@ -1,0 +1,91 @@
+{
+  "distinct_passed": 406,
+  "unresolved_failures": 0,
+  "unresolved_skips": 0,
+  "runs": [
+    {
+      "report": "lifecycle-ui-regressions.xml",
+      "passed": 312,
+      "tests": 312
+    },
+    {
+      "report": "lifecycle-ui-all-browser.xml",
+      "passed": 48,
+      "tests": 48
+    },
+    {
+      "report": "lifecycle-ui-final.xml",
+      "passed": 45,
+      "tests": 45
+    },
+    {
+      "report": "lifecycle-ui-identity-final.xml",
+      "passed": 131,
+      "tests": 131
+    },
+    {
+      "report": "lifecycle-ui-delivery.xml",
+      "passed": 16,
+      "tests": 16
+    },
+    {
+      "report": "lifecycle-ui-final-visuals.xml",
+      "passed": 5,
+      "tests": 5
+    },
+    {
+      "report": "lifecycle-ui-postgres.xml",
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "report": "lifecycle-ui-actions-final.xml",
+      "passed": 5,
+      "tests": 5
+    },
+    {
+      "report": "lifecycle-ui-nonmember.xml",
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "report": "lifecycle-ui-keyboard.xml",
+      "passed": 1,
+      "tests": 1
+    },
+    {
+      "report": "lifecycle-ui-inbox-compat.xml",
+      "passed": 15,
+      "tests": 15
+    },
+    {
+      "report": "lifecycle-ui-release-visuals.xml",
+      "passed": 5,
+      "tests": 5
+    }
+  ],
+  "database": "Disposable SQLite and local PostgreSQL; synthetic data and mocked business integrations",
+  "production_mutations": 0,
+  "provider_requests": 0,
+  "whatsapp_messages_sent": 0,
+  "physical_android_verified": false,
+  "migration_required": false,
+  "retained_migration": "20261129_63",
+  "viewport_widths": [
+    1920,
+    1366,
+    768,
+    412,
+    360
+  ],
+  "reduced_height_viewport": {
+    "width": 360,
+    "height": 550,
+    "physical_soft_keyboard": false
+  },
+  "screenshots": 21,
+  "resolved_findings": [
+    "Incomplete synthetic refresh fixture corrected to use the real Inbox event payload",
+    "Mobile app-shell footer selector overrode component styles; scoped rule corrected and all five viewports rerun successfully"
+  ]
+}

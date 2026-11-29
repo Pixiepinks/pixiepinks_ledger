@@ -1,0 +1,21 @@
+<dialog id="opportunities-dialog" class="op-modal" aria-labelledby="op-title" aria-describedby="op-customer-name">
+  <header class="op-header"><div><p class="op-eyebrow">PIXIEPINKS · CUSTOMER WORKSPACE</p><h2 id="op-title">Sales Opportunities</h2><p id="op-customer-name">Customer</p><div id="op-customer-badges" class="op-badges"></div></div><button id="op-close" class="op-close" type="button" aria-label="Close sales opportunities" autofocus>×</button></header>
+  <div class="op-body">
+    <div class="op-summary" aria-label="Customer summary"><div><span>Verified paid orders</span><strong id="op-paid-orders">—</strong></div><div><span>Lifetime net sales</span><strong id="op-net-sales">—</strong></div><div><span>Active opportunities</span><strong id="op-active-count">—</strong></div></div>
+    <p id="op-feedback" class="op-feedback" role="status" aria-live="polite">Select a conversation.</p>
+    <button id="op-retry" class="btn btn-secondary" type="button" hidden>Retry loading opportunities</button>
+    <div id="op-list-view"><div class="op-toolbar"><p class="op-muted">Each purchase has its own stage. Previous purchases and customer classification are preserved.</p><button id="op-new" class="btn btn-primary op-primary" type="button">+ Create New Opportunity</button></div>
+      <label class="op-select-label" for="op-selected">Selected opportunity</label><select id="op-selected" class="op-input" aria-label="Current opportunity"></select>
+      <section class="op-section" aria-labelledby="op-active-heading"><h3 id="op-active-heading">Active Opportunities (0)</h3><div id="op-active-list" class="op-list"></div></section>
+      <section class="op-section" aria-labelledby="op-history-heading"><h3 id="op-history-heading">Previous Opportunities (0)</h3><p class="op-muted">Order payment and fulfillment are separate. Confirmed is not automatically labelled Won.</p><div id="op-history-list" class="op-list"></div></section>
+    </div>
+    <form id="op-create-form" hidden novalidate>
+      <h3>Create New Opportunity</h3><p id="op-create-customer" class="op-muted"></p><p class="op-preserved">Previous purchase history, orders and lifecycle classification will be preserved. This creates an opportunity only.</p>
+      <label for="op-product">Product or purchase description <span aria-hidden="true">*</span></label><textarea id="op-product" class="op-input" name="product" rows="3" maxlength="255" required aria-describedby="op-product-error" placeholder="What would this customer like to purchase?"></textarea><p id="op-product-error" class="op-field-error"></p>
+      <label for="op-estimated">Estimated sales value · LKR <span class="op-muted">(optional)</span></label><input id="op-estimated" class="op-input" name="estimated" type="text" inputmode="decimal" maxlength="15" aria-describedby="op-estimated-error" placeholder="Not recorded"><p id="op-estimated-error" class="op-field-error"></p>
+      <div class="op-form-grid"><div><label>Assigned staff</label><output id="op-create-assigned"></output><small class="op-muted">Uses the existing conversation assignment.</small></div><div><label>Initial opportunity stage</label><output>New Inquiry</output><small class="op-muted">Set by the server; change later through authorised editing.</small></div></div>
+      <div class="op-form-actions"><button id="op-create-cancel" class="btn btn-secondary" type="button">Cancel</button><button id="op-create-submit" class="btn btn-primary op-primary" type="submit">Create Opportunity</button></div>
+    </form>
+  </div>
+  <footer class="op-footer"><span id="op-selected-caption">Select an opportunity to handle this purchase.</span><button id="op-done" class="btn btn-secondary" type="button">Done</button></footer>
+</dialog>

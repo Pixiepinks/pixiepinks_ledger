@@ -23,11 +23,12 @@ def test_lifecycle_and_independent_opportunity_ui(enabled,width):
         page.goto('https://loyalty.test/crm/whatsapp?conversation='+str(ids[0]));expect(page.locator('select[aria-label="Current opportunity"] option')).to_have_count(2);
         if width==412:page.locator('#mobile-chat-menu').click()
         page.locator('#opportunities-open').click()
-        expect(page.get_by_role('dialog',name='Sales opportunities')).to_be_visible()
-        page.once('dialog',lambda d:d.accept('Third synthetic purchase'))
-        page.get_by_role('button',name='+ New Opportunity',exact=True).click()
+        expect(page.get_by_role('dialog',name='Sales Opportunities')).to_be_visible()
+        page.locator('#op-new').click()
+        page.locator('#op-product').fill('Third synthetic purchase')
+        page.locator('#op-create-submit').click()
         expect(page.locator('select[aria-label="Current opportunity"] option')).to_have_count(3)
         page.locator('select[aria-label="Current opportunity"]').select_option(index=1)
-        expect(page.get_by_role('dialog',name='Sales opportunities').locator('p[role=status]')).to_contain_text('active opportunities')
+        expect(page.locator('#op-feedback')).to_contain_text('Selected OP-')
         page.screenshot(path=str(folder/f'{width}-inbox.png'),full_page=True)
         assert not errors,errors

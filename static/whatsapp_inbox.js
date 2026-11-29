@@ -39,9 +39,10 @@
     const time = document.createElement("time"); text(time, c.last_message_at ? inboxTime(c.last_message_at, true) : ""); line.append(name, time);
     const preview = document.createElement("p"); text(preview, c.latest_message || c.phone_number);
     const meta = document.createElement("div"); meta.className = "conversation-meta"; meta.append(badge(c.mode, c.mode.toLowerCase())); const leadStatus = badge(c.lead_status_label || "Not organized", "lead-status"); leadStatus.dataset.leadStatus = c.lead_status || "UNORGANIZED"; leadStatus.setAttribute("aria-label", `Lead status: ${c.lead_status_label || "Not organized"}`); meta.append(leadStatus);
-    if(c.customer_lifecycle){const l=c.customer_lifecycle;meta.append(badge(({NEW:'New Customer',PAID:'Paid Customer',REPEAT:'Repeat Customer'})[l.classification],'lifecycle-'+l.classification.toLowerCase()));const segment=l.segments.includes('VIP')?'VIP':l.segments.includes('LOYAL')?'Loyal':null;if(segment)meta.append(badge(segment,segment==='VIP'?'lifecycle-vip':'lifecycle-loyal'));}
-    if(c.selected_opportunity)meta.append(badge('OP-'+c.selected_opportunity+' · '+(c.opportunity_stage||'NEW')));
-    if(c.active_opportunities>1)meta.append(badge(c.active_opportunities+' active opportunities'));
+    const lifecycleMeta=document.createElement('div');lifecycleMeta.className='conversation-lifecycle';
+    if(c.customer_lifecycle){const l=c.customer_lifecycle;lifecycleMeta.append(badge(({NEW:'New Customer',PAID:'Paid Customer',REPEAT:'Repeat Customer'})[l.classification],'lifecycle-'+l.classification.toLowerCase()));const segment=l.segments.includes('VIP')?'VIP':l.segments.includes('LOYAL')?'Loyal':null;if(segment)lifecycleMeta.append(badge(segment,segment==='VIP'?'lifecycle-vip':'lifecycle-loyal'));}
+    if(c.selected_opportunity)lifecycleMeta.append(badge('OP-'+c.selected_opportunity+' · '+(c.opportunity_stage||'NEW')));
+    if(c.active_opportunities>1)lifecycleMeta.append(badge(c.active_opportunities+' active opportunities'));
     if (c.payment_required) meta.append(badge("PAYMENT REQUIRED", "payment"));
     meta.append(badge(c.owner ? c.owner.username + (c.owner.active ? "" : " (inactive)") : "Unassigned"));
     if (c.reply_queue === "needs_reply") {
@@ -54,7 +55,7 @@
     if(c.work?.status==='RESOLVED')meta.append(badge('Resolved'));
     if(c.work?.status==='FOLLOW_UP_LATER')meta.append(badge('Follow up '+inboxTime(c.work.due_at,true)));
     if(c.work?.window_closed)meta.append(badge('Window closed'));
-    button.append(line, preview, meta); button.onclick = () => openConversation(c.id, true, true);
+    button.append(line, preview);if(root.dataset.opportunityUi==='true')button.append(lifecycleMeta);button.append(meta); button.onclick = () => openConversation(c.id, true, true);
     const wrapper=document.createElement('div');wrapper.className='conversation-entry';wrapper.dataset.manualConversationId=String(c.id);wrapper.append(button);
     wrapper.append(window.CRMManualUnread.controls(c,()=>{renderChatList(document.getElementById('search').value);loadList(true);if(selected===c.id)openConversation(c.id,false);}));
     return wrapper;
@@ -613,6 +614,7 @@
     const editId = Number(orderDrawer.dataset.editOrder); if (editId) api(`/api/sales-orders/${editId}`).then(data => openOrderDrawer(data.order)).catch(error => showComposerMessage(error.message, true));
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadList(); if (selected) openConversation(selected, false); } });
+  root.addEventListener('inbox-opportunity-selected',event=>{if(Number(event.detail.id)===selected)loadList(true);});
   document.addEventListener('conversation-work-updated',()=>{loadList(true);if(selected){conversationGeneration++;conversationController?.abort();conversationLoading=false;openConversation(selected);}});
   root.addEventListener("saved-voice-sent", () => { if (selected) openConversation(selected, false); loadList(true); });
 

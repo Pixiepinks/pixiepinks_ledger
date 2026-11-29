@@ -1,0 +1,32 @@
+{
+  "1920": {
+    "initial_opportunity_gets": 1,
+    "additional_gets_for_four_unchanged_refresh_events": 0,
+    "creation_posts_for_double_click": 1,
+    "horizontal_overflow": false
+  },
+  "1366": {
+    "initial_opportunity_gets": 1,
+    "additional_gets_for_four_unchanged_refresh_events": 0,
+    "creation_posts_for_double_click": 1,
+    "horizontal_overflow": false
+  },
+  "768": {
+    "initial_opportunity_gets": 1,
+    "additional_gets_for_four_unchanged_refresh_events": 0,
+    "creation_posts_for_double_click": 1,
+    "horizontal_overflow": false
+  },
+  "412": {
+    "initial_opportunity_gets": 1,
+    "additional_gets_for_four_unchanged_refresh_events": 0,
+    "creation_posts_for_double_click": 1,
+    "horizontal_overflow": false
+  },
+  "360": {
+    "initial_opportunity_gets": 1,
+    "additional_gets_for_four_unchanged_refresh_events": 0,
+    "creation_posts_for_double_click": 1,
+    "horizontal_overflow": false
+  }
+}

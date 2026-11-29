@@ -1,0 +1,18 @@
+{
+  "environment": "Disposable SQLite, synthetic Inbox, nine qualifying registered customers",
+  "summary_projection": [
+    {
+      "conversations": 100,
+      "sql_statements": 111,
+      "elapsed_seconds": 0.13013,
+      "lifecycle_customers": 9
+    },
+    {
+      "conversations": 500,
+      "sql_statements": 111,
+      "elapsed_seconds": 0.10374,
+      "lifecycle_customers": 9
+    }
+  ],
+  "production_latency_verified": false
+}
