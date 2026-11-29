@@ -116,21 +116,17 @@ def update_policy(db,user,p,key):
     detail={'request':p,'previous':before,'current':criteria,'version':row.version}
     db.add(Event(actor_id=user.id,action='SEGMENT_POLICY_CHANGED',detail=detail,key=key));db.flush();return detail
 
-def diagnostics(db):
+def diagnostics(db,*,details=False):
     values=[projection(db,cid) for cid, in db.query(Customer.id).order_by(Customer.id)]
     counts={k:sum(v['classification']==k for v in values) for k in ['NEW','PAID','REPEAT']}
     from sales_pipeline_models import SalesOpportunity
-    import sales_pipeline
-    from models import Lead
-    active={}
-    for o in db.query(SalesOpportunity):
-        if sales_pipeline.stage(o,db.get(Lead,o.lead_id) if o.lead_id else None) not in {'CLOSED','CONFIRMED'}:
-            identity=('customer',o.customer_id) if o.customer_id else ('conversation',o.conversation_id)
-            active[identity]=active.get(identity,0)+1
+    from opportunity_identity import resolve_many,active_groups
+    identities=resolve_many(db,db.query(SalesOpportunity).order_by(SalesOpportunity.id).all())
+    active=active_groups(identities)
     exceptions=[item for v in values for item in v['exceptions']]
     from sales_pipeline_diagnostics import order_reconciliation
     reconciliation=order_reconciliation(db,details=False)
-    return {'registered_customers':len(values),'classifications':counts,'proposed':[{'customer_id':v['customer_id'],'classification':v['classification'],'qualifying_count':v['qualifying_count'],'exceptions':v['exceptions']} for v in values],'unassociated_orders':db.query(SalesOrder).filter(SalesOrder.customer_id.is_(None)).count(),'multiple_active_opportunity_groups':sum(n>1 for n in active.values()),'historical_paid_opportunities':sum(o.data.get('lead_status')=='PAID' for o in db.query(SalesOpportunity)),'duplicate_or_conflicting_associations':sum(v['reason'] in {'DUPLICATE_ORDER','CUSTOMER_ASSOCIATION_CONFLICT'} for v in exceptions),'ambiguous_payment_statuses':sum(v['reason'] in {'PAYMENT_NOT_VERIFIED','UNCERTAIN_ORDER','UNCERTAIN_OPERATION','PAYMENT_RECONCILIATION_REQUIRED'} for v in exceptions),'refund_exceptions':sum('REFUND' in v['reason'] for v in exceptions),'unresolved_reconciliation':reconciliation,'database_write_count':0,'shopify_request_count':0,'historical_mutation':False}
+    return {'registered_customers':len(values),'classifications':counts,'proposed':[{'customer_id':v['customer_id'],'classification':v['classification'],'qualifying_count':v['qualifying_count'],'exceptions':v['exceptions']} for v in values],'unassociated_orders':db.query(SalesOrder).filter(SalesOrder.customer_id.is_(None)).count(),'multiple_active_opportunity_groups':sum(len(ids)>1 for ids in active.values()),'opportunity_identity_conflicts':sum(bool(v['identity_conflicts']) for v in identities.values()),'opportunity_stage_exceptions':sum(v['stage_issue'] is not None for v in identities.values()),'opportunity_identity_details':list(identities.values()) if details else None,'historical_paid_opportunities':sum(o.data.get('lead_status')=='PAID' for o in db.query(SalesOpportunity)),'duplicate_or_conflicting_associations':sum(v['reason'] in {'DUPLICATE_ORDER','CUSTOMER_ASSOCIATION_CONFLICT'} for v in exceptions),'ambiguous_payment_statuses':sum(v['reason'] in {'PAYMENT_NOT_VERIFIED','UNCERTAIN_ORDER','UNCERTAIN_OPERATION','PAYMENT_RECONCILIATION_REQUIRED'} for v in exceptions),'refund_exceptions':sum('REFUND' in v['reason'] for v in exceptions),'unresolved_reconciliation':reconciliation,'database_write_count':0,'shopify_request_count':0,'historical_mutation':False}
 
 def review_snapshot(db,user,cid,p,key):
     """Explicit administrator observation audit, not a cached financial classification."""

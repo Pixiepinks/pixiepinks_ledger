@@ -7,15 +7,13 @@ import customer_lifecycle as service
 import sales_pipeline as pipeline
 
 def enrich(db,rows,values):
-    from inbox_customer_panel import confirmed_customer_id
-    latest={}
-    if settings.CUSTOMER_LIFECYCLE_ENABLED:
-        for existing in db.query(SalesOrder).filter(SalesOrder.crm_conversation_id.in_([o.conversation_id for o in rows] or [-1])).order_by(SalesOrder.updated_at.desc(),SalesOrder.id.desc()):latest.setdefault(existing.crm_conversation_id,existing)
+    from opportunity_identity import resolve_many
+    identities=resolve_many(db,rows)
     cached={};owners={v.id:v.username for v in db.query(User)}
     for o,v in zip(rows,values):
-        cid=o.customer_id
+        identity=identities[o.id];cid=identity['customer_id']
         order=db.get(SalesOrder,o.order_id) if o.order_id else None
-        if not cid:cid=confirmed_customer_id(db,order or latest.get(o.conversation_id))
+        v['identity_source']=identity['identity_source'];v['identity_conflicts']=identity['identity_conflicts']
         if cid and settings.CUSTOMER_LIFECYCLE_ENABLED:
             if cid not in cached:cached[cid]=service.projection(db,cid)
             v['lifecycle']={k:x for k,x in cached[cid].items() if k not in {'orders','exceptions'}}
@@ -58,14 +56,14 @@ def conversation(db,user,c):
 
 def summaries(db,conversations):
     if not (settings.CUSTOMER_LIFECYCLE_ENABLED or settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED):return {}
-    from models import Lead
+    from opportunity_identity import resolve_many
     from loyalty_models import LoyaltyOrderIdentity
     from inbox_customer_panel import confirmed_customer_id
     cids=[c.id for c in conversations]
     rows=db.query(O).filter(O.conversation_id.in_(cids or [-1])).all();out={};cache={}
     grouped={cid:[] for cid in cids}
     for o in rows:grouped[o.conversation_id].append(o)
-    leads={l.id:l for l in db.query(Lead).filter(Lead.id.in_([o.lead_id for o in rows] or [-1]))}
+    identities=resolve_many(db,rows)
     orders=db.query(SalesOrder).filter(SalesOrder.crm_conversation_id.in_(cids or [-1])).order_by(SalesOrder.updated_at.desc(),SalesOrder.id.desc()).all() if settings.SALES_ORDERS_ENABLED else []
     latest={}
     for order in orders:latest.setdefault(order.crm_conversation_id,order)
@@ -73,7 +71,7 @@ def summaries(db,conversations):
     reviewed={row.order_id:row for row in db.query(LoyaltyOrderIdentity).filter(LoyaltyOrderIdentity.order_id.in_([v.id for v in latest.values()] or [-1]))}
     for cid in cids:
         opportunities=grouped[cid];selected=next((o for o in opportunities if o.active_conversation_id),None)
-        value={'active_opportunities':sum(pipeline.stage(o,leads.get(o.lead_id)) not in {'CLOSED','CONFIRMED'} for o in opportunities),'selected_opportunity':selected.id if selected else None,'opportunity_stage':pipeline.stage(selected,leads.get(selected.lead_id)) if selected else None}
+        value={'active_opportunities':sum(identities[o.id]['active'] for o in opportunities),'selected_opportunity':selected.id if selected else None,'opportunity_stage':identities[selected.id]['stage'] if selected else None}
         customer=confirmed_customer_id(db,latest.get(cid),reviewed)
         if settings.CUSTOMER_LIFECYCLE_ENABLED and customer:
             if customer not in cache:cache[customer]=service.projection(db,customer)
