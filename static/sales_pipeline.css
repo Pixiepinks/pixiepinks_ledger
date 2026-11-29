@@ -18,3 +18,4 @@
 .lifecycle-REPEAT,.lifecycle-repeat{background:#dbeafe;color:#1e3a8a}
 .lifecycle-LOYAL{background:#ede9fe;color:#5b21b6}
 .lifecycle-VIP{background:#fef3c7;color:#78350f}
+.pl-opportunity-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px}.pl-opportunity-reference{font-size:10px;font-weight:750;color:#566278;letter-spacing:.03em}.pl-lifecycle-badge{font-size:9px;padding:3px 6px;border-radius:5px;background:#edf0f4;color:#465165}.pl-lifecycle-badge[data-lifecycle=PAID]{background:#dbf6e5;color:#1c623d}.pl-lifecycle-badge[data-lifecycle=REPEAT]{background:#dfeaff;color:#214d92}.pl-stage-age{font-size:9px;color:#758196}
