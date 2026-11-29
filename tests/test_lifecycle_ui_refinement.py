@@ -1,3 +1,4 @@
+import re
 """Synthetic UI/read-only projection regressions. No external services or production data."""
 from datetime import datetime
 from decimal import Decimal
@@ -105,7 +106,7 @@ def test_responsive_modal_form_history_and_stability(workspace,width):
         page.locator('#op-close').click();expect(modal).not_to_be_visible()
         if width==1920:
             page.locator('#inbox-lifecycle-panel').scroll_into_view_if_needed();page.screenshot(path=str(folder/'1920-lifecycle-and-badges.png'),full_page=True)
-        assert not page.evaluate("document.body.classList.contains('op-modal-open')")
+        expect(page.locator('body')).not_to_have_class(re.compile(r'.*\bop-modal-open\b.*'))
         page.goto('https://loyalty.test/crm/sales-pipeline');expect(page.locator('.pl-card')).to_have_count(3);page.screenshot(path=str(folder/f'{width}-pipeline.png'),full_page=True)
         assert not errors,errors
 

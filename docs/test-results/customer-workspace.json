@@ -1,0 +1,100 @@
+{
+  "baseline_main": "b094fe5",
+  "distinct_final_results": {
+    "passed": 459
+  },
+  "deduplication": "JUnit testcase classname + name, with later affected reruns replacing earlier outcomes; reruns are not added to the total.",
+  "retrieved_reports": [
+    {
+      "report": "customer-dashboard-regression.xml",
+      "tests": "224",
+      "failures": "1",
+      "errors": "0",
+      "skipped": "0",
+      "time": "245.407",
+      "timestamp": "2026-11-29T16:56:06.078977+00:00"
+    },
+    {
+      "report": "customer-dashboard-safeguards.xml",
+      "tests": "202",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "157.725",
+      "timestamp": "2026-11-29T16:56:15.073101+00:00"
+    },
+    {
+      "report": "customer-workspace-complete.xml",
+      "tests": "29",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "47.730",
+      "timestamp": "2026-11-29T17:00:35.718312+00:00"
+    },
+    {
+      "report": "customer-dashboard-ui-final.xml",
+      "tests": "26",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "63.577",
+      "timestamp": "2026-11-29T17:02:07.665629+00:00"
+    },
+    {
+      "report": "customer-workspace-browser-verified.xml",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "29.473",
+      "timestamp": "2026-11-29T17:03:28.682648+00:00"
+    },
+    {
+      "report": "customer-workspace-release-check.xml",
+      "tests": "23",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "28.089",
+      "timestamp": "2026-11-29T17:04:52.436390+00:00"
+    },
+    {
+      "report": "customer-workspace-browser-release.xml",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "31.771",
+      "timestamp": "2026-11-29T17:06:21.332433+00:00"
+    }
+  ],
+  "passing_cases_by_module": {
+    "tests.test_active_opportunity_diagnostics": 18,
+    "tests.test_crm_whatsapp_inbox": 14,
+    "tests.test_customer_lifecycle": 35,
+    "tests.test_customer_lifecycle_browser": 2,
+    "tests.test_customer_registration": 21,
+    "tests.test_customer_registration_browser": 5,
+    "tests.test_customer_registration_postgres": 6,
+    "tests.test_customer_registration_ui_fix": 12,
+    "tests.test_customer_workspace": 21,
+    "tests.test_customer_workspace_browser": 12,
+    "tests.test_inbox_customer_panel": 12,
+    "tests.test_lifecycle_ui_refinement": 17,
+    "tests.test_loyalty": 60,
+    "tests.test_loyalty_postgres": 5,
+    "tests.test_loyalty_recovery": 37,
+    "tests.test_manual_unread": 8,
+    "tests.test_order_recipient_identity": 1,
+    "tests.test_pos_daily": 27,
+    "tests.test_pos_daily_postgres": 2,
+    "tests.test_pos_receipt_tests": 17,
+    "tests.test_print_agent": 23,
+    "tests.test_sales_pipeline": 31,
+    "tests.test_sales_pipeline_reconciliation": 52,
+    "tests.test_sales_pipeline_refinement": 12,
+    "tests.test_windows_print_backend": 9
+  },
+  "environment": "Synthetic SQLite and disposable local PostgreSQL; headless Chromium with mocked API routes/providers/hardware. No production verification."
+}

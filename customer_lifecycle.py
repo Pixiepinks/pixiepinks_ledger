@@ -116,8 +116,8 @@ def update_policy(db,user,p,key):
     detail={'request':p,'previous':before,'current':criteria,'version':row.version}
     db.add(Event(actor_id=user.id,action='SEGMENT_POLICY_CHANGED',detail=detail,key=key));db.flush();return detail
 
-def diagnostics(db,*,details=False):
-    values=[projection(db,cid) for cid, in db.query(Customer.id).order_by(Customer.id)]
+def diagnostics(db,*,details=False,projections=None):
+    values=projections if projections is not None else [projection(db,cid) for cid, in db.query(Customer.id).order_by(Customer.id)]
     counts={k:sum(v['classification']==k for v in values) for k in ['NEW','PAID','REPEAT']}
     from sales_pipeline_models import SalesOpportunity
     from opportunity_identity import resolve_many,active_groups

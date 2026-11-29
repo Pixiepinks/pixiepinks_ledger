@@ -1,0 +1,29 @@
+{
+  "10": {
+    "customers": 10,
+    "orders": 10,
+    "opportunities": 10,
+    "sql_queries": 264,
+    "elapsed_seconds": 0.1627,
+    "database": "Disposable local PostgreSQL",
+    "scope": "Core financial projection, opportunity cards and reporting metadata; excludes HTTP/auth and browser"
+  },
+  "40": {
+    "customers": 40,
+    "orders": 40,
+    "opportunities": 40,
+    "sql_queries": 984,
+    "elapsed_seconds": 0.5231,
+    "database": "Disposable local PostgreSQL",
+    "scope": "Core financial projection, opportunity cards and reporting metadata; excludes HTTP/auth and browser"
+  },
+  "100": {
+    "customers": 100,
+    "orders": 100,
+    "opportunities": 100,
+    "sql_queries": 2424,
+    "elapsed_seconds": 1.0077,
+    "database": "Disposable local PostgreSQL",
+    "scope": "Core financial projection, opportunity cards and reporting metadata; excludes HTTP/auth and browser"
+  }
+}

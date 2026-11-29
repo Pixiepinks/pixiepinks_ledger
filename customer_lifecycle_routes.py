@@ -24,12 +24,36 @@ def build_router(get_db,require_user,csrf,token,templates):
     def page(request:Request,user=Depends(require_user)):
         feature()
         if not staff_access.allowed(user,'customers'):raise HTTPException(403,'Customer permission required')
-        return templates.TemplateResponse('customer_lifecycle.html',{'request':request,'user':user,'page_title':'Customer lifecycle','csrf_token':token(request)})
+        return templates.TemplateResponse('customer_lifecycle.html',{'request':request,'user':user,'page_title':'Customer Intelligence','workspace_default':'overview' if user.role=='ADMIN' and settings.CUSTOMER_LIFECYCLE_REPORTING_ENABLED else 'customers','csrf_token':token(request)})
+    @r.get('/api/customer-lifecycle/directory')
+    def directory(q:str='',classification:str='',segment:str='',membership:str='',sort:str='name',page:int=1,db=Depends(get_db),user=Depends(require_user)):
+        if not staff_access.allowed(user,'customers'):raise HTTPException(403,'Customer permission required')
+        from customer_workspace import directory as listing
+        return response(listing(db,user,q,classification,segment,membership,sort,page))
+    @r.get('/api/customer-lifecycle/workspace-opportunities')
+    def workspace_opportunities(customer_id:int=0,staff:str='',channel:str='',status:str='',classification:str='',page:int=1,db=Depends(get_db),user=Depends(require_user)):
+        feature()
+        if not staff_access.allowed(user,'customers'):raise HTTPException(403,'Customer permission required')
+        if not settings.SALES_PIPELINE_ENABLED:raise HTTPException(404,'Sales Pipeline disabled')
+        if page<1 or page>10000 or channel not in {'','CRM','ONLINE','POS','WHATSAPP'} or status not in {'','ACTIVE','HISTORY',*pipeline.LABELS} or classification not in {'','NEW','PAID','REPEAT'}:raise HTTPException(422,'Invalid opportunity filter')
+        scoped=pipeline.scope(db,user)
+        from opportunity_identity import customer_opportunities
+        rows=customer_opportunities(db,scoped,customer_id) if customer_id else scoped.order_by(O.id.desc()).limit(1001).all()
+        if len(rows)>1000:raise HTTPException(422,'Choose a customer to narrow opportunity results (1,000-row limit)')
+        cards=pipeline.batch(db,rows);cache={}
+        for c in cards:
+            cid=c.get('customer_id')
+            if cid and cid not in cache:cache[cid]=db.get(Customer,cid).name
+            c['customer_name']=cache.get(cid,'Unregistered conversation')
+        cards=[c for c in cards if (not staff or str(c.get('assigned_id'))==staff) and (not channel or c.get('channel')==channel) and (not classification or c.get('lifecycle',{}).get('classification')==classification) and (not status or (c['stage'] not in {'CLOSED','CONFIRMED'} if status=='ACTIVE' else c['stage'] in {'CLOSED','CONFIRMED'} if status=='HISTORY' else c['stage']==status))]
+        return response({'rows':cards[(page-1)*20:page*20],'total':len(cards),'page':page,'has_next':page*20<len(cards),'staff':[{'id':u.id,'name':u.username} for u in db.query(User).order_by(User.username) if user.role=='ADMIN' or u.id==user.id]})
     @r.get('/api/customer-lifecycle/customers/{cid}')
     def customer(cid:int,db=Depends(get_db),user=Depends(require_user)):
         feature()
         if not staff_access.allowed(user,'customers'):raise HTTPException(403,'Customer management required')
         value=service.projection(db,cid)
+        c=db.get(Customer,cid)
+        value['customer']={'id':c.id,'name':c.name,'phone':__import__('customer_registration').phone(c.phone),'registered_at':c.registered_at.isoformat() if c.registered_at else None}
         from opportunity_identity import customer_opportunities
         opportunities=customer_opportunities(db,pipeline.scope(db,user),cid) if settings.SALES_PIPELINE_ENABLED else []
         value['opportunities']=pipeline.batch(db,opportunities)
@@ -114,5 +138,7 @@ def build_router(get_db,require_user,csrf,token,templates):
                 if end.tzinfo is None:end=end.replace(tzinfo=__import__('datetime').timezone.utc)
                 if start.tzinfo is None:start=start.replace(tzinfo=__import__('datetime').timezone.utc)
                 durations.append(max(0,(end-start).total_seconds()))
-        return response({'period':'All recorded history; no inferred historical customer classifications','customers':len(values),'classifications':{k:sum(v['classification']==k for v in values) for k in ['NEW','PAID','REPEAT']},'segments':{k:sum(k in v['segments'] for v in values) for k in ['LOYAL','VIP']},'unique_orders':count,'net_sales':str(net),'average_order_value':str(net/count if count else 0),'repeat_purchase_rate':sum(v['qualifying_count']>1 for v in values)/sum(v['qualifying_count']>0 for v in values) if any(v['qualifying_count'] for v in values) else None,'historical_revenue':{k:str(sum((Decimal(o['net']) for o in orders.values() if o['historical_classification']==k),Decimal(0))) for k in ['FIRST_PURCHASE','RETURNING','UNKNOWN']},'opportunities':{'total':len(cards),'active':sum(v['stage'] not in {'CLOSED','CONFIRMED'} for v in cards),'won':len(won),'lost':len(closed),'confirmed_not_qualifying':sum(v['stage']=='CONFIRMED' and not v.get('won') for v in cards),'awaiting_payment':sum(v['stage']=='PAYMENT' for v in cards),'conversion_rate':len(won)/len(cards) if cards else None,'staff':staff,'average_closing_seconds':sum(durations)/len(durations) if durations else None,'closing_duration_known_count':len(durations),'pipeline_value_lkr':str(sum((__import__('decimal').Decimal(v.get('estimated') or 0) for v in cards if v['stage'] not in {'CLOSED','CONFIRMED'}),__import__('decimal').Decimal(0)))},'local_evidence_only':True})
+        from customer_workspace import reporting_metadata
+        metadata=reporting_metadata(db,values,cards)
+        return response({**metadata,'period':'All recorded history; no inferred historical customer classifications','customers':len(values),'classifications':{k:sum(v['classification']==k for v in values) for k in ['NEW','PAID','REPEAT']},'segments':{k:sum(k in v['segments'] for v in values) for k in ['LOYAL','VIP']},'unique_orders':count,'net_sales':str(net),'average_order_value':str(net/count) if count else None,'repeat_purchase_rate':sum(v['qualifying_count']>1 for v in values)/sum(v['qualifying_count']>0 for v in values) if any(v['qualifying_count'] for v in values) else None,'historical_revenue':{k:str(sum((Decimal(o['net']) for o in orders.values() if o['historical_classification']==k),Decimal(0))) for k in ['FIRST_PURCHASE','RETURNING','UNKNOWN']},'opportunities':{'total':len(cards),'active':sum(v['stage'] not in {'CLOSED','CONFIRMED'} for v in cards),'won':len(won),'lost':len(closed),'confirmed_not_qualifying':sum(v['stage']=='CONFIRMED' and not v.get('won') for v in cards),'awaiting_payment':sum(v['stage']=='PAYMENT' for v in cards),'conversion_rate':len(won)/len(cards) if cards else None,'staff':staff,'average_closing_seconds':sum(durations)/len(durations) if durations else None,'closing_duration_known_count':len(durations),'pipeline_value_lkr':str(sum((__import__('decimal').Decimal(v.get('estimated') or 0) for v in cards if v['stage'] not in {'CLOSED','CONFIRMED'}),__import__('decimal').Decimal(0)))},'local_evidence_only':True})
     return r

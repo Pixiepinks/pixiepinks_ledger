@@ -79,6 +79,7 @@ def managed_grant(user,section):
 
 
 def section_for(path):
+    if path=='/crm/customer-lifecycle' or path.startswith('/api/customer-lifecycle/'):return 'customers'
     if path.startswith('/crm/sales-pipeline'):return 'whatsapp'
     if path=='/crm/order-entry':return 'sales_orders'
     if path=='/crm/pos' or path.startswith('/crm/pos/'):return 'pos.view'
