@@ -1,0 +1,35 @@
+{
+  "base_main": "2142360",
+  "runs": [
+    {
+      "artifact": "monara-quick-verified.xml",
+      "results": {
+        "passed": 143,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0
+      }
+    },
+    {
+      "artifact": "monara-quick-ui-final.xml",
+      "results": {
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0
+      }
+    }
+  ],
+  "distinct_results": {
+    "passed": 143,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "migration": null,
+  "screenshots": 8,
+  "provider_calls": 0,
+  "live_messages": 0,
+  "production_changes": false,
+  "physical_android_verified": false
+}

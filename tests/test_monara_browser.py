@@ -30,6 +30,7 @@ def test_monara_preview_library_explicit_send_and_admin(setup,monkeypatch,width,
         page.locator('#monara-language').select_option('en');assert page.locator('#monara-text').input_value()==original+' Edited'
         page.locator('#monara-language').select_option('si');page.locator('#monara-text').fill(original)
         page.screenshot(path=str(folder/f'{width}-preview.png'),full_page=True)
+        page.locator('#monara-sharing summary').click()
         page.locator('#monara-title').fill('Synthetic welcome');page.locator('#monara-share-approved').check();page.locator('#monara-save').click()
         expect(page.locator('#monara-library article')).to_have_count(1)
         page.screenshot(path=str(folder/f'{width}-library.png'),full_page=True)
