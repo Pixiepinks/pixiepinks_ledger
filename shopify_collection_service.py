@@ -10,7 +10,8 @@ from urllib.parse import urlparse
 from shopify_catalog_service import ShopifyCatalogClient, STOREFRONT_ROOT
 from whatsapp_service import is_shopify_image_url
 
-MAX_PRODUCTS = 20
+MAX_PRODUCTS = 200
+MAX_COLLECTION_PRODUCTS = 5000
 SLOTS = threading.BoundedSemaphore(4)
 COLLECTION_QUERY = """
 query StaffCollectionProducts($id: ID!, $after: String) {
@@ -21,7 +22,7 @@ query StaffCollectionProducts($id: ID!, $after: String) {
       nodes { id title handle status publishedAt featuredImage { url }
         variants(first: 50) {
           pageInfo { hasNextPage }
-          nodes { id title sku price availableForSale inventoryQuantity
+          nodes { id title sku barcode price availableForSale inventoryQuantity
             inventoryItem { tracked } image { url } }
         }
       }
@@ -73,7 +74,7 @@ def load_collection(collection_id, catalog_client=None):
     # Small nested pages avoid Shopify's per-query cost ceiling; do not request
     # 50 products * 50 variants * multiple nested objects in one query.
     deadline = monotonic() + 30
-    for _ in range(40):
+    for _ in range(1000):
         if monotonic() >= deadline:
             raise CollectionError("Collection verification timed out. Try again or use a smaller collection.")
         data = client.graphql(COLLECTION_QUERY, {"id": collection_id, "after": cursor})
@@ -110,7 +111,7 @@ def load_collection(collection_id, catalog_client=None):
                     continue
                 product = {"id": pid, "variant_id": variant["id"], "handle": handle,
                     "title": str(node.get("title") or "Product")[:255],
-                    "variant_title": str(variant.get("title") or "")[:255], "sku": variant.get("sku") or "",
+                    "variant_title": str(variant.get("title") or "")[:255], "sku": variant.get("sku") or "", "barcode": variant.get("barcode") or "",
                     "price": price, "currency": "LKR", "published": True,
                     "available": bool(variant.get("availableForSale")),
                     "inventory_tracked": bool((variant.get("inventoryItem") or {}).get("tracked")),
@@ -118,7 +119,7 @@ def load_collection(collection_id, catalog_client=None):
                     "image": (variant.get("image") or {}).get("url") or (node.get("featuredImage") or {}).get("url"),
                     "url": f"{STOREFRONT_ROOT}/products/{handle}"}
                 if available(product):
-                    choices.append(snapshot(product))
+                    choices.append({**snapshot(product), "barcode": str(product["barcode"])})
             if choices:
                 products.append({"id": pid, "title": str(node.get("title") or "Product")[:255], "variants": choices})
             else:
@@ -126,9 +127,9 @@ def load_collection(collection_id, catalog_client=None):
         info = connection.get("pageInfo") or {}
         if not info.get("hasNextPage"):
             return {"collection": {"id": collection_id, "title": title[:255], "handle": collection.get("handle")},
-                    "products": products, "excluded_products": excluded, "max_products": MAX_PRODUCTS}
+                    "products": products, "excluded_products": excluded, "total_products": len(seen), "max_products": MAX_PRODUCTS}
         after = info.get("endCursor")
         if not isinstance(after, str) or not 0 < len(after) <= 1000 or after == cursor:
             raise CollectionError("Collection pagination could not be verified.")
         cursor = after
-    raise CollectionError("This collection exceeds 200 products. Use a smaller collection; no partial result was selected.")
+    raise CollectionError("Collection verification exceeds the safety bound of 5,000 products. No partial collection was returned.")

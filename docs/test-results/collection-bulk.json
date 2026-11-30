@@ -1,0 +1,78 @@
+{
+  "base_main": "081bc0b",
+  "migration": "20261130_64",
+  "mode": "mocked Shopify and WhatsApp, SQLite and disposable localhost PostgreSQL, synthetic Chromium",
+  "distinct_results": {
+    "passed": 190,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "verified_runs": [
+    {
+      "artifact": "collection-final-all.xml",
+      "counts": {
+        "passed": 181,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "suites": [
+        {
+          "name": "pytest",
+          "seconds": "191.231"
+        }
+      ]
+    },
+    {
+      "artifact": "collection-final-backend.xml",
+      "counts": {
+        "passed": 36,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "suites": [
+        {
+          "name": "pytest",
+          "seconds": "24.153"
+        }
+      ]
+    },
+    {
+      "artifact": "collection-browser-final.xml",
+      "counts": {
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "suites": [
+        {
+          "name": "pytest",
+          "seconds": "29.717"
+        }
+      ]
+    },
+    {
+      "artifact": "collection-delivery-final.xml",
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "suites": [
+        {
+          "name": "pytest",
+          "seconds": "3.368"
+        }
+      ]
+    }
+  ],
+  "screenshots": 26,
+  "physical_android_tested": false,
+  "live_messages_sent": 0,
+  "shopify_mutations": 0,
+  "production_changes": false
+}

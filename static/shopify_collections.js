@@ -1,194 +1,26 @@
-(() => {
-  "use strict";
-  const root = document.getElementById("inbox"), dialog = document.getElementById("collection-dialog"),
-    query = document.getElementById("collection-query"), select = document.getElementById("collection-select"),
-    results = document.getElementById("collection-items"), status = document.getElementById("collection-status"),
-    send = document.getElementById("collection-send"), refresh = document.getElementById("collection-preview"),
-    stop = document.getElementById("collection-stop"), retry = document.getElementById("collection-retry"),
-    check = document.getElementById("collection-check"), reset = document.getElementById("collection-new");
-  let target, csrf, preview, batch, generation = 0, controller, working = false,
-    prepareAttempt = null, retryAttempt = null, recipient;
-  const attempts = new Map();
-  const report = value => { status.textContent = value; };
-  const path = suffix => `/conversations/${target}/collection-batches${suffix || ""}`;
-  async function api(url, options = {}) {
-    const response = await fetch(`/crm/whatsapp/api${url}`, {credentials: "same-origin", ...options});
-    let data;
-    try { data = await response.json(); } catch (_) { throw new Error("Response unavailable. Check the existing batch before starting another."); }
-    if (!response.ok) { const error = new Error(data.detail || "Collection request failed."); error.status = response.status; throw error; }
-    return data;
-  }
-  const post = (url, body, key) => api(url, {method: "POST", headers: {"Content-Type": "application/json", "X-CSRF-Token": csrf,
-    ...(key ? {"Idempotency-Key": key} : {})}, body: JSON.stringify(body)});
-  function controls() {
-    const count = results.querySelectorAll(".collection-card input:checked").length;
-    const job = batch?.background?.status;
-    const active = ["QUEUED", "RUNNING", "PAUSING"].includes(job);
-    const blocked = batch && (["PROCESSING", "BLOCKED", "UPDATING"].includes(batch.status) || ["BLOCKED", "CANCELED"].includes(job));
-    query.disabled = working || Boolean(batch) || Boolean(prepareAttempt);
-    select.disabled = query.disabled; refresh.disabled = query.disabled || !select.value;
-    send.textContent = prepareAttempt ? "Check prepared batch" : batch ? "Resume remaining products" : `Send selected products (${count})`;
-    send.disabled = working || active || Boolean(retryAttempt) || Boolean(blocked) || (batch ? !batch.counts.QUEUED : !prepareAttempt && (!preview || count < 1 || count > 20));
-    stop.hidden = !active; stop.disabled = working || job === "PAUSING";
-    retry.hidden = !batch || (!batch.counts.FAILED && !retryAttempt); retry.disabled = working || active || Boolean(blocked);
-    retry.textContent = retryAttempt ? "Check failed reset" : "Reset failed products for retry";
-    check.hidden = !batch; check.disabled = working;
-    reset.disabled = working || Boolean(prepareAttempt) || Boolean(retryAttempt);
-    for (const input of results.querySelectorAll("input,select")) input.disabled = working || Boolean(prepareAttempt);
-  }
-  function renderBatch() {
-    if (!batch) return;
-    results.replaceChildren();
-    for (const item of batch.items) {
-      const row = document.createElement("div"); row.className = "collection-result";
-      row.textContent = `${item.title} · ${item.variant_title} — ${item.status}${item.reason ? `: ${item.reason}` : ""}`;
-      results.append(row);
-    }
-    const c = batch.counts;
-    report(`To ${recipient}: ${c.SENT}/${batch.items.length} sent · ${c.QUEUED} remaining · ${c.FAILED} failed · ${c.SKIPPED} skipped · ${c.UNKNOWN} unconfirmed.${["PROCESSING", "BLOCKED"].includes(batch.status) ? " A product is active or unconfirmed. Check progress before retrying." : ""}`);
-    if (batch.background) report(status.textContent + ` Background: ${batch.background.status}. ${batch.background.reason || "You can close this window; sending continues on the server."}`);
-    controls();
-  }
-  async function search() {
-    if (working || batch || prepareAttempt || !dialog.open) return;
-    const current = ++generation; controller?.abort(); controller = new AbortController();
-    preview = null; results.replaceChildren(); select.replaceChildren(); controls(); report("Loading Shopify collections…");
-    try {
-      const data = await api(`/collections?q=${encodeURIComponent(query.value.trim())}`, {signal: controller.signal});
-      if (current !== generation || !dialog.open) return;
-      csrf = data.csrf_token;
-      for (const item of data.collections) { const option = document.createElement("option"); option.value = item.id; option.textContent = item.title; select.append(option); }
-      report(data.collections.length ? "Choose a collection, then preview available products. First 100 matching collections shown." : "No matching collections.");
-    } catch (error) { if (current === generation && error.name !== "AbortError") report(error.message); }
-    finally { if (current === generation) controls(); }
-  }
-  async function loadPreview() {
-    if (working || batch || !select.value) return;
-    const current = ++generation; controller?.abort(); controller = new AbortController();
-    preview = null; results.replaceChildren(); working = true; controls(); report("Checking Shopify collection and availability…");
-    try {
-      const data = await api(`/conversations/${target}/collection-preview?collection_id=${encodeURIComponent(select.value)}`, {signal: controller.signal});
-      if (current !== generation || !dialog.open) return;
-      preview = data; csrf = data.csrf_token;
-      for (const product of data.products) {
-        const card = document.createElement("article"), label = document.createElement("label"), checkbox = document.createElement("input"),
-          title = document.createElement("span"), image = new Image(), choices = document.createElement("select");
-        card.className = "collection-card"; card.dataset.productId = product.id;
-        checkbox.type = "checkbox"; checkbox.checked = data.products.length <= data.max_products;
-        checkbox.onchange = controls; title.textContent = product.title; label.append(checkbox, title);
-        image.alt = product.title; image.src = product.variants[0].image; image.loading = "lazy"; image.onerror = () => image.hidden = true;
-        choices.setAttribute("aria-label", `Available variant for ${product.title}`);
-        for (const variant of product.variants) { const option = document.createElement("option"); option.value = variant.variant_id;
-          option.textContent = `${variant.variant_title === "Default Title" ? "Standard" : variant.variant_title} · LKR ${variant.price}`; choices.append(option); }
-        choices.onchange = () => { image.hidden = false; image.src = product.variants.find(v => v.variant_id === choices.value).image; };
-        card.append(image, label, choices); results.append(card);
-      }
-      report(`${data.products.length} available products. ${data.excluded_products} unavailable/unpublished products excluded. ${data.products.length > data.max_products ? "Choose up to 20; this collection will not be silently truncated." : "Review one available variant per selected product. Nothing has been sent."}`);
-    } catch (error) { if (current === generation && error.name !== "AbortError") report(error.message); }
-    finally { working = false; controls(); }
-  }
-  async function refreshBatch() {
-    const cid = target, id = batch?.batch_id, current = generation;
-    if (!id) return;
-    const value = await api(`/conversations/${cid}/collection-batches/${id}`);
-    if (current === generation && target === cid && dialog.open) { batch = value; renderBatch(); }
-  }
-  async function run() {
-    if (working || !batch) return;
-    const cid = target, id = batch.batch_id, current = generation;
-    working = true; controls();
-    try {
-      const value = await post(`/conversations/${cid}/collection-batches/${id}/start`, {});
-      if (current === generation && dialog.open) { batch = value; renderBatch(); }
-      await activity();
-    } catch (error) { if (current === generation) report(error.message); }
-    finally { if (current === generation) { working = false; controls(); } }
-  }
-  async function openFor(cid, name, batchId) {
-    target = cid; recipient = name; prepareAttempt = attempts.get(cid) || null; retryAttempt = null;
-    document.getElementById("product-modal").hidden = true;
-    if (!dialog.open) dialog.showModal();
-    document.getElementById("collection-recipient").textContent = `Customer: ${recipient}`;
-    const current = ++generation; batch = null; preview = null; results.replaceChildren(); working = true; controls();
-    try {
-      const data = await api(`/conversations/${cid}/collection-batches/recent`);
-      if (current !== generation || !dialog.open) return;
-      csrf = data.csrf_token; batch = batchId ? await api(`/conversations/${cid}/collection-batches/${batchId}`) : data.batch;
-      if (current !== generation || !dialog.open) return;
-      if (batch?.background && prepareAttempt) { attempts.delete(cid); prepareAttempt = null; }
-      if (batch && !prepareAttempt) renderBatch();
-    } catch (error) { if (current === generation) report(error.message); }
-    finally { if (current === generation) { working = false; controls(); } }
-    if (current === generation && dialog.open && !batch && !prepareAttempt) { query.value = ""; await search(); query.focus(); }
-  }
-  document.getElementById("collection-open").onclick = () => {
-    const cid = Number(root.dataset.activeConversation); if (!cid) return;
-    openFor(cid, document.getElementById("chat-name").textContent);
-  };
-  document.getElementById("collection-close").onclick = () => dialog.close();
-  dialog.addEventListener("close", () => { generation++; controller?.abort(); working = false; document.getElementById("catalog-button").focus(); });
-  document.getElementById("collection-minimize").onclick = () => dialog.close();
-  root.addEventListener("inbox-conversation", () => { if (dialog.open) dialog.close(); });
-  query.oninput = () => { clearTimeout(query._timer); query._timer = setTimeout(search, 300); };
-  select.onchange = () => { generation++; controller?.abort(); preview = null; results.replaceChildren(); controls(); report("Preview this collection before sending."); };
-  refresh.onclick = loadPreview;
-  stop.onclick = async () => {
-    if (working || !batch) return;
-    const current = generation, cid = target, id = batch.batch_id;
-    working = true; controls();
-    try { const value = await post(`/conversations/${cid}/collection-batches/${id}/pause`, {});
-      if (current === generation && dialog.open) { batch = value; renderBatch(); } await activity();
-    } catch (error) { if (current === generation) report(error.message); }
-    finally { if (current === generation) { working = false; controls(); } }
-  };
-  reset.onclick = () => { if (!reset.disabled) { batch = null; preview = null; results.replaceChildren(); query.value = ""; search(); } };
-  check.onclick = async () => { if (working) return; working = true; controls(); try { await refreshBatch(); } catch (error) { report(error.message); } finally { working = false; controls(); } };
-  send.onclick = async () => {
-    if (working || send.disabled) return;
-    if (batch && !prepareAttempt) { await run(); return; }
-    const cid = target, current = generation;
-    if (!prepareAttempt) prepareAttempt = {key: crypto.randomUUID(), body: {background: true, collection_id: preview.collection.id,
-      preview_token: preview.preview_token, items: [...results.querySelectorAll(".collection-card")]
-        .filter(card => card.querySelector("input").checked).map(card => ({product_id: card.dataset.productId, variant_id: card.querySelector("select").value}))}};
-    const attempt = prepareAttempt; attempts.set(cid, attempt);
-    working = true; controls(); report("Queuing your reviewed selection for background sending…");
-    try {
-      const created = await post(`/conversations/${cid}/collection-batches`, attempt.body, attempt.key);
-      // Selection and send intent commit atomically on the server, even if this page closes.
-      const value = created;
-      attempts.delete(cid);
-      if (current === generation && dialog.open) { batch = value; prepareAttempt = null; renderBatch(); }
-      await activity();
-    } catch (error) {
-      if (error.status && error.status < 500) attempts.delete(cid);
-      if (current === generation) {
-        prepareAttempt = attempts.get(cid) || null;
-        report(`${error.message} Check the saved batch before retrying.`);
-      }
-    } finally { if (current === generation) { working = false; controls(); } }
-  };
-  retry.onclick = async () => {
-    if (working || retry.disabled) return;
-    const current = generation, cid = target, id = batch.batch_id;
-    retryAttempt ||= crypto.randomUUID(); working = true; controls();
-    try { const value = await post(`/conversations/${cid}/collection-batches/${id}/retry-failed`, {}, retryAttempt); if (current === generation) { batch = value; retryAttempt = null; renderBatch(); } }
-    catch (error) { report(`${error.message} Retry this same action; sent products will not be reset.`); }
-    finally { if (current === generation) { working = false; controls(); } }
-    // Explicit Resume starts sending; resetting failed items alone sends nothing.
-  };
-  async function activity() {
-    try {
-      const data = await api('/collection-batches/active');
-      const box = document.getElementById('collection-activity'), list = document.getElementById('collection-active-list');
-      csrf = data.csrf_token; box.hidden = !data.jobs.length; list.replaceChildren();
-      document.getElementById('collection-activity-label').textContent = `Product sends (${data.jobs.length})`;
-      for (const item of data.jobs) {
-        const button = document.createElement('button'); button.type = 'button';
-        button.textContent = `${item.customer} — ${item.counts.SENT}/${item.items.length} sent · ${item.background.status}`;
-        button.onclick = () => openFor(item.conversation_id, item.customer, item.batch_id); list.append(button);
-      }
-    } catch (_) { /* Existing queued sends continue even while this browser is offline. */ }
-  }
-  setInterval(() => { if (dialog.open && batch && !working && !prepareAttempt) refreshBatch().catch(error => report(error.message)); }, 2000);
-  setInterval(activity, 4000); activity();
-})();
+(()=>{'use strict';const root=document.getElementById('inbox'),dialog=document.getElementById('collection-dialog');if(!root||!dialog)return;const $=id=>document.getElementById(id),query=$('collection-query'),select=$('collection-select'),results=$('collection-items'),status=$('collection-status'),send=$('collection-send'),refresh=$('collection-preview'),stop=$('collection-stop'),retry=$('collection-retry'),check=$('collection-check'),reset=$('collection-new'),confirm=$('collection-confirm-dialog');let target,csrf,preview,batch,model,generation=0,controller,working=false,prepareAttempt=null,retryAttempt=null,recipient='',page=1,policyVersion=null,policyKey=null,activitySignature='';const drafts=new Map(),attempts=new Map(),user=root.dataset.userId;
+const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};const mobileActivity=el('details');mobileActivity.id='collection-mobile-activity';mobileActivity.hidden=true;const mobileSummary=el('summary');mobileSummary.id='collection-mobile-label';const mobileList=el('div');mobileList.id='collection-mobile-list';mobileActivity.append(mobileSummary,mobileList);$('messages').before(mobileActivity);const report=v=>status.textContent=v;const path=s=>`/conversations/${target}/collection-batches${s||''}`;const attemptSlot=cid=>'collection-attempt:'+user+':'+cid;
+function remember(){if(preview&&model)drafts.set(target,{preview,model,collection:select.value,page})}
+function storeAttempt(cid,value){if(value)attempts.set(cid,value);else attempts.delete(cid);try{if(value)sessionStorage.setItem(attemptSlot(cid),JSON.stringify(value));else sessionStorage.removeItem(attemptSlot(cid))}catch(_){}}
+function readAttempt(cid){if(attempts.has(cid))return attempts.get(cid);try{return JSON.parse(sessionStorage.getItem(attemptSlot(cid))||'null')}catch(_){return null}}
+async function api(url,options={}){const response=await fetch('/crm/whatsapp/api'+url,{credentials:'same-origin',cache:'no-store',...options});let data;try{data=await response.json()}catch(_){throw Error('Response unavailable. Check the existing batch before another request.')}if(!response.ok||response.redirected){const e=Error(typeof data.detail==='string'?data.detail:'Collection request unavailable');e.status=response.status;throw e}return data}
+const post=(url,body,key)=>api(url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,...(key?{'Idempotency-Key':key}:{})},body:JSON.stringify(body)});
+function controls(){const active=['QUEUED','RUNNING','PAUSING'].includes(batch?.background?.status),blocked=batch&&(batch.cancel_requested||['PROCESSING','BLOCKED','UPDATING'].includes(batch.status)||['BLOCKED','CANCELED'].includes(batch.background?.status)),locked=working||Boolean(batch)||Boolean(prepareAttempt);query.disabled=select.disabled=locked;refresh.disabled=locked||!select.value;send.textContent=prepareAttempt?'Check prepared batch':batch?'Resume remaining products':`Send selected products (${model?.chosen.size||0})`;send.disabled=working||active||Boolean(retryAttempt)||Boolean(blocked)||(batch?!batch.counts.QUEUED:!prepareAttempt&&(!preview||!model?.chosen.size||model.chosen.size>model.limit));stop.hidden=!active;stop.disabled=working||batch?.background?.status==='PAUSING';retry.hidden=!batch||(!batch.counts.FAILED&&!retryAttempt);retry.disabled=working||active||Boolean(blocked);retry.textContent=retryAttempt?'Check failed reset':'Retry Failed';check.hidden=!batch;check.disabled=working;reset.disabled=working||Boolean(prepareAttempt)||Boolean(retryAttempt);$('collection-selection-tools').hidden=!model||Boolean(batch);for(const n of $('collection-selection-tools').querySelectorAll('input,select,button'))n.disabled=working||Boolean(prepareAttempt);for(const n of results.querySelectorAll('input,select'))n.disabled=working||Boolean(prepareAttempt);$('collection-cancel').hidden=!batch||batch.background?.status==='CANCELED'||!(batch.counts.QUEUED+batch.counts.VERIFYING+batch.counts.PROCESSING);$('collection-cancel').disabled=working;}
+function matches(){return model.matching($('collection-product-query').value,$('collection-min-price').value.trim(),$('collection-max-price').value.trim(),$('collection-sort').value)}
+function summary(rows){if(batch){const c=batch.counts;$('collection-summary').textContent=`Selected: ${batch.items.length} · Provider accepted: ${c.SENT} · Pending: ${c.QUEUED} · Failed: ${c.FAILED} · Skipped: ${c.SKIPPED} · Uncertain: ${c.UNKNOWN+c.PROCESSING+c.VERIFYING} · Canceled: ${c.CANCELED||0} · Delivered/read: ${(batch.delivery_counts?.delivered||0)+(batch.delivery_counts?.read||0)} · Delivery failed: ${batch.delivery_counts?.failed||0} (accepted items are not retried automatically)`;return}if(!preview||!model){$('collection-summary').textContent='';return}$('collection-summary').textContent=`${preview.total_products??preview.products.length+preview.excluded_products} total | ${preview.products.length} available | ${preview.excluded_products} excluded | ${rows.length} filtered | ${model.chosen.size} selected | Limit: ${model.limit}`;const filtered=$('collection-product-query').value||$('collection-min-price').value||$('collection-max-price').value;document.querySelector('[data-collection-action=all]').textContent=filtered?'Select All Matching Products':'Select All';}
+function paginate(total){const count=Math.max(1,Math.ceil(total/25));page=Math.min(page,count);$('collection-page-label').textContent=`Page ${page} of ${count}`;$('collection-page-prev').disabled=page<=1;$('collection-page-next').disabled=page>=count;return [(page-1)*25,page*25]}
+function render(){results.replaceChildren();try{if(batch){summary();const [start,end]=paginate(batch.items.length);for(const item of batch.items.slice(start,end)){const row=el('div',`${item.title} · ${item.variant_title} — ${item.status}${item.delivery_status?' · Delivery: '+item.delivery_status:''}${item.reason?': '+item.reason:''}`);row.className='collection-result';results.append(row)}return}if(!model)return;const rows=matches();summary(rows);const [start,end]=paginate(rows.length);for(const p of rows.slice(start,end)){const card=el('article'),label=el('label'),checkbox=el('input'),image=new Image(),choices=el('select');card.className='collection-card';card.dataset.productId=p.id;checkbox.type='checkbox';checkbox.checked=model.chosen.has(p.id);checkbox.onchange=()=>{try{model.toggle(p.id,checkbox.checked);report('Selection updated. Nothing sent.');summary(matches());remember()}catch(e){checkbox.checked=model.chosen.has(p.id);report(e.message)}controls()};label.append(checkbox,el('span',p.title));image.alt=p.title;image.src=model.variant(p).image;image.loading='lazy';image.onerror=()=>image.hidden=true;choices.setAttribute('aria-label','Available variant for '+p.title);for(const v of p.variants){const option=new Option(`${v.variant_title==='Default Title'?'Standard':v.variant_title} · LKR ${Number(v.price).toLocaleString('en-LK',{minimumFractionDigits:2})}${v.sku?' · '+v.sku:''}${v.barcode?' · '+v.barcode:''}`,v.variant_id);choices.add(option)}choices.value=model.variants.get(p.id);choices.onchange=()=>{model.chooseVariant(p.id,choices.value);remember();render();controls()};card.append(image,label,choices);results.append(card)}if(!rows.length)results.append(el('p','No matching available products. Clear filters or adjust prices.'))}catch(e){report(e.message)}finally{controls()}}
+function renderBatch(){if(!batch)return;const c=batch.counts;report(`To ${batch.recipient?.phone||recipient}: ${c.SENT}/${batch.items.length} sent (provider accepted) · ${c.QUEUED} remaining · ${c.FAILED} failed · ${c.SKIPPED} skipped · ${c.UNKNOWN} unconfirmed. Background: ${batch.background?.status||'Not started'}. ${batch.background?.reason||'Delivery/read status is reported separately; closing this window does not stop the queue.'}`);render();controls()}
+async function search(){if(working||batch||prepareAttempt||!dialog.open)return;const gen=++generation;controller?.abort();controller=new AbortController();preview=null;model=null;results.replaceChildren();select.replaceChildren();controls();report('Loading Shopify collections…');try{const d=await api('/collections?q='+encodeURIComponent(query.value.trim()),{signal:controller.signal});if(gen!==generation||!dialog.open)return;csrf=d.csrf_token;for(const c of d.collections)select.add(new Option(c.title,c.id));report(d.collections.length?'Choose a collection, then preview. First 100 matching collections shown.':'No matching collections.')}catch(e){if(gen===generation&&e.name!=='AbortError')report(e.message)}finally{if(gen===generation)controls()}}
+async function loadPreview(){if(working||batch||!select.value)return;const gen=++generation;controller?.abort();controller=new AbortController();const previous=model,previousId=preview?.collection.id;working=true;controls();report('Verifying all collection pages and availability…');try{const d=await api(`/conversations/${target}/collection-preview?collection_id=${encodeURIComponent(select.value)}`,{signal:controller.signal});if(gen!==generation||!dialog.open)return;preview=d;csrf=d.csrf_token;model=new CollectionSelection.Selection(d.products,d.max_products);if(previous&&previousId===d.collection.id){for(const item of previous.items()){const p=d.products.find(p=>p.id===item.product_id);if(p?.variants.some(v=>v.variant_id===item.variant_id)){model.chooseVariant(item.product_id,item.variant_id);model.chosen.set(item.product_id,item.variant_id)}}report(`Fresh prices/availability loaded. ${model.chosen.size} retained; ${previous.chosen.size-model.chosen.size} no longer eligible. ${model.chosen.size>model.limit?'Selection exceeds the new limit; unselect products before queuing.':'Review before sending.'} Nothing sent.`)}else{if(d.products.length<=model.limit)model.replace(d.products);report(d.products.length>model.limit?'Collection exceeds selection limit; no automatic truncation. Choose First N or ask an administrator to review the limit.':'Review available variants and your selection. Nothing sent.')}page=1;remember();render()}catch(e){if(gen===generation&&e.name!=='AbortError')report(e.message)}finally{if(gen===generation){working=false;controls()}}}
+async function refreshBatch(){const cid=target,id=batch?.batch_id,gen=generation;if(!id)return;const d=await api(`/conversations/${cid}/collection-batches/${id}`);if(gen===generation&&target===cid&&dialog.open){batch=d;renderBatch()}}
+async function run(){if(working||!batch)return;const cid=target,id=batch.batch_id,gen=generation;working=true;controls();try{const d=await post(`/conversations/${cid}/collection-batches/${id}/start`,{});if(gen===generation&&dialog.open){batch=d;renderBatch()}await activity()}catch(e){if(gen===generation)report(e.message)}finally{if(gen===generation){working=false;controls()}}}
+async function openFor(cid,name,bid){remember();target=cid;recipient=name;prepareAttempt=readAttempt(cid);retryAttempt=null;$('product-modal').hidden=true;if(!dialog.open)dialog.showModal();$('collection-recipient').textContent='Customer: '+name;const gen=++generation;batch=null;preview=null;model=null;page=1;results.replaceChildren();working=true;controls();try{const d=await api(`/conversations/${cid}/collection-batches/recent`);if(gen!==generation||!dialog.open)return;csrf=d.csrf_token;if(prepareAttempt){try{batch=await api(`/conversations/${cid}/collection-batches/by-request/${encodeURIComponent(prepareAttempt.key)}`);storeAttempt(cid,null);prepareAttempt=null}catch(e){if(e.status!==404)throw e}}else batch=bid?await api(`/conversations/${cid}/collection-batches/${bid}`):d.batch;if(bid&&batch&&batch.batch_id!==bid&&!prepareAttempt)batch=await api(`/conversations/${cid}/collection-batches/${bid}`);if(gen!==generation||!dialog.open)return;if(batch)renderBatch()}catch(e){if(gen===generation)report(e.message)}finally{if(gen===generation){working=false;controls()}}if(gen===generation&&dialog.open&&!batch&&!prepareAttempt){const draft=drafts.get(cid);if(draft){preview=draft.preview;model=draft.model;page=draft.page;select.replaceChildren(new Option(preview.collection.title,preview.collection.id));report('Retained selection. Shopify is revalidated before queuing and every send.');render()}else{query.value='';await search()}}}
+$('collection-open').onclick=()=>{const cid=Number(root.dataset.activeConversation);if(cid)openFor(cid,$('chat-name').textContent)};$('collection-close').onclick=$('collection-minimize').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{remember();generation++;controller?.abort();working=false;if(confirm.open)confirm.close();$('catalog-button').focus()});root.addEventListener('inbox-conversation',()=>{if(dialog.open)dialog.close()});query.oninput=()=>{clearTimeout(query._timer);query._timer=setTimeout(search,300)};select.onchange=()=>{generation++;controller?.abort();preview=null;model=null;results.replaceChildren();controls();report('Preview this collection before selecting.')};refresh.onclick=loadPreview;check.onclick=async()=>{if(working)return;working=true;controls();try{await refreshBatch()}catch(e){report(e.message)}finally{working=false;controls()}};reset.onclick=()=>{if(reset.disabled)return;batch=null;preview=null;model=null;drafts.delete(target);results.replaceChildren();query.value='';search()};
+for(const id of ['collection-product-query','collection-min-price','collection-max-price','collection-sort'])$(id).oninput=()=>{page=1;render();remember()};$('collection-quantity').onchange=()=>{$('collection-custom-label').hidden=$('collection-quantity').value!=='custom'};for(const b of document.querySelectorAll('[data-collection-action]'))b.onclick=()=>{if(!model||working||prepareAttempt)return;try{const n=Number($('collection-quantity').value==='custom'?$('collection-custom').value:$('collection-quantity').value),rows=matches(),count=model.quick(b.dataset.collectionAction,rows,n);report(`${count} products selected across all eligible matching pages. Quick selection replaced the previous selection. Nothing sent.`);remember();render()}catch(e){report(e.message)}controls()};$('collection-page-prev').onclick=()=>{page--;render();remember()};$('collection-page-next').onclick=()=>{page++;render();remember()};
+async function submitAttempt(){if(working||!prepareAttempt)return;const cid=target,gen=generation,attempt=prepareAttempt;working=true;controls();report('Queuing the explicitly confirmed selection…');try{const d=await post(`/conversations/${cid}/collection-batches`,attempt.body,attempt.key);storeAttempt(cid,null);if(gen===generation&&dialog.open){batch=d;prepareAttempt=null;renderBatch()}await activity()}catch(e){if(e.status&&e.status<500)storeAttempt(cid,null);if(gen===generation){prepareAttempt=readAttempt(cid);report(e.message+' Check the saved batch before another selection.')}}finally{if(gen===generation){working=false;controls()}}}
+let confirmation=null;send.onclick=async()=>{if(working||send.disabled)return;if(prepareAttempt){await submitAttempt();return}if(batch){await run();return}const count=model.chosen.size,limits=preview.limits||{batch_size:20,large_threshold:20},cid=target,gen=generation;confirmation={cid,gen,body:{background:true,confirmed:true,collection_id:preview.collection.id,preview_token:preview.preview_token,items:model.items()}};$('collection-confirm-summary').replaceChildren(...[`Customer: ${preview.recipient?.name||recipient}`,`WhatsApp: ${preview.recipient?.phone||'Unavailable — refresh preview before sending'}`,`Collection: ${preview.collection.title}`,`Selected products: ${count} · Outgoing individual image messages: ${count}`,`Estimated serial processing chunks: ${Math.ceil(count/limits.batch_size)} (up to ${limits.batch_size} products per cycle, never parallel)`,preview.eligibility||'Only eligible customer-service replies are allowed. Availability, prices and permissions are rechecked.'].map(t=>el('p',t)));$('collection-large-label').hidden=count<=Math.min(limits.large_threshold,20);$('collection-large-approved').checked=false;$('collection-confirm-error').textContent='';confirm.showModal()};$('collection-confirm-cancel').onclick=()=>{confirmation=null;confirm.close()};$('collection-confirm-send').onclick=async()=>{const c=confirmation;if(!c||c.cid!==target||c.gen!==generation||working)return;if(!$('collection-large-label').hidden&&!$('collection-large-approved').checked){$('collection-confirm-error').textContent='Explicitly approve this large selection before queuing.';return}prepareAttempt={key:crypto.randomUUID(),body:c.body};storeAttempt(target,prepareAttempt);confirmation=null;confirm.close();await submitAttempt()};
+async function controlJob(action){if(working||!batch)return;const gen=generation,cid=target,id=batch.batch_id;working=true;controls();try{const d=await post(`/conversations/${cid}/collection-batches/${id}/${action}`,{});if(gen===generation&&dialog.open){batch=d;renderBatch()}await activity()}catch(e){if(gen===generation)report(e.message)}finally{if(gen===generation){working=false;controls()}}}stop.onclick=()=>controlJob('pause');$('collection-cancel').onclick=()=>controlJob('cancel');retry.onclick=async()=>{if(working||retry.disabled)return;retryAttempt||=crypto.randomUUID();const gen=generation,cid=target,id=batch.batch_id;working=true;controls();try{const d=await post(`/conversations/${cid}/collection-batches/${id}/retry-failed`,{},retryAttempt);if(gen===generation){batch=d;retryAttempt=null;renderBatch()}}catch(e){report(e.message+' Retain this same retry action; accepted products are not reset.')}finally{if(gen===generation){working=false;controls()}}};
+async function activity(){try{const d=await api('/collection-batches/active');if(d.viewer_id!==undefined&&String(d.viewer_id)!==String(user)){if(dialog.open)dialog.close();$('collection-activity').hidden=mobileActivity.hidden=true;return}csrf=d.csrf_token;const sig=JSON.stringify(d.jobs.map(j=>[j.batch_id,j.counts,j.background]));if(sig===activitySignature)return;activitySignature=sig;for(const [boxId,labelId,listId] of [['collection-activity','collection-activity-label','collection-active-list'],['collection-mobile-activity','collection-mobile-label','collection-mobile-list']]){const box=$(boxId),list=$(listId);box.hidden=!d.jobs.length;$(labelId).textContent=`Product sends (${d.jobs.length}) · ${d.jobs.reduce((n,j)=>n+j.counts.SENT,0)}/${d.jobs.reduce((n,j)=>n+j.items.length,0)} provider accepted`;const keep=new Set(d.jobs.map(j=>String(j.batch_id)));for(const node of [...list.children])if(!keep.has(node.dataset.batchId))node.remove();for(const item of d.jobs){let button=list.querySelector('[data-batch-id="'+item.batch_id+'"]');if(!button){button=el('button');button.type='button';button.dataset.batchId=String(item.batch_id);button.onclick=()=>openFor(item.conversation_id,item.customer,item.batch_id);list.append(button)}button.textContent=`${item.customer} · ${item.collection.title} — ${item.counts.SENT}/${item.items.length} provider accepted · ${item.background.status} · View Details`}}}catch(_){}}
+if($('collection-settings')){$('collection-settings').ontoggle=async()=>{if(!$('collection-settings').open)return;try{const d=await api('/collection-settings');policyVersion=d.version;csrf=d.csrf_token;for(const [k,v]of Object.entries(d.limits))$('collection-settings-form').elements[k].value=v;$('collection-settings-audit').replaceChildren(...d.audit.map(a=>el('p',a.at+' UTC · Staff '+a.actor_id+' · '+JSON.stringify(a.detail.after))))}catch(e){$('collection-settings-status').textContent=e.message}};$('collection-settings-form').onsubmit=async e=>{e.preventDefault();if(working||policyVersion===null)return;working=true;const limits=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)]));policyKey||=crypto.randomUUID();try{const d=await post('/collection-settings',{version:policyVersion,limits},policyKey);policyVersion=d.version;policyKey=null;$('collection-settings-status').textContent='Reviewed limits saved. Refresh the collection preview before applying new limits.'}catch(e){$('collection-settings-status').textContent=e.message+' Reload settings before retrying.'}finally{working=false;controls()}}}
+setInterval(()=>{if(dialog.open&&batch&&!working&&!prepareAttempt)refreshBatch().catch(e=>report(e.message))},2000);setInterval(activity,4000);activity();})();

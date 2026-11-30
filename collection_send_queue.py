@@ -1,8 +1,9 @@
 """Durable staff-authorized collection queue; independent of browser lifetime."""
 import logging
+import json
 import secrets
 from datetime import datetime, timedelta
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, CheckConstraint, Index, or_
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, CheckConstraint, Index, JSON, or_
 from sqlalchemy.orm import aliased
 from fastapi import HTTPException
 from database import Base
@@ -21,6 +22,21 @@ class CollectionSendJob(Base):
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     __table_args__ = (CheckConstraint("status IN ('QUEUED','RUNNING','PAUSING','PAUSED','BLOCKED','COMPLETE','CANCELED')", name='ck_collection_job_status'),
                       Index('ix_collection_queue_due', 'status', 'next_at'),)
+
+
+class CollectionSendPolicy(Base):
+    __tablename__='collection_send_policy'
+    id=Column(Integer,primary_key=True)
+    version=Column(Integer,nullable=False,default=0)
+    data=Column(JSON,nullable=False,default=dict)
+
+class CollectionSendPolicyAudit(Base):
+    __tablename__='collection_send_policy_audits'
+    id=Column(Integer,primary_key=True)
+    actor_id=Column(Integer,ForeignKey('users.id'),nullable=False)
+    request_key=Column(String(100),nullable=False,unique=True)
+    detail=Column(JSON,nullable=False)
+    created_at=Column(DateTime,nullable=False,default=datetime.utcnow)
 
 
 SEND_ONE = None
@@ -84,7 +100,9 @@ def dispatch_one(sessions):
                 finish(db, batch, data)
             next_item = next((p for p in data['items'] if rows[item_key(batch, p['id'])].status == 'QUEUED'), None)
             if not next_item:
-                job.status = 'COMPLETE'; job.lease_until = None; job.claim_token = None; db.commit(); return True
+                job.status = 'CANCELED' if data.get('cancel_remaining') else 'COMPLETE'; job.lease_until = None; job.claim_token = None; db.commit(); return True
+            if job.status == 'CANCELED':
+                job.lease_until=None;job.claim_token=None;db.commit();return True
             if job.status == 'PAUSING':
                 pause(db, job, 'Paused by staff'); job.lease_until = None; job.claim_token = None; db.commit(); return True
             started = db.query(CollectionSendJob).filter(CollectionSendJob.batch_id == bid,
@@ -101,7 +119,11 @@ def dispatch_one(sessions):
             if job.claim_token != token:
                 return True
             batch = db.get(Send, bid)
-            if job.status in {'PAUSED','BLOCKED','CANCELED'}:
+            if batch.status=='BLOCKED':
+                job.status='BLOCKED';job.reason='Unconfirmed outcome requires review; canceled queued items will not be sent'
+            elif json.loads(batch.message_text).get('cancel_remaining'):
+                job.status='CANCELED'
+            elif job.status in {'PAUSED','BLOCKED','CANCELED'}:
                 pass
             elif batch.status in {'COMPLETE','PARTIAL'}:
                 job.status = 'COMPLETE'
@@ -120,7 +142,7 @@ def dispatch_one(sessions):
                 if error.status_code in {403,404}:
                     job.status = 'CANCELED'; job.reason = 'Sending staff access was removed. Remaining products will not be sent.'
                 else:
-                    pause(db, job, 'Reply window changed. Review the conversation before resuming.' if error.status_code != 429 else 'Product verification busy; resume to try again.')
+                    pause(db, job, str(error.detail)[:200] if error.status_code != 429 else 'Product verification busy; resume to try again.')
                 job.lease_until = None; job.claim_token = None; db.commit()
     except Exception:
         # Leave the durable lease/claim intact: restart recovery never blindly resends.
@@ -128,10 +150,22 @@ def dispatch_one(sessions):
     return True
 
 
+def dispatch_chunk(sessions, stop):
+    from collection_send_policy import read
+    with sessions() as db: size=read(db)['batch_size']
+    worked=False
+    for _ in range(size):
+        if stop.is_set():break
+        if not dispatch_one(sessions):break
+        worked=True
+        # At least the existing per-product pacing; never parallel provider calls.
+        if stop.wait(1.1):break
+    return worked
+
+
 def worker(sessions, stop):
     while not stop.is_set():
-        try:
-            worked = dispatch_one(sessions)
+        try:worked=dispatch_chunk(sessions,stop)
         except Exception:
-            log.error('COLLECTION_QUEUE_WORKER_FAILED'); worked = False
+            log.error('COLLECTION_QUEUE_WORKER_FAILED');worked=False
         stop.wait(.5 if worked else 2)
