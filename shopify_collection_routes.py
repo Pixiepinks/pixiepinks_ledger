@@ -14,7 +14,9 @@ from starlette.concurrency import run_in_threadpool
 import shopify_collection_service as service
 import collection_send_queue as queue
 from collection_send_queue import CollectionSendJob as Job
-from models import WhatsAppConversation, WhatsAppManualSend
+from models import WhatsAppConversation, WhatsAppManualSend, WhatsAppConversationMessage
+import collection_send_policy as policy
+from collection_send_queue import CollectionSendPolicy as Policy, CollectionSendPolicyAudit as PolicyAudit
 from quick_message_service import STAFF_ROLES, require_reply_window
 from settings import settings
 from shopify_catalog_service import ShopifyCatalogClient, ShopifyCatalogError, discover_collections
@@ -62,7 +64,7 @@ async def read_json(request):
     raw = bytearray()
     async with asyncio.timeout(10):
         async for chunk in request.stream():
-            if len(raw) + len(chunk) > 16384:
+            if len(raw) + len(chunk) > 262144:
                 raise HTTPException(413, "Request is too large")
             raw.extend(chunk)
     try:
@@ -114,11 +116,16 @@ def state(db, batch, data):
         items.append({"product_id": expected["id"], "title": expected["title"],
             "variant_title": expected["variant_title"], "status": row.status,
             "reason": detail.get("reason", "")})
+    ids=[row.whatsapp_message_id for row in rows.values() if row.whatsapp_message_id]
+    delivery={m.whatsapp_message_id:m.send_status for m in db.query(WhatsAppConversationMessage).filter(WhatsAppConversationMessage.whatsapp_message_id.in_(ids or ['']))}
+    for item,expected in zip(items,data['items']):
+        item['delivery_status']=delivery.get(rows[item_key(batch,expected['id'])].whatsapp_message_id)
+    limits=data.get('limits',policy.DEFAULT)
     job = db.get(Job, batch.id)
-    return {"background": {"status": job.status, "reason": job.reason} if job else None, "batch_id": batch.id, "conversation_id": batch.conversation_id, "status": batch.status,
+    return {"cancel_requested":bool(data.get("cancel_remaining")),"recipient":data.get("recipient"),"delivery_counts":{name:sum(item.get("delivery_status")==name for item in items) for name in ["sent","delivered","read","failed"]},"limits":limits,"estimated_batches":(len(items)+limits['batch_size']-1)//limits['batch_size'],"background": {"status": job.status, "reason": job.reason} if job else None, "batch_id": batch.id, "conversation_id": batch.conversation_id, "status": batch.status,
             "collection": data["collection"], "items": items,
             "counts": {status: sum(item["status"] == status for item in items)
-                       for status in ["QUEUED", "VERIFYING", "PROCESSING", "SENT", "FAILED", "SKIPPED", "UNKNOWN"]}}
+                       for status in ["QUEUED", "VERIFYING", "PROCESSING", "SENT", "FAILED", "SKIPPED", "UNKNOWN", "CANCELED"]}}
 
 
 def finish(db, batch, data):
@@ -138,12 +145,27 @@ def slot():
 def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product, send_image, caption, record_product):
     router = APIRouter(prefix="/crm/whatsapp/api", route_class=CollectionRoute)
 
+    @router.get('/collection-settings')
+    def configuration(request:Request,db=Depends(get_db),user=Depends(require_user)):
+        authorize(user)
+        if user.role!='ADMIN':raise HTTPException(403,'Administrator required')
+        row=db.get(Policy,1)
+        return {'limits':policy.read(db),'version':row.version if row else 0,'csrf_token':csrf_token(request),'audit':[{'at':a.created_at.isoformat(),'actor_id':a.actor_id,'detail':a.detail} for a in db.query(PolicyAudit).order_by(PolicyAudit.id.desc()).limit(30)]}
+
+    @router.post('/collection-settings')
+    async def save_configuration(request:Request,db=Depends(get_db),user=Depends(require_user)):
+        authorize(user);require_csrf(request);body=await read_json(request)
+        try:
+            result=policy.update(db,user,body,request_key(request));db.commit();return result
+        except IntegrityError:
+            db.rollback();raise HTTPException(409,'Concurrent configuration save; reload before retrying') from None
+
     @router.get("/collections")
-    def collection_search(request: Request, q: str = Query("", max_length=100), user=Depends(require_user)):
+    def collection_search(request: Request, q: str = Query("", max_length=100), db=Depends(get_db), user=Depends(require_user)):
         authorize(user)
         slot()
         try:
-            return {"collections": discover_collections(q, 100), "csrf_token": csrf_token(request)}
+            return {"collections": discover_collections(q, 100), "limits":policy.read(db), "csrf_token": csrf_token(request)}
         finally:
             service.SLOTS.release()
 
@@ -158,9 +180,11 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
             result = service.load_collection(collection_id)
         finally:
             service.SLOTS.release()
-        token = signer().dumps({"actor": user.id, "conversation": cid, "collection": collection_id,
-                                "snapshot": service.fingerprint(result)})
-        return {**result, "preview_token": token, "csrf_token": csrf_token(request)}
+        limits=policy.read(db)
+        token = signer().dumps({"limits":limits,"actor": user.id, "conversation": cid, "collection": collection_id,
+                                "phone":get_conversation(db,cid).phone_number,"snapshot": service.fingerprint(result)})
+        conversation=get_conversation(db,cid)
+        return {**result,"max_products":limits['max_products'],"limits":limits,"recipient":{"name":conversation.customer_name or 'Customer',"phone":conversation.phone_number},"eligibility":"Current 24-hour customer-service reply window verified; permissions, window and products are rechecked before each message.","preview_token": token, "csrf_token": csrf_token(request)}
 
     def create_batch(cid, db, user, body, key):
         conversation = get_conversation(db, cid)
@@ -172,11 +196,15 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
             if data["request"] != scope:
                 raise HTTPException(409, "Request key belongs to another selection")
             return state(db, batch, data)
+        limits=policy.read(db)
+        if len(body['items'])>limits['max_products']:raise HTTPException(422,f"Selection exceeds configured limit of {limits['max_products']}")
+        if len(body['items'])>min(limits['large_threshold'],20) and body.get('confirmed') is not True:raise HTTPException(422,'Explicit large-send confirmation required')
         require_reply_window(db, conversation)
         try:
             signed = signer().loads(body["preview_token"], max_age=600)
         except BadSignature:
             raise HTTPException(409, "Preview expired or invalid. Refresh and review the collection.") from None
+        if signed.get('limits')!=limits:raise HTTPException(409,'Sending settings changed; refresh and review before queuing')
         if (signed.get("actor") != user.id or signed.get("conversation") != cid
                 or signed.get("collection") != body["collection_id"]):
             raise HTTPException(409, "Preview belongs to another staff member or conversation")
@@ -190,6 +218,7 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
         # Serialize new batch creation on PostgreSQL and prevent a fresh request
         # key from abandoning an unfinished/unconfirmed batch for this customer.
         db.refresh(conversation, with_for_update=True)
+        if signed.get('phone')!=conversation.phone_number:raise HTTPException(409,'Recipient changed; refresh and confirm the current number')
         existing = db.query(WhatsAppManualSend).filter_by(idempotency_key=key).one_or_none()
         if existing:
             batch, data = get_batch(db, cid, existing.id, user)
@@ -208,10 +237,10 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
             product = allowed.get((item["product_id"], item["variant_id"]))
             if product is None:
                 raise HTTPException(422, "Select only available variants from this collection")
-            selected.append(product)
+            selected.append(service.snapshot(product))
         batch = WhatsAppManualSend(idempotency_key=key, conversation_id=cid, sent_by=user.username,
             status="READY", message_text=encode({"kind": "shopify_image_collection", "actor": user.id,
-                "request": scope, "collection": current["collection"], "items": selected}))
+                "request": scope,"recipient":{"phone":conversation.phone_number,"name":conversation.customer_name or "Customer"}, "limits":limits, "collection": current["collection"], "items": selected}))
         db.add(batch)
         for product in selected:
             db.add(WhatsAppManualSend(idempotency_key=item_key(batch, product["id"]), conversation_id=cid,
@@ -236,17 +265,24 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
     async def prepare(cid: int, request: Request, db=Depends(get_db), user=Depends(require_user)):
         authorize(user); require_csrf(request)
         key = request_key(request); body = await read_json(request)
-        if (set(body) not in ({"collection_id", "preview_token", "items"}, {"collection_id", "preview_token", "items", "background"})
-                or ("background" in body and body["background"] is not True)
-                or not service.valid_id(body["collection_id"], "Collection")
-                or not isinstance(body["preview_token"], str) or not 0 < len(body["preview_token"]) <= 4096
-                or not isinstance(body["items"], list) or not 1 <= len(body["items"]) <= service.MAX_PRODUCTS
-                or any(not isinstance(item, dict) or set(item) != {"product_id", "variant_id"}
-                       or not service.valid_id(item["product_id"], "Product")
-                       or not service.valid_id(item["variant_id"], "ProductVariant") for item in body["items"])
-                or len({item["product_id"] for item in body["items"]}) != len(body["items"])):
-            raise HTTPException(422, "Choose 1–20 products and exactly one available variant per product")
+        if (set(body)-{'collection_id','preview_token','items','background','confirmed'} or not {'collection_id','preview_token','items'}<=set(body)
+                or ('background' in body and body['background'] is not True)
+                or ('confirmed' in body and body['confirmed'] is not True)
+                or not service.valid_id(body['collection_id'],'Collection')
+                or not isinstance(body['preview_token'],str) or not 0<len(body['preview_token'])<=4096
+                or not isinstance(body['items'],list) or not 1<=len(body['items'])<=1000
+                or any(not isinstance(item,dict) or set(item)!={'product_id','variant_id'} or not service.valid_id(item['product_id'],'Product') or not service.valid_id(item['variant_id'],'ProductVariant') for item in body['items'])
+                or len({item['product_id'] for item in body['items']})!=len(body['items'])):
+            raise HTTPException(422,'Choose valid unique products and one available variant per product (maximum 1,000; configured selection limit also applies)')
         return await run_in_threadpool(create_batch, cid, db, user, body, key)
+
+    @router.get('/conversations/{cid}/collection-batches/by-request/{key}')
+    def recover_request(cid:int,key:str,db=Depends(get_db),user=Depends(require_user)):
+        authorize(user)
+        if not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',key):raise HTTPException(422,'Invalid request reference')
+        row=db.query(WhatsAppManualSend).filter_by(idempotency_key='scb_'+service.fingerprint(key)).one_or_none()
+        if not row:raise HTTPException(404,'Request not committed yet; retain the same request key')
+        return state(db,*get_batch(db,cid,row.id,user))
 
     @router.get("/conversations/{cid}/collection-batches/recent")
     def recent(cid: int, request: Request, db=Depends(get_db), user=Depends(require_user)):
@@ -282,6 +318,8 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
         if row.status != "QUEUED":
             return state(db, batch, data)
         conversation = get_conversation(db, cid)
+        recipient_phone=data.get('recipient',{}).get('phone',conversation.phone_number)
+        if conversation.phone_number!=recipient_phone:raise HTTPException(409,'Reviewed recipient number changed; cancel unsent items and review a fresh selection')
         require_reply_window(db, conversation)
         slot()
         try:
@@ -316,14 +354,21 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
             db.refresh(conversation)
             try:
                 require_reply_window(db, conversation)
+                if conversation.phone_number!=recipient_phone:raise HTTPException(409,'Reviewed recipient number changed')
             except HTTPException:
-                row.status, row.message_text = "SKIPPED", encode({"reason": "Customer-service window closed before sending."})
+                row.status, row.message_text = "SKIPPED", encode({"reason": "Customer-service window or reviewed recipient changed before sending."})
                 return finish(db, batch, data)
             if len(caption(product)) > 1024:
                 row.status, row.message_text = "SKIPPED", encode({"reason": "Product caption exceeds WhatsApp's image-caption limit."})
                 return finish(db, batch, data)
+            job=db.get(Job,batch_id)
             if job:
-                db.refresh(job)
+                job=db.query(Job).filter_by(batch_id=batch_id).populate_existing().with_for_update().one()
+                db.refresh(batch)
+                if json.loads(batch.message_text).get('cancel_remaining') or job.status == 'CANCELED':
+                    job.status='CANCELED'
+                    row.status='CANCELED';row.message_text=encode({'reason':'Canceled before provider request'})
+                    return finish(db,batch,data)
                 if job.status == 'PAUSING':
                     row.status = 'QUEUED'; queue.pause(db, job, 'Paused by staff')
                     return finish(db, batch, data)
@@ -337,13 +382,18 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
             try:
                 from conversation_access import require_owned
                 require_owned(db,user,conversation.id)
-                outcome, message_id = send_image(conversation.phone_number, product["image"], caption(product))
+                outcome, message_id = send_image(recipient_phone, product["image"], caption(product))
             except Exception:
                 outcome, message_id = "UNKNOWN", None
             if outcome == "SENT" and isinstance(message_id, str) and message_id:
                 # Persist exactly the same product metadata/reply mapping used by
                 # existing single-product sends and delivery-status webhooks.
-                record_product(db, conversation, user, product, row, message_id)
+                db.refresh(conversation)
+                if conversation.phone_number==recipient_phone:
+                    record_product(db, conversation, user, product, row, message_id)
+                else:
+                    from types import SimpleNamespace
+                    record_product(db,SimpleNamespace(id=conversation.id,phone_number=recipient_phone,last_message_at=None),user,product,row,message_id)
             elif outcome == "FAILED":
                 row.status, row.message_text = "FAILED", encode({"reason": "Meta rejected this image; no confirmed message sent."})
             else:
@@ -366,12 +416,13 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
             batch, data = get_batch(db, job.conversation_id, job.batch_id, user)
             c = get_conversation(db, job.conversation_id)
             items.append({**state(db, batch, data), 'customer': c.customer_name or 'Customer'})
-        return {'jobs': items, 'csrf_token': csrf_token(request)}
+        return {'viewer_id':user.id,'jobs': items, 'csrf_token': csrf_token(request)}
 
     @router.post('/conversations/{cid}/collection-batches/{batch_id}/start')
     def start_background(cid: int, batch_id: int, request: Request, db=Depends(get_db), user=Depends(require_user)):
         authorize(user); require_csrf(request)
         batch, data = get_batch(db, cid, batch_id, user)
+        if data.get('cancel_remaining'):raise HTTPException(409,'Canceled selections cannot resume; retain uncertain history for review')
         c = get_conversation(db, cid); db.refresh(c, with_for_update=True)
         from conversation_access import require_owned
         from staff_access import allowed as section
@@ -401,6 +452,23 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
             job.reason = 'Paused by staff'; db.commit()
         return state(db, batch, data)
 
+    @router.post('/conversations/{cid}/collection-batches/{batch_id}/cancel')
+    def cancel_remaining(cid:int,batch_id:int,request:Request,db=Depends(get_db),user=Depends(require_user)):
+        authorize(user);require_csrf(request)
+        batch,data=get_batch(db,cid,batch_id,user)
+        job=db.query(Job).filter_by(batch_id=batch_id).with_for_update().one_or_none()
+        if job is None:
+            job=Job(batch_id=batch_id,conversation_id=cid,actor_id=user.id,status='CANCELED');db.add(job)
+        rows=children(db,batch,data)
+        data={**data,'cancel_remaining':True,'canceled_by':user.id,'canceled_at':data.get('canceled_at') or datetime.utcnow().isoformat()}
+        batch.message_text=encode(data)
+        for row in rows.values():
+            if row.status=='QUEUED':row.status='CANCELED';row.message_text=encode({'reason':'Canceled before sending'})
+        uncertain=any(r.status=='UNKNOWN' for r in rows.values()) or job.status=='BLOCKED' or (job.lease_until is None and any(r.status in {'PROCESSING','VERIFYING'} for r in rows.values()))
+        job.status='BLOCKED' if uncertain else 'PAUSING' if job.lease_until is not None else 'CANCELED'
+        job.reason='Remaining products canceled; uncertain outcome still requires review' if uncertain else 'Cancel remaining requested by staff'
+        return finish(db,batch,data)
+
     @router.post("/conversations/{cid}/collection-batches/{batch_id}/send-item")
     async def item_send(cid: int, batch_id: int, request: Request, db=Depends(get_db), user=Depends(require_user)):
         authorize(user); require_csrf(request)
@@ -413,6 +481,7 @@ def build_router(get_db, require_user, require_csrf, csrf_token, resolve_product
     def retry_failed(cid: int, batch_id: int, request: Request, db=Depends(get_db), user=Depends(require_user)):
         authorize(user); require_csrf(request)
         batch, data = get_batch(db, cid, batch_id, user)
+        if data.get('cancel_remaining'):raise HTTPException(409,'Canceled selections cannot be resumed or retried; retain uncertain history for review')
         if db.query(Job.batch_id).filter(Job.conversation_id == cid, Job.batch_id > batch_id, Job.status.notin_(['COMPLETE','CANCELED'])).first():
             raise HTTPException(409, 'Finish later queued collections before retrying this earlier batch')
         retry_key = "scr_" + service.fingerprint(request_key(request))

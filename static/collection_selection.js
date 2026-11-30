@@ -1,0 +1,16 @@
+/* Collection-wide selection independent of rendered pages; prices use exact cents. */
+(function(root){'use strict';
+function price(value){const s=String(value);if(!/^\d{1,12}(?:\.\d{1,2})?$/.test(s))throw Error('Enter a nonnegative price with at most two decimal places');const [a,b='']=s.split('.');return BigInt(a)*100n+BigInt(b.padEnd(2,'0'))}
+class Selection{
+ constructor(products,limit){this.products=products;this.limit=limit;this.chosen=new Map();this.variants=new Map(products.map(p=>[p.id,p.variants[0].variant_id]));this.order=new Map(products.map((p,i)=>[p.id,i]))}
+ variant(p){return p.variants.find(v=>v.variant_id===this.variants.get(p.id))}
+ chooseVariant(id,vid){const p=this.products.find(p=>p.id===id);if(!p||!p.variants.some(v=>v.variant_id===vid))throw Error('Choose an available variant');this.variants.set(id,vid);if(this.chosen.has(id))this.chosen.set(id,vid)}
+ matching(q='',min='',max='',sort='original'){const needle=q.trim().toLocaleLowerCase(),low=min===''?null:price(min),high=max===''?null:price(max);if(low!==null&&high!==null&&low>high)throw Error('Minimum price exceeds maximum price');let rows=this.products.filter(p=>{const v=this.variant(p),amount=price(v.price);return (!needle||[p.title,...p.variants.flatMap(v=>[v.sku||'',v.barcode||''])].some(s=>String(s).toLocaleLowerCase().includes(needle)))&&(low===null||amount>=low)&&(high===null||amount<=high)});return this.sorted(rows,sort)}
+ sorted(rows,sort){const out=rows.slice(),tie=(a,b)=>this.order.get(a.id)-this.order.get(b.id)||a.id.localeCompare(b.id);out.sort((a,b)=>{if(sort==='price-asc'||sort==='price-desc'){const x=price(this.variant(a).price),y=price(this.variant(b).price);return (x<y?-1:x>y?1:0)*(sort==='price-desc'?-1:1)||tie(a,b)}if(sort==='name-asc'||sort==='name-desc')return a.title.localeCompare(b.title,'en',{sensitivity:'base'})*(sort==='name-desc'?-1:1)||tie(a,b);return tie(a,b)});return out}
+ replace(rows){if(rows.length>this.limit)throw Error(`${rows.length} products exceed configured limit ${this.limit}. Selection unchanged; use First N or ask an administrator to review the limit.`);this.chosen=new Map(rows.map(p=>[p.id,this.variants.get(p.id)]));return rows.length}
+ quick(action,rows,n=20){if(['first','highest','lowest'].includes(action)){if(!Number.isInteger(n)||n<1||n>this.limit)throw Error('Quantity must be 1–'+this.limit);if(action!=='first')rows=this.sorted(rows,action==='highest'?'price-desc':'price-asc');return this.replace(rows.slice(0,n))}if(action==='all')return this.replace(rows);if(action==='entire')return this.replace(this.products);if(action==='invert')return this.replace(rows.filter(p=>!this.chosen.has(p.id)));if(action==='none'){this.chosen.clear();return 0}throw Error('Unknown selection action')}
+ toggle(id,checked){if(!this.variants.has(id))throw Error('Product unavailable');if(checked&&!this.chosen.has(id)&&this.chosen.size>=this.limit)throw Error('Configured selection limit is '+this.limit);if(checked)this.chosen.set(id,this.variants.get(id));else this.chosen.delete(id)}
+ items(){return [...this.chosen].map(([product_id,variant_id])=>({product_id,variant_id}))}
+}
+const api={price,Selection};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CollectionSelection=api;
+})(typeof window!=='undefined'?window:globalThis);

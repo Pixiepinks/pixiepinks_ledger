@@ -392,7 +392,7 @@ def test_chromium_mobile_background_queue_pause_resume_and_retry(inbox, catalog)
             assert len(catalog[2]) == 0 and page.locator(".collection-card").count() == 3
             page.locator(".collection-card input").last.uncheck()
             assert page.locator("#collection-send").inner_text() == "Send selected products (2)" and not catalog[2]
-            page.locator("#collection-send").click()
+            page.locator("#collection-send").click(); page.locator("#collection-confirm-send").click()
             page.wait_for_function('document.querySelectorAll(".collection-result").length===2')
             page.locator("#collection-status").filter(has_text="Background: QUEUED").wait_for()
             page.locator("#collection-minimize").click()
@@ -417,7 +417,7 @@ def test_chromium_mobile_background_queue_pause_resume_and_retry(inbox, catalog)
             page.locator("#collection-select option").wait_for(state="attached")
             page.locator("#collection-preview").click(); page.locator(".collection-card").first.wait_for()
             page.locator(".collection-card input").last.uncheck(); catalog[3]["outcome"] = "FAILED"
-            page.locator("#collection-send").click()
+            page.locator("#collection-send").click(); page.locator("#collection-confirm-send").click()
             page.locator("#collection-status").filter(has_text="Background: QUEUED").wait_for()
             tick(); tick(); page.locator("#collection-check").click()
             page.locator("#collection-status").filter(has_text="2 failed").wait_for()
