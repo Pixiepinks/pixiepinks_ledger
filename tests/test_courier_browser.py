@@ -30,7 +30,7 @@ def test_capture_preview_rotate_send_and_history(courier,width,height,closed):
         assert page.locator('#courier-camera').get_attribute('capture')=='environment'
         page.locator('#courier-tracking').fill('MC00000001');page.locator('#courier-save').click();expect(page.locator('#courier-state')).to_contain_text('slip saved')
         page.locator('#courier-image-empty').scroll_into_view_if_needed();page.screenshot(path=str(folder/f'{width}-camera.png'))
-        page.locator('#courier-file').set_input_files({'name':'synthetic.png','mimeType':'image/png','buffer':sample()});expect(page.locator('#courier-state')).to_contain_text('Private slip image saved')
+        page.locator('#courier-file').set_input_files({'name':'synthetic.png','mimeType':'image/png','buffer':sample()});expect(page.locator('#courier-photo-state')).to_contain_text('retained locally');page.locator('#courier-save').click();expect(page.locator('#courier-state')).to_contain_text('Private slip image saved')
         expect(page.locator('#courier-image')).to_be_visible();page.screenshot(path=str(folder/f'{width}-image.png'))
         page.locator('[data-image-action=right]').click();expect(page.locator('#courier-state')).to_contain_text('Image updated')
         page.locator('[data-image-action=left]').click();expect(page.locator('#courier-state')).to_contain_text('Image updated')
