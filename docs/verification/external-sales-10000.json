@@ -1,0 +1,15 @@
+{
+  "dataset": {
+    "customers": 100,
+    "orders": 10000,
+    "verified_payments": 20000,
+    "channel_accounts": 3,
+    "staff": 3,
+    "targets": 25
+  },
+  "report_sql_statements": 11,
+  "report_seconds": 0.2564,
+  "target_sql_statements": 4,
+  "target_seconds": 0.1285,
+  "environment": "Disposable local PostgreSQL; synthetic data; single run, not production SLA"
+}

@@ -1292,3 +1292,5 @@ from sales_pipeline_models import SalesOpportunity, SalesPipelineEvent, SalesPip
 from monara_models import MonaraJob, MonaraSend, MonaraPolicy, MonaraEvent
 
 from courier_models import CourierImage,CourierSlip,CourierSend,CourierPolicy,CourierEvent
+
+from external_sales_models import SalesChannelAccount,SalesChannelStaff,SalesAttribution,SalesEvidence,SalesTarget,ExternalSalesEvent

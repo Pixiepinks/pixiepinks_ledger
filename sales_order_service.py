@@ -193,7 +193,7 @@ def create_draft(db: Session, payload: dict, actor: str, idempotency_key: str, *
     return order, True
 
 
-def update_draft(db: Session, order: SalesOrder, payload: dict, actor: str) -> SalesOrder:
+def update_draft(db: Session, order: SalesOrder, payload: dict, actor: str, *, commit: bool = True) -> SalesOrder:
     if order.sales_channel=='POS':raise SalesOrderValidationError('Use the POS workflow')
     if order.order_status != "DRAFT":
         raise SalesOrderValidationError("Only draft orders can be edited")
@@ -250,7 +250,7 @@ def update_draft(db: Session, order: SalesOrder, payload: dict, actor: str) -> S
         db.flush()
         from loyalty_service import save_order_pricing
         save_order_pricing(db,order,payload,actor)
-    db.commit(); db.refresh(order)
+    db.commit() if commit else db.flush(); db.refresh(order)
     return order
 
 

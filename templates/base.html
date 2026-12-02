@@ -20,6 +20,7 @@
     {% set nav_user = user if user is defined else request.state.current_user|default(none) %}
     <nav>
       <p class="nav-label">Overview</p>
+{% if settings.EXTERNAL_SALES_ENABLED and can_access_section(nav_user,'external.access') %}<a href="/crm/external-sales" class="{{ 'active' if request.url.path.startswith('/crm/external-sales') else '' }}"><span>▧</span> External Sales</a>{% endif %}
 {% if sales_pipeline_enabled() and can_access_section(nav_user,"whatsapp") %}<a href="/crm/sales-pipeline" class="{{ 'active' if request.url.path.startswith('/crm/sales-pipeline') else '' }}"><span>▤</span> Sales Pipeline</a>{% endif %}
 {% if can_access_section(nav_user,"crm") %}      <a href="/crm" class="{{ 'active' if request.url.path == '/crm' else '' }}"><span>▦</span> CRM Dashboard</a>{% endif %}
 {% if can_access_section(nav_user,"finance") %}      <a href="/dashboard" class="{{ 'active' if request.url.path == '/dashboard' else '' }}"><span>◫</span> Finance Overview</a>{% endif %}

@@ -98,7 +98,12 @@ def scope(db,u):
     if allowed(u,'customers'):
         from sqlalchemy import and_,or_
         visible=or_(visible,and_(O.conversation_id.is_(None),O.independent==1,True if u.role=='ADMIN' else O.assigned_user_id==u.id))
-    return db.query(O).filter(visible)
+    from external_sales_models import SalesAttribution as ExternalAttribution
+    from external_sales_access import visible_condition
+    external=O.id.in_(db.query(ExternalAttribution.opportunity_id).filter(ExternalAttribution.opportunity_id.is_not(None),visible_condition(u))) if allowed(u,'external.access') else False
+    attributed=O.id.in_(db.query(ExternalAttribution.opportunity_id).filter(ExternalAttribution.opportunity_id.is_not(None)))
+    from sqlalchemy import and_,or_
+    return db.query(O).filter(or_(and_(visible,~attributed),external))
 
 def due_label(value,now=None):
     if not value:return 'Date not confirmed'
@@ -140,6 +145,11 @@ def batch(db,rows):
     if standalone:
         import customer_lifecycle_views
         result.extend(customer_lifecycle_views.standalone(db,standalone))
+    from external_sales_models import SalesAttribution as A,SalesChannelAccount as Channel
+    metadata={a.opportunity_id:(a,c) for a,c in db.query(A,Channel).join(Channel,Channel.id==A.channel_id).filter(A.opportunity_id.in_([o.id for o in rows+standalone] or [-1]))}
+    for value in result:
+        if value['id'] in metadata:
+            a,c=metadata[value['id']];value.update(channel=c.code,channel_account_id=c.id,channel_account_name=c.name,original_creator_id=a.creator_id)
     return result
 
 def filtered(items,p,u,*,include_closed=False):
@@ -201,6 +211,11 @@ def report(db,u,p,*,export=False):
     if p.get('conversation_id'):
         try:query=query.filter(O.conversation_id==int(p['conversation_id']))
         except ValueError:raise HTTPException(422,'Invalid conversation') from None
+    if p.get('channel_account'):
+        from external_sales_models import SalesAttribution as A
+        try:account_id=int(p['channel_account'])
+        except (ValueError,TypeError):raise HTTPException(422,'Invalid channel account') from None
+        query=query.filter(O.id.in_(db.query(A.opportunity_id).filter(A.channel_id==account_id)))
     rows=query.order_by(O.id).limit(10001).all()
     if len(rows)>10000:raise HTTPException(422,'Narrow the dataset: more than 10,000 visible opportunities; use a scoped reporting export')
     projected=batch(db,rows);items=filtered(projected,p,u);cohort=filtered(projected,p,u,include_closed=True);now=today();week=now-timedelta(days=now.weekday())

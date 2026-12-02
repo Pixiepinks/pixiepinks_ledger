@@ -348,6 +348,12 @@ def test_additive_migration_preserves_crm_and_duplicate_import_values(retail,mon
     with r.sessions() as db:
         users=db.query(User).count();variants=db.query(RetailVariant).count()
     monkeypatch.setattr(database,'engine',r.sessions.kw['bind'])
+    # This fixture starts at current head. Reconstruct the older trigger state
+    # before stamping backwards; revision 63 intentionally creates fresh guards.
+    from sales_pipeline_models import CustomerLifecycleEvent
+    with r.sessions() as db:assert db.query(CustomerLifecycleEvent).count()==0
+    with r.sessions.kw['bind'].begin() as connection:
+        for name in ['lifecycle_no_update','lifecycle_no_delete','collection_policy_no_update','collection_policy_no_delete']:connection.exec_driver_sql('DROP TRIGGER IF EXISTS '+name)
     config=Config(str(Path(__file__).resolve().parents[1]/'alembic.ini'));command.stamp(config,'20261111_41');command.upgrade(config,'head');command.upgrade(config,'head')
     with r.sessions() as db:
         assert db.query(User).count()==users and db.query(RetailVariant).count()==variants
