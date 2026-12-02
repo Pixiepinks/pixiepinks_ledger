@@ -10,7 +10,9 @@ from test_external_sales_postgres import configured
 from models import Customer,SalesOrder,SalesPayment,User
 from external_sales_models import SalesAttribution as A,SalesChannelAccount as Channel,SalesTarget as Target
 import external_sales_reporting as reports
+from statistics import median
 import external_sales_targets as targets
+from test_multi_channel_reporting_refinement import baseline,numeric
 
 @pytest.mark.parametrize('size',[1000,10000])
 def test_channel_report_and_target_scaling(pg,monkeypatch,size):
@@ -35,9 +37,18 @@ def test_channel_report_and_target_scaling(pg,monkeypatch,size):
         def count(conn,cursor,sql,*a):queries.append(sql.split()[0])
         event.listen(engine,'before_cursor_execute',count)
         try:
+            start=time.perf_counter();before=baseline.report(db,user,{'period':'year'});baseline_elapsed=time.perf_counter()-start;baseline_count=len(queries);queries.clear()
             start=time.perf_counter();result=reports.report(db,user,{'period':'year'});elapsed=time.perf_counter()-start;report_count=len(queries);queries.clear()
             start=time.perf_counter();t=targets.listing(db,user);target_elapsed=time.perf_counter()-start;target_count=len(queries)
         finally:event.remove(engine,'before_cursor_execute',count)
+        baseline_samples=[];refined_samples=[]
+        # Alternating warm runs distinguish first-use compilation from steady-state SQL work.
+        for i in range(3):
+            for service,samples in ((baseline,baseline_samples),(reports,refined_samples)) if i%2==0 else ((reports,refined_samples),(baseline,baseline_samples)):
+                started=time.perf_counter();sample=service.report(db,user,{'period':'year'});samples.append(time.perf_counter()-started)
+                assert numeric(sample)==numeric(result)
+        assert median(refined_samples)<max(median(baseline_samples)*2.5,median(baseline_samples)+.15)
+        assert numeric(before)==numeric(result)
         assert result['totals']['confirmed_orders']==size
         assert Decimal(result['totals']['confirmed_value'])==size*4500
         assert Decimal(result['totals']['verified_collections'])==size*2000
@@ -45,4 +56,4 @@ def test_channel_report_and_target_scaling(pg,monkeypatch,size):
         assert report_count<=12 and target_count<=5 and len(t['rows'])==25
         assert elapsed<15 and target_elapsed<15
     folder=Path('docs/verification');folder.mkdir(parents=True,exist_ok=True)
-    (folder/f'external-sales-{size}.json').write_text(json.dumps({'dataset':{'customers':100,'orders':size,'verified_payments':size*2,'channel_accounts':3,'staff':3,'targets':25},'report_sql_statements':report_count,'report_seconds':round(elapsed,4),'target_sql_statements':target_count,'target_seconds':round(target_elapsed,4),'environment':'Disposable local PostgreSQL; synthetic data; single run, not production SLA'},indent=2)+'\n')
+    (folder/f'reporting-phase21-{size}.json').write_text(json.dumps({'dataset':{'customers':100,'orders':size,'verified_payments':size*2,'channel_accounts':3,'staff':3,'targets':25},'baseline_warm_median_seconds':round(median(baseline_samples),4),'refined_warm_median_seconds':round(median(refined_samples),4),'baseline_warm_samples_seconds':[round(v,4) for v in baseline_samples],'refined_warm_samples_seconds':[round(v,4) for v in refined_samples],'baseline_report_sql_statements':baseline_count,'baseline_report_seconds':round(baseline_elapsed,4),'report_sql_statements':report_count,'report_seconds':round(elapsed,4),'target_sql_statements':target_count,'target_seconds':round(target_elapsed,4),'environment':'Disposable local PostgreSQL; synthetic data; single run, not production SLA'},indent=2)+'\n')

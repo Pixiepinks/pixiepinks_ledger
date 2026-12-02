@@ -1,0 +1,29 @@
+{
+  "dataset": {
+    "customers": 100,
+    "orders": 10000,
+    "verified_payments": 20000,
+    "channel_accounts": 3,
+    "staff": 3,
+    "targets": 25
+  },
+  "baseline_warm_median_seconds": 0.1889,
+  "refined_warm_median_seconds": 0.2044,
+  "baseline_warm_samples_seconds": [
+    0.1905,
+    0.1889,
+    0.1848
+  ],
+  "refined_warm_samples_seconds": [
+    0.2044,
+    0.2058,
+    0.1932
+  ],
+  "baseline_report_sql_statements": 11,
+  "baseline_report_seconds": 0.2188,
+  "report_sql_statements": 12,
+  "report_seconds": 0.2104,
+  "target_sql_statements": 4,
+  "target_seconds": 0.0924,
+  "environment": "Disposable local PostgreSQL; synthetic data; single run, not production SLA"
+}

@@ -1,0 +1,21 @@
+<section id="sales-reporting" aria-label="Multi-Channel Reporting">
+  <div class="report-heading"><div><h2>{{ 'My / Team Performance' if tab=='performance' else 'Channel Comparison' }}</h2><p id="report-scope" class="report-scope"></p></div><a id="report-export" class="report-action" hidden>Export Report</a></div>
+  <form id="external-report-filter" class="report-toolbar">
+    <label>Date Range<select name="period"><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">This Week</option><option value="previous_week">Last Week</option><option value="month" selected>This Month</option><option value="previous_month">Last Month</option><option value="year">This Year</option><option value="custom">Custom Date Range</option></select></label>
+    <details id="report-advanced"><summary>Advanced Filters</summary><div class="report-filter-grid">
+      <label>From Date<input name="start" type="date"></label><label>To Date<input name="end" type="date"></label>
+      <label>Sales Channel<select name="channel" id="external-report-channel"><option value="">All Permitted Channels</option></select></label>
+      <label>Channel Account<select name="account_id" id="external-report-account"><option value="">All Permitted Accounts</option></select></label>
+      <label>Sales Representative<select name="staff_id" id="external-report-staff"><option value="">All Permitted Representatives</option></select></label>
+      <label>Order Status<select name="order_status"><option value="">All Statuses</option>{% for status in ['DRAFT','AWAITING_CUSTOMER_CONFIRMATION','AWAITING_PAYMENT','PAYMENT_VERIFICATION','CONFIRMED','PROCESSING','DISPATCHED','DELIVERED','CANCELLED','RETURNED'] %}<option value="{{ status }}">{{ status|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+      <label>Payment Status<select name="payment_status"><option value="">All Statuses</option>{% for status in ['UNPAID','PARTIALLY_PAID','PAID','PAYMENT_VERIFICATION','REFUNDED','PARTIALLY_REFUNDED'] %}<option value="{{ status }}">{{ status|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+      <label>Fulfilment Status<select name="fulfillment_status"><option value="">All Statuses</option>{% for status in ['UNFULFILLED','PACKING','READY_TO_DISPATCH','DISPATCHED','IN_TRANSIT','OUT_FOR_DELIVERY','DELIVERED','DELIVERY_FAILED','RETURN_TO_SENDER','RETURNED','CANCELLED'] %}<option value="{{ status }}">{{ status|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+    </div></details>
+    <button type="submit">Apply Filters</button><button id="report-reset" type="button" class="report-secondary">Reset Filters</button>
+  </form>
+  <div id="report-active-filters" class="report-chips" aria-label="Active Filters"></div>
+  <p id="report-feedback" role="status" aria-live="polite"></p>
+  <div id="report-content"></div>
+</section>
+<link rel="stylesheet" href="/static/multi_channel_reporting.css?v=1">
+<script src="/static/multi_channel_reporting.js?v=1" defer></script>

@@ -1,0 +1,2536 @@
+{
+  "base_commit": "a06a37254bc2ea6c32220e67d3630cbdd367132a",
+  "migration": "20261202_66 unchanged",
+  "environment": "Synthetic local SQLite/disposable PostgreSQL and Chromium at desktop/tablet/Android-sized widths; external providers mocked",
+  "production_mutations": false,
+  "notes": [
+    "Initial future-channel browser test failed because fallback labels retained uppercase; corrected fallback humanization and retrieved passing rerun. Assertions were not weakened.",
+    "Four conditional PostgreSQL pipeline skips in the compatibility run were subsequently run successfully with the dedicated test URL.",
+    "Existing deprecation warnings remain. Responsive simulation is not actual Android/PWA acceptance.",
+    "Benchmarks preserve the initial pass and three alternating warm samples; one extra bounded source metadata query is deliberate.",
+    "No production deployment, flags, staff permissions, records, Shopify calls or WhatsApp messages were changed."
+  ],
+  "distinct_latest_counts": {
+    "passed": 227,
+    "failed": 0,
+    "skipped": 0
+  },
+  "latest_cases": {
+    "tests.test_external_sales::test_prospective_order_and_exact_idempotency": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_flags_and_direct_permissions": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_cross_staff_order_and_generic_endpoint_protection": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_disabled_account_and_revoked_assignment": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_registration_and_international_recipient": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_pending_payment_private_evidence_and_reference_dedup": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_multiple_independent_opportunities_and_commitments": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_order_from_exact_opportunity_and_original_attribution": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_reporting_no_payment_fanout_and_dates": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_targets_flags_permissions_and_overlap": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_gets_are_readonly_and_flags_do_not_activate_loyalty": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_confirmed_order_uses_existing_transitions_and_no_inventory_write": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[sales_channel-POS]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[crm_conversation_id-1]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[crm_lead_id-1]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[customer_id-None]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_admin_reassignment_never_moves_sales_credit": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_channel_settings_preserve_identity_and_version": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_financial_permission_revocation_and_no_legacy_order_leak": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_transaction_rollback_leaves_no_draft_or_attribution": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_quote_server_prices_and_stale_opportunity_version": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[today-extra0]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[yesterday-extra1]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[week-extra2]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[previous_week-extra3]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[month-extra4]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[previous_month-extra5]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[year-extra6]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[custom-extra7]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_distinct_target_cadences_and_edit": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_external_edit_stale_version_and_purchaser_protection": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_exact_barcode_search_and_duplicate_rejection": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_pipeline_scope_channel_and_account_filter": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_duplicate_shopify_order_not_double_counted_and_unknown_source_preserved": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_existing_finance_verifies_external_partial_claims_once": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_permission_and_capture_flag_revalidated_after_catalog_resolution": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[None]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[value1]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[value2]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[bad]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_disabled_optional_feature_hides_and_blocks_configuration[SALES_TARGETS_ENABLED-targets]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_disabled_optional_feature_hides_and_blocks_configuration[MULTI_CHANNEL_REPORTING_ENABLED-reports]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_aggregate_export_permission_and_formula_safety": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_reporting_requires_narrowing_instead_of_truncating_many_accounts": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-quote]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-create]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-edit]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-quote]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-create]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-edit]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-quote]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-create]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-edit]": {
+      "status": "passed",
+      "run": "report21-api.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters0]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters1]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters2]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters3]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters4]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters5]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters6]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters7]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_representative_and_assigned_team_scope": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[order_status]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[payment_status]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[fulfillment_status]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_targets_and_reporting_gates_remain_independent": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_midnight_filters_do_not_reclassify_dates": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[1366]": {
+      "status": "passed",
+      "run": "report21-browser-verified.xml"
+    },
+    "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[768]": {
+      "status": "passed",
+      "run": "report21-browser-verified.xml"
+    },
+    "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[412]": {
+      "status": "passed",
+      "run": "report21-browser-verified.xml"
+    },
+    "tests.test_multi_channel_reporting_browser::test_formatting_sorting_and_failed_filter_state": {
+      "status": "passed",
+      "run": "report21-browser-verified.xml"
+    },
+    "tests.test_external_sales_postgres::test_migration_upgrade_empty_rollback_and_immutable_history": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_external_sales_postgres::test_concurrent_same_and_distinct_order_capture": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_external_sales_postgres::test_pending_claims_serialize_against_same_order": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_external_sales_postgres::test_concurrent_overlapping_targets_have_one_winner": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_external_sales_postgres::test_enforced_readonly_reporting_and_diagnostic": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_external_sales_postgres::test_api_pos_and_external_same_variant_do_not_double_deduct": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_external_sales_postgres::test_two_distinct_assigned_representatives_capture_concurrently": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_external_sales_performance::test_channel_report_and_target_scaling[1000]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_external_sales_performance::test_channel_report_and_target_scaling[10000]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_external_sales_browser::test_full_workspace_views_and_creation[1366-900]": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_browser::test_full_workspace_views_and_creation[768-1024]": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_browser::test_full_workspace_views_and_creation[412-915]": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_browser::test_representative_direct_views_and_refresh_safe_order_key": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_browser::test_unsaved_order_survives_reload_and_stale_edit_requires_review": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_browser::test_management_dashboard_additive_link": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_browser::test_admin_configuration_and_representative_opportunity_selectors": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_browser::test_reporting_filters_use_named_channels_accounts_and_staff": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_browser::test_saved_order_summary_copies_canonical_reference_without_sending": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_exact_350_draft_edit_preserves_identity_and_has_no_side_effects": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_drafts_are_not_confirmed_receivables_and_confirm_is_explicit": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_scoped_mobile_filters_sort_and_colombo_midnight": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_draft_fulfillment_hidden_and_canonical_rejects_but_cod_preserved": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_readiness_uses_assigned_staff_without_obsolete_names": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_order_list_query_count_is_bounded_and_pagination_is_scoped": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_saved_confirmation_rechecks_gates_permissions_and_rolls_back_failure": {
+      "status": "passed",
+      "run": "report21-ui-regression.xml"
+    },
+    "tests.test_multi_channel_reporting_browser::test_dynamic_zero_channel_chart_reconciliation_and_no_extra_requests": {
+      "status": "passed",
+      "run": "report21-browser-verified.xml"
+    },
+    "tests.test_multi_channel_reporting_browser::test_older_report_response_cannot_replace_new_filter_results": {
+      "status": "passed",
+      "run": "report21-browser-verified.xml"
+    },
+    "tests.test_finance_reporting::test_pos_discount_and_return_debits_reduce_net_sales": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_finance_reporting::test_reversals_and_dates_are_netted_not_ignored": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_finance_reporting::test_report_templates_preserve_decimal_cents[dashboard.html-profit]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_finance_reporting::test_report_templates_preserve_decimal_cents[income_statement.html-net_profit]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[CASH]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[CARD]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[BANK]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[MIXED]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[FLAG_OFF]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[POLICY_OFF]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[NO_SELL]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[VERSION]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[PAUSED]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[WRONG_SHOP]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[UNKNOWN]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[REVIEW]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[LOST_RESPONSE]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[READBACK]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[POSTING]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[OFFLINE]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[PAUSED]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[UNKNOWN]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[RENDER]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_scope_and_duplicate_recovery_require_admin": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_gate_default_and_staff_api_access": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_register_handover_float_count_and_variance": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_browser_cashier_checkout_refresh_status_and_next_sale": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_admin_browser_scope_and_gate_off": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_readonly_preflight_no_writes_or_remote_calls": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_switch_off_holds_existing_create_and_receipt_without_replay": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_pos_daily::test_daily_admin_policy_revision_rejects_pending_financial_binding": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_customer_registration_pos::test_registered_pos_completion_shared_registry_and_next_cart_walk_in": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_customer_registration_pos::test_pos_selected_customer_id_mismatch_is_rejected_and_walkin_stays_anonymous": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_status_sync_and_manual_commitment_do_not_change_finances": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_invalid_amounts[NaN]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_invalid_amounts[Infinity]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_invalid_amounts[-1]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_invalid_amounts[1.001]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_invalid_amounts[abc]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_dates_precision_concurrency_and_permissions": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_confirmation_requires_existing_authoritative_order": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_backfill_is_preview_and_apply_idempotent": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_reminders_deduplicate_supersede_and_do_not_send_customers": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_due_labels_timezone": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_postgresql_unique_active_and_concurrent_version": {
+      "status": "passed",
+      "run": "report21-performance-pipeline-postgres.xml"
+    },
+    "tests.test_sales_pipeline::test_partial_payment_totals_are_authoritative_and_orders_not_created": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_inbound_does_not_reset_or_duplicate_and_historical_intents": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_feature_disabled_and_transaction_rollback": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_postgres_additive_migration_and_guarded_rollback": {
+      "status": "passed",
+      "run": "report21-performance-pipeline-postgres.xml"
+    },
+    "tests.test_sales_pipeline::test_notification_history_scope_and_scheduler_idempotency": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_audit_update_is_rejected_by_sqlite_migration": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_admin_assignment_versions_reminder_settings_and_backfill_rollback": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_postgres_reminder_races_and_history": {
+      "status": "passed",
+      "run": "report21-performance-pipeline-postgres.xml"
+    },
+    "tests.test_sales_pipeline::test_postgres_readonly_verifier": {
+      "status": "passed",
+      "run": "report21-performance-pipeline-postgres.xml"
+    },
+    "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[SYNCING]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[SYNC_FAILED]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[RECONCILIATION_REQUIRED]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[UNCERTAIN]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[REVIEW]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_explicit_flush_before_commit_still_synchronizes": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_existing_create_order_atomic_link_and_lost_response": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_pipeline_order_failure_rolls_back_link": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_shared_read_access_cannot_manage_or_export": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_sales_pipeline::test_delayed_historical_message_does_not_replace_latest_inquiry": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_first_second_order_and_disabled_global": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DRAFT-True-0-0]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[AWAITING_PAYMENT-False-0-0]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-False-0-0]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[CANCELLED-True-0-0]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[RETURNED-True-0-0]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-True-4500-0]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-True-1000-1]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_test_data_cod_and_refund_retains_other_qualifying_order": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[0771234567-+94771234567]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[+94771234567-+94771234567]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[94771234567-+94771234567]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[+442079460123-+442079460123]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[+14165550123-+14165550123]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[not a phone-None]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_ambiguous_identity_never_merges_and_suspension": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[PERCENT-10-4050.00]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[AMOUNT-450-4050.00]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[PRICE-4050-4050.00]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change0]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change1]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change2]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change3]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change4]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change5]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change6]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_exception_audit_overlap_and_price_changes": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[0-LOYALTY-450.00]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[200-LOYALTY-450.00]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[900-PROMOTION-0.00]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[450-PROMOTION-0.00]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_boundary_and_bulk_rules": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_crm_create_confirm_freeze_redemption_and_refund": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_migration_preview_approval_idempotency_and_source_change": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_permissions_and_cost_redaction": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_rule_version_history_and_live_profit_revalidation": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_order_promotion_allocation_tax_shipping_and_no_stacking": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_compare_at_public_promotion_requires_unstacked_fixed_price": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_no_other_variants_or_channels_or_stale_prices": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_confirmation_revalidates_and_draft_customer_change": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_migration_missing_identity_never_auto_links_phone": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_migration_changed_source_is_review_and_approval_expires": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_settings_permissions_and_disabled_default": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_duplicate_customer_membership_and_shopify_identity": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_bulk_failure_is_atomic_and_preview_has_no_writes": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_dashboard_and_csv_actual_values_and_export_auth": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_immutable_pricing_and_audit_history": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_quantity_limit_is_per_order_not_per_duplicate_line": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_client_cannot_forge_loyalty_or_price_or_cost": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_management_test_exclusion_does_not_modify_commercial_order": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_readonly_coverage_probe_has_no_customer_or_mutation_fields": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_finalization_checks_saved_totals_and_full_snapshot": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_existing_crm_confirmation_service_cannot_bypass_freeze": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_legacy_staff_management_does_not_auto_grant_new_loyalty_permissions": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[missing_live_line]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[product_id]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[variant_id]": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_refund_reporting_matches_ledger_half_up_rounding": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_independent_loyalty_view_and_action_grants": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_loyalty::test_revoked_payment_evidence_keeps_immutable_savings_under_review": {
+      "status": "passed",
+      "run": "report21-compatibility.xml"
+    },
+    "tests.test_multi_channel_reporting_browser::test_targets_only_when_enabled_and_unknown_opportunity_estimates": {
+      "status": "passed",
+      "run": "report21-browser-verified.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_extreme_or_invalid_dates_are_actionable_not_server_errors[0001-01-01-0001-01-01]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_extreme_or_invalid_dates_are_actionable_not_server_errors[9999-12-31-9999-12-31]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_extreme_or_invalid_dates_are_actionable_not_server_errors[2026-02-30-2026-03-01]": {
+      "status": "passed",
+      "run": "report21-final-backend-postgres.xml"
+    },
+    "tests.test_multi_channel_reporting_refinement::test_future_only_representative_has_verified_source_context": {
+      "status": "passed",
+      "run": "report21-future-source.xml"
+    }
+  },
+  "runs": [
+    {
+      "artifact": "report21-api.xml",
+      "counts": {
+        "passed": 53,
+        "failed": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_external_sales::test_prospective_order_and_exact_idempotency",
+          "status": "passed",
+          "seconds": "1.483"
+        },
+        {
+          "id": "tests.test_external_sales::test_flags_and_direct_permissions",
+          "status": "passed",
+          "seconds": "1.305"
+        },
+        {
+          "id": "tests.test_external_sales::test_cross_staff_order_and_generic_endpoint_protection",
+          "status": "passed",
+          "seconds": "1.523"
+        },
+        {
+          "id": "tests.test_external_sales::test_disabled_account_and_revoked_assignment",
+          "status": "passed",
+          "seconds": "1.156"
+        },
+        {
+          "id": "tests.test_external_sales::test_registration_and_international_recipient",
+          "status": "passed",
+          "seconds": "1.345"
+        },
+        {
+          "id": "tests.test_external_sales::test_pending_payment_private_evidence_and_reference_dedup",
+          "status": "passed",
+          "seconds": "2.466"
+        },
+        {
+          "id": "tests.test_external_sales::test_multiple_independent_opportunities_and_commitments",
+          "status": "passed",
+          "seconds": "1.243"
+        },
+        {
+          "id": "tests.test_external_sales::test_order_from_exact_opportunity_and_original_attribution",
+          "status": "passed",
+          "seconds": "1.996"
+        },
+        {
+          "id": "tests.test_external_sales::test_reporting_no_payment_fanout_and_dates",
+          "status": "passed",
+          "seconds": "1.302"
+        },
+        {
+          "id": "tests.test_external_sales::test_targets_flags_permissions_and_overlap",
+          "status": "passed",
+          "seconds": "1.631"
+        },
+        {
+          "id": "tests.test_external_sales::test_gets_are_readonly_and_flags_do_not_activate_loyalty",
+          "status": "passed",
+          "seconds": "1.266"
+        },
+        {
+          "id": "tests.test_external_sales::test_confirmed_order_uses_existing_transitions_and_no_inventory_write",
+          "status": "passed",
+          "seconds": "1.940"
+        },
+        {
+          "id": "tests.test_external_sales::test_forged_or_missing_identity_rejected[sales_channel-POS]",
+          "status": "passed",
+          "seconds": "1.126"
+        },
+        {
+          "id": "tests.test_external_sales::test_forged_or_missing_identity_rejected[crm_conversation_id-1]",
+          "status": "passed",
+          "seconds": "0.880"
+        },
+        {
+          "id": "tests.test_external_sales::test_forged_or_missing_identity_rejected[crm_lead_id-1]",
+          "status": "passed",
+          "seconds": "1.002"
+        },
+        {
+          "id": "tests.test_external_sales::test_forged_or_missing_identity_rejected[customer_id-None]",
+          "status": "passed",
+          "seconds": "0.887"
+        },
+        {
+          "id": "tests.test_external_sales::test_admin_reassignment_never_moves_sales_credit",
+          "status": "passed",
+          "seconds": "1.631"
+        },
+        {
+          "id": "tests.test_external_sales::test_channel_settings_preserve_identity_and_version",
+          "status": "passed",
+          "seconds": "0.958"
+        },
+        {
+          "id": "tests.test_external_sales::test_financial_permission_revocation_and_no_legacy_order_leak",
+          "status": "passed",
+          "seconds": "2.067"
+        },
+        {
+          "id": "tests.test_external_sales::test_transaction_rollback_leaves_no_draft_or_attribution",
+          "status": "passed",
+          "seconds": "0.920"
+        },
+        {
+          "id": "tests.test_external_sales::test_quote_server_prices_and_stale_opportunity_version",
+          "status": "passed",
+          "seconds": "0.942"
+        },
+        {
+          "id": "tests.test_external_sales::test_business_date_periods[today-extra0]",
+          "status": "passed",
+          "seconds": "0.001"
+        },
+        {
+          "id": "tests.test_external_sales::test_business_date_periods[yesterday-extra1]",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_external_sales::test_business_date_periods[week-extra2]",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_external_sales::test_business_date_periods[previous_week-extra3]",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_external_sales::test_business_date_periods[month-extra4]",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_external_sales::test_business_date_periods[previous_month-extra5]",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_external_sales::test_business_date_periods[year-extra6]",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_external_sales::test_business_date_periods[custom-extra7]",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_external_sales::test_distinct_target_cadences_and_edit",
+          "status": "passed",
+          "seconds": "0.895"
+        },
+        {
+          "id": "tests.test_external_sales::test_external_edit_stale_version_and_purchaser_protection",
+          "status": "passed",
+          "seconds": "0.941"
+        },
+        {
+          "id": "tests.test_external_sales::test_exact_barcode_search_and_duplicate_rejection",
+          "status": "passed",
+          "seconds": "0.916"
+        },
+        {
+          "id": "tests.test_external_sales::test_pipeline_scope_channel_and_account_filter",
+          "status": "passed",
+          "seconds": "1.282"
+        },
+        {
+          "id": "tests.test_external_sales::test_duplicate_shopify_order_not_double_counted_and_unknown_source_preserved",
+          "status": "passed",
+          "seconds": "0.999"
+        },
+        {
+          "id": "tests.test_external_sales::test_existing_finance_verifies_external_partial_claims_once",
+          "status": "passed",
+          "seconds": "1.605"
+        },
+        {
+          "id": "tests.test_external_sales::test_permission_and_capture_flag_revalidated_after_catalog_resolution",
+          "status": "passed",
+          "seconds": "1.184"
+        },
+        {
+          "id": "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[None]",
+          "status": "passed",
+          "seconds": "0.876"
+        },
+        {
+          "id": "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[value1]",
+          "status": "passed",
+          "seconds": "0.850"
+        },
+        {
+          "id": "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[value2]",
+          "status": "passed",
+          "seconds": "0.887"
+        },
+        {
+          "id": "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[bad]",
+          "status": "passed",
+          "seconds": "1.282"
+        },
+        {
+          "id": "tests.test_external_sales::test_disabled_optional_feature_hides_and_blocks_configuration[SALES_TARGETS_ENABLED-targets]",
+          "status": "passed",
+          "seconds": "0.942"
+        },
+        {
+          "id": "tests.test_external_sales::test_disabled_optional_feature_hides_and_blocks_configuration[MULTI_CHANNEL_REPORTING_ENABLED-reports]",
+          "status": "passed",
+          "seconds": "0.882"
+        },
+        {
+          "id": "tests.test_external_sales::test_aggregate_export_permission_and_formula_safety",
+          "status": "passed",
+          "seconds": "1.422"
+        },
+        {
+          "id": "tests.test_external_sales::test_reporting_requires_narrowing_instead_of_truncating_many_accounts",
+          "status": "passed",
+          "seconds": "1.078"
+        },
+        {
+          "id": "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-quote]",
+          "status": "passed",
+          "seconds": "1.302"
+        },
+        {
+          "id": "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-create]",
+          "status": "passed",
+          "seconds": "0.898"
+        },
+        {
+          "id": "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-edit]",
+          "status": "passed",
+          "seconds": "0.896"
+        },
+        {
+          "id": "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-quote]",
+          "status": "passed",
+          "seconds": "0.836"
+        },
+        {
+          "id": "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-create]",
+          "status": "passed",
+          "seconds": "0.853"
+        },
+        {
+          "id": "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-edit]",
+          "status": "passed",
+          "seconds": "0.905"
+        },
+        {
+          "id": "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-quote]",
+          "status": "passed",
+          "seconds": "0.903"
+        },
+        {
+          "id": "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-create]",
+          "status": "passed",
+          "seconds": "0.936"
+        },
+        {
+          "id": "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-edit]",
+          "status": "passed",
+          "seconds": "1.399"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-equivalence.xml",
+      "counts": {
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters0]",
+          "status": "passed",
+          "seconds": "1.672"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters1]",
+          "status": "passed",
+          "seconds": "1.140"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters2]",
+          "status": "passed",
+          "seconds": "1.252"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters3]",
+          "status": "passed",
+          "seconds": "1.478"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters4]",
+          "status": "passed",
+          "seconds": "1.150"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters5]",
+          "status": "passed",
+          "seconds": "1.188"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters6]",
+          "status": "passed",
+          "seconds": "1.211"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters7]",
+          "status": "passed",
+          "seconds": "1.396"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_representative_and_assigned_team_scope",
+          "status": "passed",
+          "seconds": "1.618"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[order_status]",
+          "status": "passed",
+          "seconds": "0.916"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[payment_status]",
+          "status": "passed",
+          "seconds": "0.998"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[fulfillment_status]",
+          "status": "passed",
+          "seconds": "0.981"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_targets_and_reporting_gates_remain_independent",
+          "status": "passed",
+          "seconds": "1.730"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_midnight_filters_do_not_reclassify_dates",
+          "status": "passed",
+          "seconds": "1.196"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-browser.xml",
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[1366]",
+          "status": "passed",
+          "seconds": "9.667"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[768]",
+          "status": "passed",
+          "seconds": "8.464"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[412]",
+          "status": "passed",
+          "seconds": "7.959"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_formatting_sorting_and_failed_filter_state",
+          "status": "passed",
+          "seconds": "2.922"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-postgres.xml",
+      "counts": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_external_sales_postgres::test_migration_upgrade_empty_rollback_and_immutable_history",
+          "status": "passed",
+          "seconds": "1.190"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_concurrent_same_and_distinct_order_capture",
+          "status": "passed",
+          "seconds": "1.380"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_pending_claims_serialize_against_same_order",
+          "status": "passed",
+          "seconds": "1.103"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_concurrent_overlapping_targets_have_one_winner",
+          "status": "passed",
+          "seconds": "0.919"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_enforced_readonly_reporting_and_diagnostic",
+          "status": "passed",
+          "seconds": "1.188"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_api_pos_and_external_same_variant_do_not_double_deduct",
+          "status": "passed",
+          "seconds": "2.127"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_two_distinct_assigned_representatives_capture_concurrently",
+          "status": "passed",
+          "seconds": "1.100"
+        },
+        {
+          "id": "tests.test_external_sales_performance::test_channel_report_and_target_scaling[1000]",
+          "status": "passed",
+          "seconds": "2.123"
+        },
+        {
+          "id": "tests.test_external_sales_performance::test_channel_report_and_target_scaling[10000]",
+          "status": "passed",
+          "seconds": "7.914"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-ui-regression.xml",
+      "counts": {
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_external_sales_browser::test_full_workspace_views_and_creation[1366-900]",
+          "status": "passed",
+          "seconds": "10.549"
+        },
+        {
+          "id": "tests.test_external_sales_browser::test_full_workspace_views_and_creation[768-1024]",
+          "status": "passed",
+          "seconds": "8.781"
+        },
+        {
+          "id": "tests.test_external_sales_browser::test_full_workspace_views_and_creation[412-915]",
+          "status": "passed",
+          "seconds": "8.774"
+        },
+        {
+          "id": "tests.test_external_sales_browser::test_representative_direct_views_and_refresh_safe_order_key",
+          "status": "passed",
+          "seconds": "2.628"
+        },
+        {
+          "id": "tests.test_external_sales_browser::test_unsaved_order_survives_reload_and_stale_edit_requires_review",
+          "status": "passed",
+          "seconds": "2.743"
+        },
+        {
+          "id": "tests.test_external_sales_browser::test_management_dashboard_additive_link",
+          "status": "passed",
+          "seconds": "2.506"
+        },
+        {
+          "id": "tests.test_external_sales_browser::test_admin_configuration_and_representative_opportunity_selectors",
+          "status": "passed",
+          "seconds": "4.405"
+        },
+        {
+          "id": "tests.test_external_sales_browser::test_reporting_filters_use_named_channels_accounts_and_staff",
+          "status": "passed",
+          "seconds": "2.473"
+        },
+        {
+          "id": "tests.test_external_sales_browser::test_saved_order_summary_copies_canonical_reference_without_sending",
+          "status": "passed",
+          "seconds": "2.505"
+        },
+        {
+          "id": "tests.test_external_sales_refinement::test_exact_350_draft_edit_preserves_identity_and_has_no_side_effects",
+          "status": "passed",
+          "seconds": "1.608"
+        },
+        {
+          "id": "tests.test_external_sales_refinement::test_drafts_are_not_confirmed_receivables_and_confirm_is_explicit",
+          "status": "passed",
+          "seconds": "1.096"
+        },
+        {
+          "id": "tests.test_external_sales_refinement::test_scoped_mobile_filters_sort_and_colombo_midnight",
+          "status": "passed",
+          "seconds": "1.354"
+        },
+        {
+          "id": "tests.test_external_sales_refinement::test_draft_fulfillment_hidden_and_canonical_rejects_but_cod_preserved",
+          "status": "passed",
+          "seconds": "1.384"
+        },
+        {
+          "id": "tests.test_external_sales_refinement::test_readiness_uses_assigned_staff_without_obsolete_names",
+          "status": "passed",
+          "seconds": "0.964"
+        },
+        {
+          "id": "tests.test_external_sales_refinement::test_order_list_query_count_is_bounded_and_pagination_is_scoped",
+          "status": "passed",
+          "seconds": "2.050"
+        },
+        {
+          "id": "tests.test_external_sales_refinement::test_saved_confirmation_rechecks_gates_permissions_and_rolls_back_failure",
+          "status": "passed",
+          "seconds": "1.241"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[1366]",
+          "status": "passed",
+          "seconds": "10.292"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[768]",
+          "status": "passed",
+          "seconds": "9.338"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[412]",
+          "status": "passed",
+          "seconds": "8.838"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_formatting_sorting_and_failed_filter_state",
+          "status": "passed",
+          "seconds": "3.366"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-browser-final.xml",
+      "counts": {
+        "passed": 5,
+        "failed": 1,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[1366]",
+          "status": "passed",
+          "seconds": "11.269"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[768]",
+          "status": "passed",
+          "seconds": "9.286"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[412]",
+          "status": "passed",
+          "seconds": "9.630"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_formatting_sorting_and_failed_filter_state",
+          "status": "passed",
+          "seconds": "3.007"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dynamic_zero_channel_chart_reconciliation_and_no_extra_requests",
+          "status": "failed",
+          "seconds": "7.918",
+          "reason": "AssertionError: Locator expected to contain text 'Future Channel'\nActual value: Channel ComparisonChannelConfirmed OrdersConfirmed SalesVerified CollectionsOutstanding PaymentsShare of Eligible SalesShowroom POS5Rs. 1,750.00Rs. 1,750.00Rs. 0.000.7%Wh"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_older_report_response_cannot_replace_new_filter_results",
+          "status": "passed",
+          "seconds": "3.150"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-compatibility.xml",
+      "counts": {
+        "passed": 120,
+        "failed": 0,
+        "skipped": 4
+      },
+      "cases": [
+        {
+          "id": "tests.test_finance_reporting::test_pos_discount_and_return_debits_reduce_net_sales",
+          "status": "passed",
+          "seconds": "0.182"
+        },
+        {
+          "id": "tests.test_finance_reporting::test_reversals_and_dates_are_netted_not_ignored",
+          "status": "passed",
+          "seconds": "0.020"
+        },
+        {
+          "id": "tests.test_finance_reporting::test_report_templates_preserve_decimal_cents[dashboard.html-profit]",
+          "status": "passed",
+          "seconds": "0.007"
+        },
+        {
+          "id": "tests.test_finance_reporting::test_report_templates_preserve_decimal_cents[income_statement.html-net_profit]",
+          "status": "passed",
+          "seconds": "0.008"
+        },
+        {
+          "id": "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[CASH]",
+          "status": "passed",
+          "seconds": "1.984"
+        },
+        {
+          "id": "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[CARD]",
+          "status": "passed",
+          "seconds": "1.768"
+        },
+        {
+          "id": "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[BANK]",
+          "status": "passed",
+          "seconds": "1.756"
+        },
+        {
+          "id": "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[MIXED]",
+          "status": "passed",
+          "seconds": "1.537"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_gates_before_accepting_payment[FLAG_OFF]",
+          "status": "passed",
+          "seconds": "1.452"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_gates_before_accepting_payment[POLICY_OFF]",
+          "status": "passed",
+          "seconds": "1.372"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_gates_before_accepting_payment[NO_SELL]",
+          "status": "passed",
+          "seconds": "1.144"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_gates_before_accepting_payment[VERSION]",
+          "status": "passed",
+          "seconds": "1.141"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_gates_before_accepting_payment[PAUSED]",
+          "status": "passed",
+          "seconds": "1.553"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_gates_before_accepting_payment[WRONG_SHOP]",
+          "status": "passed",
+          "seconds": "1.500"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_gates_before_accepting_payment[UNKNOWN]",
+          "status": "passed",
+          "seconds": "1.161"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_gates_before_accepting_payment[REVIEW]",
+          "status": "passed",
+          "seconds": "1.263"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[LOST_RESPONSE]",
+          "status": "passed",
+          "seconds": "1.965"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[READBACK]",
+          "status": "passed",
+          "seconds": "1.339"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[POSTING]",
+          "status": "passed",
+          "seconds": "1.387"
+        },
+        {
+          "id": "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[OFFLINE]",
+          "status": "passed",
+          "seconds": "1.835"
+        },
+        {
+          "id": "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[PAUSED]",
+          "status": "passed",
+          "seconds": "1.414"
+        },
+        {
+          "id": "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[UNKNOWN]",
+          "status": "passed",
+          "seconds": "1.528"
+        },
+        {
+          "id": "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[RENDER]",
+          "status": "passed",
+          "seconds": "1.294"
+        },
+        {
+          "id": "tests.test_pos_daily::test_scope_and_duplicate_recovery_require_admin",
+          "status": "passed",
+          "seconds": "2.039"
+        },
+        {
+          "id": "tests.test_pos_daily::test_gate_default_and_staff_api_access",
+          "status": "passed",
+          "seconds": "1.424"
+        },
+        {
+          "id": "tests.test_pos_daily::test_register_handover_float_count_and_variance",
+          "status": "passed",
+          "seconds": "1.189"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_browser_cashier_checkout_refresh_status_and_next_sale",
+          "status": "passed",
+          "seconds": "6.330"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_admin_browser_scope_and_gate_off",
+          "status": "passed",
+          "seconds": "2.903"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_readonly_preflight_no_writes_or_remote_calls",
+          "status": "passed",
+          "seconds": "1.452"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_switch_off_holds_existing_create_and_receipt_without_replay",
+          "status": "passed",
+          "seconds": "1.511"
+        },
+        {
+          "id": "tests.test_pos_daily::test_daily_admin_policy_revision_rejects_pending_financial_binding",
+          "status": "passed",
+          "seconds": "1.976"
+        },
+        {
+          "id": "tests.test_customer_registration_pos::test_registered_pos_completion_shared_registry_and_next_cart_walk_in",
+          "status": "passed",
+          "seconds": "1.219"
+        },
+        {
+          "id": "tests.test_customer_registration_pos::test_pos_selected_customer_id_mismatch_is_rejected_and_walkin_stays_anonymous",
+          "status": "passed",
+          "seconds": "1.014"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_status_sync_and_manual_commitment_do_not_change_finances",
+          "status": "passed",
+          "seconds": "1.053"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_invalid_amounts[NaN]",
+          "status": "passed",
+          "seconds": "1.098"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_invalid_amounts[Infinity]",
+          "status": "passed",
+          "seconds": "0.914"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_invalid_amounts[-1]",
+          "status": "passed",
+          "seconds": "1.611"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_invalid_amounts[1.001]",
+          "status": "passed",
+          "seconds": "0.946"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_invalid_amounts[abc]",
+          "status": "passed",
+          "seconds": "0.974"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_dates_precision_concurrency_and_permissions",
+          "status": "passed",
+          "seconds": "1.389"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_confirmation_requires_existing_authoritative_order",
+          "status": "passed",
+          "seconds": "0.950"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_backfill_is_preview_and_apply_idempotent",
+          "status": "passed",
+          "seconds": "0.965"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_reminders_deduplicate_supersede_and_do_not_send_customers",
+          "status": "passed",
+          "seconds": "1.108"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_due_labels_timezone",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_postgresql_unique_active_and_concurrent_version",
+          "status": "skipped",
+          "seconds": "0.000",
+          "reason": "Dedicated disposable TEST_POSTGRESQL_URL not configured"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_partial_payment_totals_are_authoritative_and_orders_not_created",
+          "status": "passed",
+          "seconds": "0.983"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_inbound_does_not_reset_or_duplicate_and_historical_intents",
+          "status": "passed",
+          "seconds": "1.064"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_feature_disabled_and_transaction_rollback",
+          "status": "passed",
+          "seconds": "1.803"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_postgres_additive_migration_and_guarded_rollback",
+          "status": "skipped",
+          "seconds": "0.001",
+          "reason": "Dedicated disposable TEST_POSTGRESQL_URL not configured"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_notification_history_scope_and_scheduler_idempotency",
+          "status": "passed",
+          "seconds": "0.974"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_audit_update_is_rejected_by_sqlite_migration",
+          "status": "passed",
+          "seconds": "1.095"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_admin_assignment_versions_reminder_settings_and_backfill_rollback",
+          "status": "passed",
+          "seconds": "1.000"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_postgres_reminder_races_and_history",
+          "status": "skipped",
+          "seconds": "0.000",
+          "reason": "Dedicated disposable TEST_POSTGRESQL_URL not configured"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_postgres_readonly_verifier",
+          "status": "skipped",
+          "seconds": "0.000",
+          "reason": "Dedicated disposable TEST_POSTGRESQL_URL not configured"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[SYNCING]",
+          "status": "passed",
+          "seconds": "1.010"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[SYNC_FAILED]",
+          "status": "passed",
+          "seconds": "0.976"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[RECONCILIATION_REQUIRED]",
+          "status": "passed",
+          "seconds": "1.070"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[UNCERTAIN]",
+          "status": "passed",
+          "seconds": "0.924"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[REVIEW]",
+          "status": "passed",
+          "seconds": "1.852"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_explicit_flush_before_commit_still_synchronizes",
+          "status": "passed",
+          "seconds": "0.949"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_existing_create_order_atomic_link_and_lost_response",
+          "status": "passed",
+          "seconds": "1.087"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_pipeline_order_failure_rolls_back_link",
+          "status": "passed",
+          "seconds": "1.003"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_shared_read_access_cannot_manage_or_export",
+          "status": "passed",
+          "seconds": "1.319"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_delayed_historical_message_does_not_replace_latest_inquiry",
+          "status": "passed",
+          "seconds": "0.925"
+        },
+        {
+          "id": "tests.test_loyalty::test_first_second_order_and_disabled_global",
+          "status": "passed",
+          "seconds": "1.093"
+        },
+        {
+          "id": "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DRAFT-True-0-0]",
+          "status": "passed",
+          "seconds": "1.045"
+        },
+        {
+          "id": "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[AWAITING_PAYMENT-False-0-0]",
+          "status": "passed",
+          "seconds": "0.914"
+        },
+        {
+          "id": "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-False-0-0]",
+          "status": "passed",
+          "seconds": "0.955"
+        },
+        {
+          "id": "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[CANCELLED-True-0-0]",
+          "status": "passed",
+          "seconds": "1.794"
+        },
+        {
+          "id": "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[RETURNED-True-0-0]",
+          "status": "passed",
+          "seconds": "1.032"
+        },
+        {
+          "id": "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-True-4500-0]",
+          "status": "passed",
+          "seconds": "0.912"
+        },
+        {
+          "id": "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-True-1000-1]",
+          "status": "passed",
+          "seconds": "0.947"
+        },
+        {
+          "id": "tests.test_loyalty::test_test_data_cod_and_refund_retains_other_qualifying_order",
+          "status": "passed",
+          "seconds": "0.881"
+        },
+        {
+          "id": "tests.test_loyalty::test_phone_normalization[0771234567-+94771234567]",
+          "status": "passed",
+          "seconds": "0.001"
+        },
+        {
+          "id": "tests.test_loyalty::test_phone_normalization[+94771234567-+94771234567]",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_loyalty::test_phone_normalization[94771234567-+94771234567]",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_loyalty::test_phone_normalization[+442079460123-+442079460123]",
+          "status": "passed",
+          "seconds": "0.001"
+        },
+        {
+          "id": "tests.test_loyalty::test_phone_normalization[+14165550123-+14165550123]",
+          "status": "passed",
+          "seconds": "0.001"
+        },
+        {
+          "id": "tests.test_loyalty::test_phone_normalization[not a phone-None]",
+          "status": "passed",
+          "seconds": "0.000"
+        },
+        {
+          "id": "tests.test_loyalty::test_ambiguous_identity_never_merges_and_suspension",
+          "status": "passed",
+          "seconds": "1.222"
+        },
+        {
+          "id": "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[PERCENT-10-4050.00]",
+          "status": "passed",
+          "seconds": "0.888"
+        },
+        {
+          "id": "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[AMOUNT-450-4050.00]",
+          "status": "passed",
+          "seconds": "0.882"
+        },
+        {
+          "id": "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[PRICE-4050-4050.00]",
+          "status": "passed",
+          "seconds": "1.183"
+        },
+        {
+          "id": "tests.test_loyalty::test_unsafe_rules_cannot_activate[change0]",
+          "status": "passed",
+          "seconds": "0.852"
+        },
+        {
+          "id": "tests.test_loyalty::test_unsafe_rules_cannot_activate[change1]",
+          "status": "passed",
+          "seconds": "1.566"
+        },
+        {
+          "id": "tests.test_loyalty::test_unsafe_rules_cannot_activate[change2]",
+          "status": "passed",
+          "seconds": "0.871"
+        },
+        {
+          "id": "tests.test_loyalty::test_unsafe_rules_cannot_activate[change3]",
+          "status": "passed",
+          "seconds": "1.250"
+        },
+        {
+          "id": "tests.test_loyalty::test_unsafe_rules_cannot_activate[change4]",
+          "status": "passed",
+          "seconds": "0.899"
+        },
+        {
+          "id": "tests.test_loyalty::test_unsafe_rules_cannot_activate[change5]",
+          "status": "passed",
+          "seconds": "1.081"
+        },
+        {
+          "id": "tests.test_loyalty::test_unsafe_rules_cannot_activate[change6]",
+          "status": "passed",
+          "seconds": "0.874"
+        },
+        {
+          "id": "tests.test_loyalty::test_exception_audit_overlap_and_price_changes",
+          "status": "passed",
+          "seconds": "1.000"
+        },
+        {
+          "id": "tests.test_loyalty::test_lower_promotion_without_stacking[0-LOYALTY-450.00]",
+          "status": "passed",
+          "seconds": "0.884"
+        },
+        {
+          "id": "tests.test_loyalty::test_lower_promotion_without_stacking[200-LOYALTY-450.00]",
+          "status": "passed",
+          "seconds": "1.047"
+        },
+        {
+          "id": "tests.test_loyalty::test_lower_promotion_without_stacking[900-PROMOTION-0.00]",
+          "status": "passed",
+          "seconds": "0.953"
+        },
+        {
+          "id": "tests.test_loyalty::test_lower_promotion_without_stacking[450-PROMOTION-0.00]",
+          "status": "passed",
+          "seconds": "1.053"
+        },
+        {
+          "id": "tests.test_loyalty::test_boundary_and_bulk_rules",
+          "status": "passed",
+          "seconds": "1.532"
+        },
+        {
+          "id": "tests.test_loyalty::test_crm_create_confirm_freeze_redemption_and_refund",
+          "status": "passed",
+          "seconds": "1.185"
+        },
+        {
+          "id": "tests.test_loyalty::test_migration_preview_approval_idempotency_and_source_change",
+          "status": "passed",
+          "seconds": "0.911"
+        },
+        {
+          "id": "tests.test_loyalty::test_permissions_and_cost_redaction",
+          "status": "passed",
+          "seconds": "1.658"
+        },
+        {
+          "id": "tests.test_loyalty::test_rule_version_history_and_live_profit_revalidation",
+          "status": "passed",
+          "seconds": "1.002"
+        },
+        {
+          "id": "tests.test_loyalty::test_order_promotion_allocation_tax_shipping_and_no_stacking",
+          "status": "passed",
+          "seconds": "0.863"
+        },
+        {
+          "id": "tests.test_loyalty::test_compare_at_public_promotion_requires_unstacked_fixed_price",
+          "status": "passed",
+          "seconds": "0.930"
+        },
+        {
+          "id": "tests.test_loyalty::test_no_other_variants_or_channels_or_stale_prices",
+          "status": "passed",
+          "seconds": "1.110"
+        },
+        {
+          "id": "tests.test_loyalty::test_confirmation_revalidates_and_draft_customer_change",
+          "status": "passed",
+          "seconds": "1.024"
+        },
+        {
+          "id": "tests.test_loyalty::test_migration_missing_identity_never_auto_links_phone",
+          "status": "passed",
+          "seconds": "1.780"
+        },
+        {
+          "id": "tests.test_loyalty::test_migration_changed_source_is_review_and_approval_expires",
+          "status": "passed",
+          "seconds": "1.068"
+        },
+        {
+          "id": "tests.test_loyalty::test_settings_permissions_and_disabled_default",
+          "status": "passed",
+          "seconds": "1.225"
+        },
+        {
+          "id": "tests.test_loyalty::test_duplicate_customer_membership_and_shopify_identity",
+          "status": "passed",
+          "seconds": "1.034"
+        },
+        {
+          "id": "tests.test_loyalty::test_bulk_failure_is_atomic_and_preview_has_no_writes",
+          "status": "passed",
+          "seconds": "0.911"
+        },
+        {
+          "id": "tests.test_loyalty::test_dashboard_and_csv_actual_values_and_export_auth",
+          "status": "passed",
+          "seconds": "0.908"
+        },
+        {
+          "id": "tests.test_loyalty::test_immutable_pricing_and_audit_history",
+          "status": "passed",
+          "seconds": "0.866"
+        },
+        {
+          "id": "tests.test_loyalty::test_quantity_limit_is_per_order_not_per_duplicate_line",
+          "status": "passed",
+          "seconds": "0.945"
+        },
+        {
+          "id": "tests.test_loyalty::test_client_cannot_forge_loyalty_or_price_or_cost",
+          "status": "passed",
+          "seconds": "1.049"
+        },
+        {
+          "id": "tests.test_loyalty::test_management_test_exclusion_does_not_modify_commercial_order",
+          "status": "passed",
+          "seconds": "0.972"
+        },
+        {
+          "id": "tests.test_loyalty::test_readonly_coverage_probe_has_no_customer_or_mutation_fields",
+          "status": "passed",
+          "seconds": "0.968"
+        },
+        {
+          "id": "tests.test_loyalty::test_finalization_checks_saved_totals_and_full_snapshot",
+          "status": "passed",
+          "seconds": "1.843"
+        },
+        {
+          "id": "tests.test_loyalty::test_existing_crm_confirmation_service_cannot_bypass_freeze",
+          "status": "passed",
+          "seconds": "1.033"
+        },
+        {
+          "id": "tests.test_loyalty::test_legacy_staff_management_does_not_auto_grant_new_loyalty_permissions",
+          "status": "passed",
+          "seconds": "0.964"
+        },
+        {
+          "id": "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[missing_live_line]",
+          "status": "passed",
+          "seconds": "0.999"
+        },
+        {
+          "id": "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[product_id]",
+          "status": "passed",
+          "seconds": "1.000"
+        },
+        {
+          "id": "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[variant_id]",
+          "status": "passed",
+          "seconds": "0.962"
+        },
+        {
+          "id": "tests.test_loyalty::test_refund_reporting_matches_ledger_half_up_rounding",
+          "status": "passed",
+          "seconds": "1.073"
+        },
+        {
+          "id": "tests.test_loyalty::test_independent_loyalty_view_and_action_grants",
+          "status": "passed",
+          "seconds": "1.720"
+        },
+        {
+          "id": "tests.test_loyalty::test_revoked_payment_evidence_keeps_immutable_savings_under_review",
+          "status": "passed",
+          "seconds": "1.039"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-browser-complete.xml",
+      "counts": {
+        "passed": 6,
+        "failed": 1,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[1366]",
+          "status": "passed",
+          "seconds": "10.355"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[768]",
+          "status": "passed",
+          "seconds": "8.895"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[412]",
+          "status": "passed",
+          "seconds": "8.740"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_formatting_sorting_and_failed_filter_state",
+          "status": "passed",
+          "seconds": "2.835"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dynamic_zero_channel_chart_reconciliation_and_no_extra_requests",
+          "status": "failed",
+          "seconds": "7.722",
+          "reason": "AssertionError: Locator expected to contain text 'Future Channel'\nActual value: Channel ComparisonChannelConfirmed OrdersConfirmed SalesVerified CollectionsOutstanding PaymentsShare of Eligible SalesShowroom POS5Rs. 1,750.00Rs. 1,750.00Rs. 0.000.7%Wh"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_older_report_response_cannot_replace_new_filter_results",
+          "status": "passed",
+          "seconds": "3.069"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_targets_only_when_enabled_and_unknown_opportunity_estimates",
+          "status": "passed",
+          "seconds": "2.975"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-performance-pipeline-postgres.xml",
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_external_sales_performance::test_channel_report_and_target_scaling[1000]",
+          "status": "passed",
+          "seconds": "2.786"
+        },
+        {
+          "id": "tests.test_external_sales_performance::test_channel_report_and_target_scaling[10000]",
+          "status": "passed",
+          "seconds": "9.221"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_postgresql_unique_active_and_concurrent_version",
+          "status": "passed",
+          "seconds": "0.857"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_postgres_additive_migration_and_guarded_rollback",
+          "status": "passed",
+          "seconds": "0.991"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_postgres_reminder_races_and_history",
+          "status": "passed",
+          "seconds": "1.002"
+        },
+        {
+          "id": "tests.test_sales_pipeline::test_postgres_readonly_verifier",
+          "status": "passed",
+          "seconds": "0.825"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-equivalence-final.xml",
+      "counts": {
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters0]",
+          "status": "passed",
+          "seconds": "1.614"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters1]",
+          "status": "passed",
+          "seconds": "1.128"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters2]",
+          "status": "passed",
+          "seconds": "1.128"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters3]",
+          "status": "passed",
+          "seconds": "1.341"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters4]",
+          "status": "passed",
+          "seconds": "1.068"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters5]",
+          "status": "passed",
+          "seconds": "1.113"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters6]",
+          "status": "passed",
+          "seconds": "1.190"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters7]",
+          "status": "passed",
+          "seconds": "1.424"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_representative_and_assigned_team_scope",
+          "status": "passed",
+          "seconds": "1.501"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[order_status]",
+          "status": "passed",
+          "seconds": "0.896"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[payment_status]",
+          "status": "passed",
+          "seconds": "0.891"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[fulfillment_status]",
+          "status": "passed",
+          "seconds": "0.901"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_targets_and_reporting_gates_remain_independent",
+          "status": "passed",
+          "seconds": "1.448"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_midnight_filters_do_not_reclassify_dates",
+          "status": "passed",
+          "seconds": "1.048"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_extreme_or_invalid_dates_are_actionable_not_server_errors[0001-01-01-0001-01-01]",
+          "status": "passed",
+          "seconds": "0.848"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_extreme_or_invalid_dates_are_actionable_not_server_errors[9999-12-31-9999-12-31]",
+          "status": "passed",
+          "seconds": "0.888"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_extreme_or_invalid_dates_are_actionable_not_server_errors[2026-02-30-2026-03-01]",
+          "status": "passed",
+          "seconds": "0.904"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-browser-verified.xml",
+      "counts": {
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[1366]",
+          "status": "passed",
+          "seconds": "10.874"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[768]",
+          "status": "passed",
+          "seconds": "9.359"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dashboard_scope_charts_tables_filters_and_screenshots[412]",
+          "status": "passed",
+          "seconds": "8.331"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_formatting_sorting_and_failed_filter_state",
+          "status": "passed",
+          "seconds": "2.693"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_dynamic_zero_channel_chart_reconciliation_and_no_extra_requests",
+          "status": "passed",
+          "seconds": "3.053"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_older_report_response_cannot_replace_new_filter_results",
+          "status": "passed",
+          "seconds": "2.827"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_browser::test_targets_only_when_enabled_and_unknown_opportunity_estimates",
+          "status": "passed",
+          "seconds": "2.719"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-final-backend-postgres.xml",
+      "counts": {
+        "passed": 26,
+        "failed": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters0]",
+          "status": "passed",
+          "seconds": "1.683"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters1]",
+          "status": "passed",
+          "seconds": "1.099"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters2]",
+          "status": "passed",
+          "seconds": "1.195"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters3]",
+          "status": "passed",
+          "seconds": "1.487"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters4]",
+          "status": "passed",
+          "seconds": "1.140"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters5]",
+          "status": "passed",
+          "seconds": "1.190"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters6]",
+          "status": "passed",
+          "seconds": "1.170"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_exact_before_after_metrics[filters7]",
+          "status": "passed",
+          "seconds": "1.527"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_representative_and_assigned_team_scope",
+          "status": "passed",
+          "seconds": "1.681"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[order_status]",
+          "status": "passed",
+          "seconds": "0.911"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[payment_status]",
+          "status": "passed",
+          "seconds": "1.028"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_manipulated_statuses_rejected_before_query[fulfillment_status]",
+          "status": "passed",
+          "seconds": "0.953"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_targets_and_reporting_gates_remain_independent",
+          "status": "passed",
+          "seconds": "1.467"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_midnight_filters_do_not_reclassify_dates",
+          "status": "passed",
+          "seconds": "1.116"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_extreme_or_invalid_dates_are_actionable_not_server_errors[0001-01-01-0001-01-01]",
+          "status": "passed",
+          "seconds": "0.932"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_extreme_or_invalid_dates_are_actionable_not_server_errors[9999-12-31-9999-12-31]",
+          "status": "passed",
+          "seconds": "0.910"
+        },
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_extreme_or_invalid_dates_are_actionable_not_server_errors[2026-02-30-2026-03-01]",
+          "status": "passed",
+          "seconds": "0.881"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_migration_upgrade_empty_rollback_and_immutable_history",
+          "status": "passed",
+          "seconds": "0.970"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_concurrent_same_and_distinct_order_capture",
+          "status": "passed",
+          "seconds": "1.008"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_pending_claims_serialize_against_same_order",
+          "status": "passed",
+          "seconds": "1.343"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_concurrent_overlapping_targets_have_one_winner",
+          "status": "passed",
+          "seconds": "0.878"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_enforced_readonly_reporting_and_diagnostic",
+          "status": "passed",
+          "seconds": "1.057"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_api_pos_and_external_same_variant_do_not_double_deduct",
+          "status": "passed",
+          "seconds": "1.292"
+        },
+        {
+          "id": "tests.test_external_sales_postgres::test_two_distinct_assigned_representatives_capture_concurrently",
+          "status": "passed",
+          "seconds": "0.954"
+        },
+        {
+          "id": "tests.test_external_sales_performance::test_channel_report_and_target_scaling[1000]",
+          "status": "passed",
+          "seconds": "2.218"
+        },
+        {
+          "id": "tests.test_external_sales_performance::test_channel_report_and_target_scaling[10000]",
+          "status": "passed",
+          "seconds": "8.235"
+        }
+      ]
+    },
+    {
+      "artifact": "report21-future-source.xml",
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "id": "tests.test_multi_channel_reporting_refinement::test_future_only_representative_has_verified_source_context",
+          "status": "passed",
+          "seconds": "1.472"
+        }
+      ]
+    }
+  ]
+}

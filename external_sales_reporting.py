@@ -23,11 +23,12 @@ def dates(p):
     elif period=='year':start=today.replace(month=1,day=1);end=start.replace(year=start.year+1)
     elif period=='custom':
         try:start=date.fromisoformat(p['start']);end=date.fromisoformat(p['end'])+timedelta(days=1)
-        except (ValueError,TypeError,KeyError):raise HTTPException(422,'Valid custom start/end dates required') from None
+        except (ValueError,TypeError,KeyError,OverflowError):raise HTTPException(422,'Valid custom start/end dates required') from None
     elif period!='month':raise HTTPException(422,'Invalid reporting period')
     if end<=start or (end-start).days>3660:raise HTTPException(422,'Report range must be positive and at most ten years')
     utc=lambda d:datetime.combine(d,time.min,TZ).astimezone(timezone.utc).replace(tzinfo=None)
-    return start,end,utc(start),utc(end)
+    try:return start,end,utc(start),utc(end)
+    except (ValueError,OverflowError):raise HTTPException(422,'Valid supported business dates required') from None
 
 def facts(db,u):
     # Stable canonical identity: a duplicated Shopify association cannot inflate totals.
@@ -44,6 +45,11 @@ def facts(db,u):
     return base.subquery()
 
 def filters(f,p):
+    from sales_order_service import ORDER_STATUSES
+    from sales_fulfillment_service import STATUSES
+    supported={'order_status':ORDER_STATUSES,'payment_status':{'UNPAID','PARTIALLY_PAID','PAID','PAYMENT_VERIFICATION','REFUNDED','PARTIALLY_REFUNDED'},'fulfillment_status':STATUSES}
+    for key,values in supported.items():
+        if p.get(key) not in (None,'') and p[key] not in values:raise HTTPException(422,'Unsupported '+key.replace('_',' '))
     out=[f.c.canonical_rank==1]
     for key,col in [('channel',f.c.channel),('account_id',f.c.account_id),('staff_id',f.c.staff_id),('order_status',f.c.order_status),('payment_status',f.c.payment_status),('fulfillment_status',f.c.fulfillment_status)]:
         if p.get(key) not in (None,''):
@@ -104,8 +110,14 @@ def report(db,u,p,internal=False):
     for row in by_staff:row.update(commitments.get(str(row['group']),{'future_buyers':0,'future_estimated':'0','unknown_future_values':0}))
     totals['future_estimated']=str(sum(Decimal(v['future_estimated']) for v in commitments.values()));totals['future_buyers']=sum(v['future_buyers'] for v in commitments.values())
 
+    # Bounded contextual labels only; financial aggregation above is unchanged.
+    sources=db.query(f.c.staff_id,f.c.channel,f.c.account_id).filter(*where,or_(and_(f.c.confirmed_at>=lo,f.c.confirmed_at<hi),f.c.id.in_(db.query(Payment.sales_order_id).filter(Payment.verification_status=='VERIFIED',Payment.currency=='LKR',Payment.verified_at>=lo,Payment.verified_at<hi)))).union(future.with_entities(A.creator_id,Channel.code,A.channel_id)).limit(1001).all()
+    if len(sources)>1000:raise HTTPException(422,'Narrow report filters: more than 1,000 source groups')
     names={str(uid):name for uid,name in db.query(User.id,User.username).filter(User.id.in_([r['group'] for r in by_staff if r['group'] is not None] or [-1]))}
-    accounts={str(cid):name for cid,name in db.query(Channel.id,Channel.name).filter(Channel.id.in_([r['group'] for r in by_account if r['group'] is not None] or [-1]))}
-    for r in by_staff:r['name']=names.get(str(r['group']),'Unattributed')
-    for r in by_account:r['name']=accounts.get(str(r['group']),'Existing source / no new account association')
+    accounts={str(c.id):c for c in db.query(Channel).filter(Channel.id.in_({r['group'] for r in by_account if r['group'] is not None}|{account for _,_,account in sources if account is not None} or {-1}))}
+    for r in by_staff:
+        r['name']=names.get(str(r['group']),'Unattributed')
+        r['sources']=[{'channel':channel,'account_name':accounts[str(account)].name if str(account) in accounts else None} for staff,channel,account in sources if str(staff)==str(r['group'])]
+    for r in by_account:
+        account=accounts.get(str(r['group']));r['name']=account.name if account else 'Existing source / no configured account association';r['channel_code']=account.code if account else None
     return {'start':start.isoformat(),'end':(end-timedelta(days=1)).isoformat(),'timezone':'Asia/Colombo','totals':totals,'channels':by_channel,'accounts':by_account,'staff':by_staff,'metric_basis':'Order value: first recorded confirmation (created_at fallback). Collections: verified_at. Outstanding: current verified applied payments against orders confirmed in range. Opportunity estimates are not revenue. Refunds are not inferred from order status.','source_policy':'Stored external attribution; stored POS marker; stored API conversation association; otherwise UNKNOWN. No retrospective attribution writes.'}
