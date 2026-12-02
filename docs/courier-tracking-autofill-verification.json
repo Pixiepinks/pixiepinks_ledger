@@ -1,0 +1,42 @@
+{
+  "base_commit": "8c9570a",
+  "date": "2026-12-02",
+  "environment": "Disposable SQLite/PostgreSQL and headless Chromium; synthetic provider stubs",
+  "runs": [
+    {
+      "run": "focused",
+      "passed": 110
+    },
+    {
+      "run": "new",
+      "passed": 29
+    },
+    {
+      "run": "regression",
+      "passed": 191,
+      "skipped": 1
+    },
+    {
+      "run": "recipient",
+      "passed": 42
+    },
+    {
+      "run": "payment",
+      "passed": 44
+    },
+    {
+      "run": "fulfillment-pg",
+      "passed": 1
+    }
+  ],
+  "distinct_results": {
+    "passed": 391
+  },
+  "syntax_checks": [
+    "node --check static/courier.js",
+    "git diff --check"
+  ],
+  "production_mutations": false,
+  "live_messages": false,
+  "physical_android_camera_validated": false
+}

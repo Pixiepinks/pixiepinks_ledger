@@ -13,6 +13,7 @@ from models import SalesOrder,SalesFulfillment,SalesDeliveryDetail,ShopifyFulfil
 from settings import settings
 import courier_service as svc
 import courier_meta as meta
+import courier_fulfillments as shipments
 from learning_routes import read_body
 from threading import BoundedSemaphore
 SLOTS=BoundedSemaphore(2)
@@ -47,28 +48,30 @@ def build_router(get_db,require_user,csrf,token,templates):
         return templates.TemplateResponse('courier_orders.html',{'request':request,'user':user,'page_title':'Choose Courier Dispatch Order','orders':orders,'cid':cid,'total':total,'offset':offset})
     @r.get('/crm/courier/orders/{oid}')
     def page(oid:int,request:Request,fulfillment:int|None=None,db=Depends(get_db),user=Depends(require_user)):
-        svc.order_access(db,user,oid)
+        order,c=svc.order_access(db,user,oid)
+        if fulfillment is not None:shipments.selection(shipments.project(db,order),fulfillment)
         return templates.TemplateResponse('courier.html',{'request':request,'user':user,'page_title':'Courier Dispatch','order_id':oid,'fulfillment_id':fulfillment,'csrf_token':token(request),'admin':user.role=='ADMIN'})
     @r.get('/crm/courier/api/orders/{oid}')
-    def context(oid:int,request:Request,db=Depends(get_db),user=Depends(require_user)):
+    def context(oid:int,request:Request,fulfillment:int|None=None,db=Depends(get_db),user=Depends(require_user)):
         order,c=svc.order_access(db,user,oid);policy=db.get(Policy,1)
         try:
             svc.authorize(user,True)
             import conversation_access
             can_manage=conversation_access.permissions(db,user,c)['can_reply']
         except HTTPException:can_manage=False
-        slips=db.query(Slip).filter_by(order_id=oid).order_by(Slip.created_at.desc()).limit(100).all()
+        fulfillment_rows=shipments.project(db,order)
+        slips=db.query(Slip).filter_by(order_id=oid).order_by(Slip.created_at.desc()).all()
         ids=[s.id for s in slips]
         attempts=db.query(Send).filter(Send.slip_id.in_(ids or [''])).order_by(Send.created_at.desc()).limit(200).all()
-        return {'csrf_token':token(request),'can_manage':can_manage,'order':{'id':order.id,'reference':order.internal_order_number,'customer':order.customer_name,'phone':c.phone_number,'customer_id':order.customer_id,'shopify_order_id':order.shopify_order_id,'status':order.order_status,'dispatch_status':order.fulfillment_status,'products':[{'name':l.product_name_snapshot,'variant':l.variant_name_snapshot,'quantity':str(l.quantity)} for l in order.lines]},'shipments':[{'id':f.id,'reference':f.fulfillment_reference,'status':f.status,'version':f.version,'shopify_fulfillment_id':f.shopify_fulfillment_id} for f in db.query(SalesFulfillment).filter_by(sales_order_id=oid)],'method':svc.window(db,c),'slips':[slip_data(s) for s in slips],'notifications':[send_data(s) for s in attempts],'tracking_url':meta.TRACKING_URL,'template':meta.NAME,'verification':svc.verification_status(db),'care_phone':svc.configuration(db)['care_phone'],'sending_enabled':settings.COURIER_WHATSAPP_SEND_ENABLED,'audit':[{'id':e.id,'action':e.action,'actor':e.actor_id,'at':local(e.created_at),'detail':e.detail} for e in db.query(Event).filter(Event.slip_id.in_(ids or [''])).order_by(Event.id.desc()).limit(100)]}
+        return {'csrf_token':token(request),'can_manage':can_manage,'order':{'id':order.id,'reference':order.internal_order_number,'customer':order.customer_name,'phone':c.phone_number,'customer_id':order.customer_id,'shopify_order_id':order.shopify_order_id,'status':order.order_status,'dispatch_status':order.fulfillment_status,'products':[{'name':l.product_name_snapshot,'variant':l.variant_name_snapshot,'quantity':str(l.quantity)} for l in order.lines]},'shipments':fulfillment_rows,'selection':shipments.selection(fulfillment_rows,fulfillment),'method':svc.window(db,c),'slips':[slip_data(s) for s in slips],'notifications':[send_data(s) for s in attempts],'tracking_url':meta.TRACKING_URL,'template':meta.NAME,'verification':svc.verification_status(db),'care_phone':svc.configuration(db)['care_phone'],'sending_enabled':settings.COURIER_WHATSAPP_SEND_ENABLED,'audit':[{'id':e.id,'action':e.action,'actor':e.actor_id,'at':local(e.created_at),'detail':e.detail} for e in db.query(Event).filter(Event.slip_id.in_(ids or [''])).order_by(Event.id.desc()).limit(100)]}
     @r.post('/crm/courier/api/orders/{oid}/slips')
     async def create(oid:int,request:Request,db=Depends(get_db),user=Depends(require_user)):
         csrf(request);return slip_data(svc.create(db,user,oid,await read_body(request),request.headers.get('Idempotency-Key')))
     @r.post('/crm/courier/api/slips/{sid}/tracking')
     async def tracking(sid:str,request:Request,db=Depends(get_db),user=Depends(require_user)):
         csrf(request);p=await read_body(request)
-        if not isinstance(p,dict) or set(p)!={'version','tracking'}:raise HTTPException(422,'Version and tracking required')
-        return slip_data(svc.change(db,user,sid,p['version'],request.headers.get('Idempotency-Key'),value=p['tracking']))
+        if not isinstance(p,dict) or not {'version','tracking'}<=set(p) or set(p)-{'version','tracking','fulfillment_review','tracking_reviewed'}:raise HTTPException(422,'Version and tracking required')
+        return slip_data(svc.change(db,user,sid,p['version'],request.headers.get('Idempotency-Key'),value=p['tracking'],review=p.get('fulfillment_review'),tracking_reviewed=p.get('tracking_reviewed',False)))
     @r.put('/crm/courier/api/slips/{sid}/image')
     async def upload(sid:str,request:Request,version:int,db=Depends(get_db),user=Depends(require_user)):
         csrf(request);svc.load(db,user,sid,True);svc.key(request.headers.get('Idempotency-Key'))
@@ -79,14 +82,17 @@ def build_router(get_db,require_user,csrf,token,templates):
             raw.extend(chunk)
             if len(raw)>MAX_UPLOAD:raise HTTPException(413,'Image exceeds 12 MB source limit')
         if not SLOTS.acquire(False):raise HTTPException(429,'Image processing busy; try again')
-        try:return slip_data(await run_in_threadpool(svc.change,db,user,sid,version,request.headers.get('Idempotency-Key'),raw=bytes(raw)))
+        try:
+            try:review=json.loads(request.headers['X-Courier-Fulfillment-Review']) if 'X-Courier-Fulfillment-Review' in request.headers else None
+            except (ValueError,TypeError):raise HTTPException(422,'Invalid shipment review') from None
+            return slip_data(await run_in_threadpool(svc.change,db,user,sid,version,request.headers.get('Idempotency-Key'),raw=bytes(raw),review=review,tracking_reviewed=request.headers.get('X-Courier-Tracking-Reviewed')=='true'))
         finally:SLOTS.release()
     @r.post('/crm/courier/api/slips/{sid}/image')
     async def image_action(sid:str,request:Request,db=Depends(get_db),user=Depends(require_user)):
         csrf(request);p=await read_body(request)
-        if not isinstance(p,dict) or set(p)!={'version','action'} or p['action'] not in {'left','right','remove'}:raise HTTPException(422,'Version and image action required')
+        if not isinstance(p,dict) or (not {'version','action'}<=set(p) or set(p)-{'version','action','fulfillment_review','tracking_reviewed'}) or p['action'] not in {'left','right','remove'}:raise HTTPException(422,'Version and image action required')
         if not SLOTS.acquire(False):raise HTTPException(429,'Image processing busy; try again')
-        try:return slip_data(await run_in_threadpool(svc.change,db,user,sid,p['version'],request.headers.get('Idempotency-Key'),rotation=-90 if p['action']=='left' else 90 if p['action']=='right' else None,remove=p['action']=='remove'))
+        try:return slip_data(await run_in_threadpool(svc.change,db,user,sid,p['version'],request.headers.get('Idempotency-Key'),rotation=-90 if p['action']=='left' else 90 if p['action']=='right' else None,remove=p['action']=='remove',review=p.get('fulfillment_review'),tracking_reviewed=p.get('tracking_reviewed',False)))
         finally:SLOTS.release()
     @r.get('/crm/courier/api/images/{iid}')
     def image(iid:str,db=Depends(get_db),user=Depends(require_user)):

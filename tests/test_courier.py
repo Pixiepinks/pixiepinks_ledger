@@ -60,11 +60,25 @@ def courier(inbox,monkeypatch):
 original_verify=meta.verify
 
 
-def post(v,path,body,key=None):return v.client.post(BASE+path,json=body,headers={'X-CSRF-Token':v.csrf,'Idempotency-Key':key or uuid4().hex})
+def db_review(db,oid,fid):
+    from courier_fulfillments import project
+    return next((f['review'] for f in project(db,db.get(SalesOrder,oid)) if f['id']==fid),None) if fid else None
+
+def current_review(v,fid):
+    with v.sessions() as db:return db_review(db,v.oid,fid)
+
+def post(v,path,body,key=None):
+    body=dict(body)
+    if path.endswith('/slips') and 'fulfillment_id' in body:
+        with v.sessions() as db:body.setdefault('fulfillment_review',db_review(db,int(path.split('/')[2]),body['fulfillment_id']))
+    elif path.startswith('/slips/') and path.rsplit('/',1)[-1] in {'tracking','image','preview'}:
+        with v.sessions() as db:row=db.get(Slip,path.split('/')[2]);fid=row.fulfillment_id if row else None
+        body.setdefault('fulfillment_review',current_review(v,fid))
+    return v.client.post(BASE+path,json=body,headers={'X-CSRF-Token':v.csrf,'Idempotency-Key':key or uuid4().hex})
 def save(v,image=True,fid=True,tracking='MC00000001'):
     r=post(v,f'/orders/{v.oid}/slips',{'tracking':tracking,'fulfillment_id':v.fid if fid else None});assert r.status_code==200,r.text;s=r.json()
     if image:
-        r=v.client.put(BASE+f'/slips/{s["id"]}/image?version={s["version"]}',content=picture(),headers={'Content-Type':'image/png','X-CSRF-Token':v.csrf,'Idempotency-Key':uuid4().hex});assert r.status_code==200,r.text;s=r.json()
+        r=v.client.put(BASE+f'/slips/{s["id"]}/image?version={s["version"]}',content=picture(),headers={'Content-Type':'image/png','X-Courier-Fulfillment-Review':json.dumps(current_review(v,s['fulfillment_id'])),'X-CSRF-Token':v.csrf,'Idempotency-Key':uuid4().hex});assert r.status_code==200,r.text;s=r.json()
     return s
 
 def preview(v,s,resend=False):
@@ -292,9 +306,9 @@ def test_postgres_concurrent_preview_sends_claim_one_message(pg,monkeypatch):
     monkeypatch.setattr(meta,'verify',lambda p:original_verify(p,get=reader()));monkeypatch.setattr(meta,'upload_media',lambda *a:'synthetic-upload')
     calls=[];monkeypatch.setattr(meta,'send',lambda p:calls.append(p) or ('SUBMITTED','wamid.pg-courier',None))
     with sessions() as db:
-        u=db.get(User,uid);s=svc.create(db,u,oid,{'tracking':'MC00000001','fulfillment_id':fid},uuid4().hex);s=svc.change(db,u,s.id,s.version,uuid4().hex,raw=picture());sid=s.id
-        a=svc.preview(db,u,sid,{'version':s.version,'resend':False,'reason':''},uuid4().hex).id
-        b=svc.preview(db,u,sid,{'version':s.version,'resend':False,'reason':''},uuid4().hex).id
+        u=db.get(User,uid);s=svc.create(db,u,oid,{'tracking':'MC00000001','fulfillment_id':fid,'fulfillment_review':db_review(db,oid,fid)},uuid4().hex);s=svc.change(db,u,s.id,s.version,uuid4().hex,raw=picture(),review=db_review(db,oid,fid));sid=s.id
+        a=svc.preview(db,u,sid,{'version':s.version,'resend':False,'reason':'','fulfillment_review':db_review(db,oid,fid)},uuid4().hex).id
+        b=svc.preview(db,u,sid,{'version':s.version,'resend':False,'reason':'','fulfillment_review':db_review(db,oid,fid)},uuid4().hex).id
     def worker(nid):
         with sessions() as db:
             try:return svc.transmit(db,db.get(User,uid),nid,True).status
@@ -332,7 +346,7 @@ def test_meta_window_rejection_forces_explicit_utility_retry(courier,monkeypatch
 def test_storage_limit_mime_missing_slip_and_unapproved_send(courier,monkeypatch):
     v=courier;s=save(v,False)
     monkeypatch.setattr(settings,'COURIER_IMAGE_STORAGE_MAX_BYTES',1)
-    response=v.client.put(BASE+f'/slips/{s["id"]}/image?version=1',content=picture(),headers={'Content-Type':'image/png','X-CSRF-Token':v.csrf,'Idempotency-Key':uuid4().hex})
+    response=v.client.put(BASE+f'/slips/{s["id"]}/image?version=1',content=picture(),headers={'Content-Type':'image/png','X-Courier-Fulfillment-Review':json.dumps(current_review(v,s['fulfillment_id'])),'X-CSRF-Token':v.csrf,'Idempotency-Key':uuid4().hex})
     assert response.status_code==409
     response=v.client.put(BASE+f'/slips/{s["id"]}/image?version=1',content=b'<script/>',headers={'Content-Type':'text/html','X-CSRF-Token':v.csrf,'Idempotency-Key':uuid4().hex})
     assert response.status_code==422
@@ -423,7 +437,7 @@ def test_configured_media_size_limit_is_not_bypassed(courier,monkeypatch):
     v=courier;s=save(v);n=preview(v,s)
     monkeypatch.setattr(settings,'WHATSAPP_OUTBOUND_IMAGE_MAX_BYTES',100)
     assert send(v,n).status_code==409 and not v.outbound and not v.uploads
-    response=v.client.put(BASE+f'/slips/{s["id"]}/image?version={s["version"]}',content=picture(),headers={'Content-Type':'image/png','X-CSRF-Token':v.csrf,'Idempotency-Key':uuid4().hex})
+    response=v.client.put(BASE+f'/slips/{s["id"]}/image?version={s["version"]}',content=picture(),headers={'Content-Type':'image/png','X-Courier-Fulfillment-Review':json.dumps(current_review(v,s['fulfillment_id'])),'X-CSRF-Token':v.csrf,'Idempotency-Key':uuid4().hex})
     assert response.status_code==422
 
 
@@ -471,7 +485,7 @@ def test_postgres_http_completion_and_webhook_share_one_inbox_record(pg,monkeypa
     oid,fid,_=seed(sessions,cid,uid)
     monkeypatch.setattr(meta,'verify',lambda p:original_verify(p,get=reader()));monkeypatch.setattr(meta,'upload_media',lambda *a:'synthetic-upload')
     with sessions() as db:
-        u=db.get(User,uid);s=svc.create(db,u,oid,{'tracking':'MC00000001','fulfillment_id':fid},uuid4().hex);s=svc.change(db,u,s.id,s.version,uuid4().hex,raw=picture());n=svc.preview(db,u,s.id,{'version':s.version,'resend':False,'reason':''},uuid4().hex);nid=n.id
+        u=db.get(User,uid);s=svc.create(db,u,oid,{'tracking':'MC00000001','fulfillment_id':fid,'fulfillment_review':db_review(db,oid,fid)},uuid4().hex);s=svc.change(db,u,s.id,s.version,uuid4().hex,raw=picture(),review=db_review(db,oid,fid));n=svc.preview(db,u,s.id,{'version':s.version,'resend':False,'reason':'','fulfillment_review':db_review(db,oid,fid)},uuid4().hex);nid=n.id
     provider_ready,return_provider,callback_claimed,finish_callback=Gate(),Gate(),Gate(),Gate()
     def provider(p):
         provider_ready.set();assert return_provider.wait(10);return 'SUBMITTED','wamid.http-hook-race',None

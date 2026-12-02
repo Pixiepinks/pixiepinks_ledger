@@ -20,7 +20,7 @@ def browser(v,width=1280):
             req=h.request;url=urlsplit(req.url)
             if url.hostname!='loyalty.test':h.fulfill(status=200,body='');return
             calls.append((req.method,url.path))
-            response=v.client.request(req.method,url.path+('?' +url.query if url.query else ''),content=req.post_data_buffer,headers={k:value for k,value in req.headers.items() if k in {'content-type','x-csrf-token','idempotency-key'}},follow_redirects=False)
+            response=v.client.request(req.method,url.path+('?' +url.query if url.query else ''),content=req.post_data_buffer,headers={k:value for k,value in req.headers.items() if k in {'content-type','x-csrf-token','idempotency-key','x-courier-fulfillment-review','x-courier-tracking-reviewed'}},follow_redirects=False)
             h.fulfill(status=response.status_code,body=response.content,headers={k:value for k,value in response.headers.items() if k in {'content-type','cache-control','location'}})
         page.route('**/*',route)
         try:yield page,errors,calls

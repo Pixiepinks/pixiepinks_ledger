@@ -8,6 +8,7 @@ from models import User,SalesOrder,SalesFulfillment,WhatsAppConversationMessage 
 from courier_models import CourierImage as Image,CourierSlip as Slip,CourierSend as Send,CourierPolicy as Policy,CourierEvent as Event
 from settings import settings
 import courier_meta as meta
+import courier_fulfillments as shipments
 import conversation_access as access
 import staff_access
 from inbox_customer_panel import confirmed_customer_id
@@ -89,17 +90,20 @@ def tracking(value):
 
 def create(db,user,oid,p,request_key):
     key(request_key);order,c=order_access(db,user,oid,True,True)
-    if not isinstance(p,dict) or set(p)!={'tracking','fulfillment_id'}:raise HTTPException(422,'Tracking and explicit shipment selection are required')
+    if not isinstance(p,dict) or (not {'tracking','fulfillment_id'}<=set(p) or set(p)-{'tracking','fulfillment_id','fulfillment_review','tracking_reviewed'}):raise HTTPException(422,'Tracking and explicit shipment selection are required')
     t=tracking(p['tracking']);fid=p['fulfillment_id']
     if fid is not None and type(fid) is not int:raise HTTPException(422,'Choose an existing shipment or explicitly choose a separate unlinked slip')
     if fid:
         f=db.get(SalesFulfillment,fid)
         if not f or f.sales_order_id!=oid:raise HTTPException(422,'Choose a shipment belonging to this exact order')
-    value={'order':oid,'tracking':t,'fid':fid,'actor':user.id,'recipient':c.phone_number};h=digest(value)
+    value={'order':oid,'tracking':t,'fid':fid,'actor':user.id,'recipient':c.phone_number}
+    if 'fulfillment_review' in p:value.update(review=p['fulfillment_review'],tracking_reviewed=p.get('tracking_reviewed',False))
+    h=digest(value)
     prior=db.query(Slip).filter_by(request_key=request_key).one_or_none()
     if prior:
         if prior.request_hash!=h:raise HTTPException(409,'Action key belongs to a different slip')
         return prior
+    shipments.validate(db,order,fid,p.get('fulfillment_review'),t,p.get('tracking_reviewed',False))
     if db.query(Slip.id).filter_by(order_id=oid,tracking=t).first():raise HTTPException(409,'This tracking number already has a slip for this order. Select the existing slip instead of creating a duplicate.')
     if db.query(Send.id).join(Slip,Send.slip_id==Slip.id).filter(Slip.order_id==oid,Send.status.in_(['UPLOADING','SENDING','UNKNOWN','SUBMITTED']),Send.snapshot['tracking'].as_string()==t).first():raise HTTPException(409,'A historical notification already uses this order/tracking number. Review the original slip instead of creating a duplicate.')
     row=Slip(order_id=oid,fulfillment_id=fid,customer_id=confirmed_customer_id(db,order),conversation_id=c.id,recipient=c.phone_number,tracking=t,tracking_url=meta.TRACKING_URL,actor_id=user.id,request_key=request_key,request_hash=h)
@@ -109,14 +113,17 @@ def editable(db,row):
     active=db.get(Send,row.active_send_id) if row.active_send_id else None
     if active and active.status in {'UPLOADING','SENDING','UNKNOWN'}:raise HTTPException(409,'Notification outcome requires reconciliation; retain the original slip')
 
-def change(db,user,sid,version,request_key,*,value=None,raw=None,rotation=None,remove=False):
+def change(db,user,sid,version,request_key,*,value=None,raw=None,rotation=None,remove=False,review=None,tracking_reviewed=False):
     key(request_key);row,order,c=load(db,user,sid,True,True);editable(db,row)
-    fingerprint=digest([sid,version,value,hashlib.sha256(raw).hexdigest() if raw else None,rotation,remove])
+    fingerprint_values=[sid,version,value,hashlib.sha256(raw).hexdigest() if raw else None,rotation,remove]
+    if review is not None:fingerprint_values.extend([review,tracking_reviewed])
+    fingerprint=digest(fingerprint_values)
     prior=db.query(Event).filter_by(request_key=request_key).one_or_none()
     if prior:
         if prior.actor_id!=user.id or prior.detail.get('fingerprint')!=fingerprint:raise HTTPException(409,'Action key belongs to another edit')
         return row
     if type(version) is not int or row.version!=version:raise HTTPException(409,'Slip changed; reload before editing')
+    shipments.validate(db,order,row.fulfillment_id,review,tracking(value) if value is not None else row.tracking,tracking_reviewed)
     before={'tracking':row.tracking,'image_id':row.image_id,'version':row.version}
     if value is not None:
         t=tracking(value)
@@ -143,12 +150,13 @@ def caption(reference,t,care):return f'ඔබගේ ඇණවුම කුරි
 
 def preview(db,user,sid,values,request_key):
     key(request_key);row,order,c=load(db,user,sid,True,True);editable(db,row)
-    if not isinstance(values,dict) or set(values)!={'version','resend','reason'} or type(values['resend']) is not bool or not isinstance(values['reason'],str) or len(values['reason'])>500:raise HTTPException(422,'Version, explicit resend choice and reason required')
+    if not isinstance(values,dict) or (not {'version','resend','reason'}<=set(values) or set(values)-{'version','resend','reason','fulfillment_review','tracking_reviewed'}) or type(values['resend']) is not bool or not isinstance(values['reason'],str) or len(values['reason'])>500:raise HTTPException(422,'Version, explicit resend choice and reason required')
     prior=db.query(Send).filter_by(request_key=request_key).one_or_none()
     if prior:
         if prior.slip_id!=sid or prior.actor_id!=user.id or prior.version!=values['version'] or prior.resend!=values['resend'] or prior.reason!=values['reason']:raise HTTPException(409,'Preview key belongs to another action')
         return prior
     if row.version!=values['version']:raise HTTPException(409,'Slip changed; reload before preview')
+    fulfillment_review=shipments.validate(db,order,row.fulfillment_id,values.get('fulfillment_review'),row.tracking,values.get('tracking_reviewed',False))
     image=db.get(Image,row.image_id) if row.image_id else None
     if not image:raise HTTPException(422,'A valid actual courier slip image is required')
     p=configuration(db)
@@ -159,7 +167,7 @@ def preview(db,user,sid,values,request_key):
     method='UTILITY_TEMPLATE' if previous and previous.error=='WINDOW_EXPIRED' else window(db,c);verified=verification_status(db)
     if method=='UTILITY_TEMPLATE' and not meta.current_verification(p,verified):raise HTTPException(409,'Verify the exact approved template before previewing a closed-window notification')
     fulfillment=db.get(SalesFulfillment,row.fulfillment_id) if row.fulfillment_id else None
-    identity={'fulfillment_reference':fulfillment.fulfillment_reference if fulfillment else None,'shopify_fulfillment_id':fulfillment.shopify_fulfillment_id if fulfillment else None,'sender_phone_id':settings.META_WHATSAPP_PHONE_NUMBER_ID,'waba_id':p['waba_id'],'previous_send_id':row.active_send_id,'template_body':verified.get('body') if method=='UTILITY_TEMPLATE' else None,'order_id':order.id,'reference':order.internal_order_number,'shopify_order_id':order.shopify_order_id,'customer_id':row.customer_id,'cid':c.id,'recipient':row.recipient,'name':order.customer_name,'fulfillment_id':row.fulfillment_id,'tracking':row.tracking,'courier':row.courier,'url':row.tracking_url,'image_id':image.id,'sha256':image.sha256,'caption':caption(order.internal_order_number,row.tracking,p['care_phone']),'config_hash':meta.config_hash(p)}
+    identity={'fulfillment_review':fulfillment_review,'tracking_reviewed':values.get('tracking_reviewed',False),'fulfillment_reference':fulfillment.fulfillment_reference if fulfillment else None,'shopify_fulfillment_id':fulfillment.shopify_fulfillment_id if fulfillment else None,'sender_phone_id':settings.META_WHATSAPP_PHONE_NUMBER_ID,'waba_id':p['waba_id'],'previous_send_id':row.active_send_id,'template_body':verified.get('body') if method=='UTILITY_TEMPLATE' else None,'order_id':order.id,'reference':order.internal_order_number,'shopify_order_id':order.shopify_order_id,'customer_id':row.customer_id,'cid':c.id,'recipient':row.recipient,'name':order.customer_name,'fulfillment_id':row.fulfillment_id,'tracking':row.tracking,'courier':row.courier,'url':row.tracking_url,'image_id':image.id,'sha256':image.sha256,'caption':caption(order.internal_order_number,row.tracking,p['care_phone']),'config_hash':meta.config_hash(p)}
     send=Send(slip_id=sid,actor_id=user.id,request_key=request_key,version=row.version,snapshot=identity,method=method,expires_at=datetime.utcnow()+timedelta(minutes=10),resend=values['resend'],reason=values['reason'],retry_count=(previous.retry_count+1 if previous else 0))
     db.add(send);db.flush();event(db,user,'PREVIEW_CREATED',row,send,{'method':send.method,'resend':send.resend,'reason':send.reason,'retry_count':send.retry_count,'version':send.version});db.commit();return send
 
@@ -194,6 +202,7 @@ def transmit(db,user,nid,approved):
     s=attempt.snapshot
     if active and active.id!=attempt.id and active.id!=s.get('previous_send_id'):raise HTTPException(409,'Another staff notification superseded this preview; review current history')
     if row.version!=attempt.version or attempt.expires_at<=datetime.utcnow() or s['reference']!=order.internal_order_number or s['image_id']!=row.image_id:raise HTTPException(409,'Fresh notification preview required')
+    shipments.validate(db,order,row.fulfillment_id,s.get('fulfillment_review'),row.tracking,s.get('tracking_reviewed',False))
     method=attempt.method
     if method=='NORMAL_IMAGE' and window(db,c)!='NORMAL_IMAGE':raise HTTPException(409,'Service window changed; preview again to explicitly approve the Utility template and possible charge')
     f=db.get(SalesFulfillment,row.fulfillment_id) if row.fulfillment_id else None
@@ -218,6 +227,7 @@ def transmit(db,user,nid,approved):
     try:
         row,order,c=load(db,user,row.id,True)
         db.refresh(user);authorize(user,True)
+        shipments.validate(db,order,row.fulfillment_id,s.get('fulfillment_review'),row.tracking,s.get('tracking_reviewed',False))
         f=db.get(SalesFulfillment,row.fulfillment_id) if row.fulfillment_id else None
         if order.internal_order_number!=s['reference'] or order.order_status in {'CANCELLED','RETURNED'} or (f and f.status not in {'DISPATCHED','IN_TRANSIT','OUT_FOR_DELIVERY','DELIVERED','DELIVERY_FAILED','RETURN_TO_SENDER'}):raise HTTPException(409,'DISPATCH_CHANGED')
         if method=='NORMAL_IMAGE' and window(db,c)!='NORMAL_IMAGE':raise HTTPException(409,'WINDOW_CHANGED')
