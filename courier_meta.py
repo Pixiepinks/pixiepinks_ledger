@@ -6,13 +6,26 @@ from settings import settings
 from outbound_media_service import _meta_request,upload_media
 NAME='_order_dispatched_courier_slip_si'
 TEMPLATE_ID='2235536914067313'
+LANGUAGE='si_LK'
 TRACKING_URL='https://web.promptxpress.lk/PublicTracking/TrackingStatus'
-DEFAULT={'waba_id':'','care_phone':'','template_name':NAME,'template_id':TEMPLATE_ID,'language':'si','courier':'Prompt Xpress','tracking_url':TRACKING_URL}
+DEFAULT={'waba_id':'','care_phone':'','template_name':NAME,'template_id':TEMPLATE_ID,'language':LANGUAGE,'courier':'Prompt Xpress','tracking_url':TRACKING_URL}
+
+
+def effective_config(saved=None):
+    # Persisted pre-hotfix policies may contain si. The courier contract is pinned;
+    # preserve operator configuration without a database rewrite or locale fallback.
+    return {**DEFAULT,**(saved or {}),'language':LANGUAGE}
 
 
 def config_hash(config):
     import hashlib
-    return hashlib.sha256(json.dumps([config,settings.META_WHATSAPP_PHONE_NUMBER_ID,settings.META_GRAPH_API_VERSION],sort_keys=True).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([effective_config(config),settings.META_WHATSAPP_PHONE_NUMBER_ID,settings.META_GRAPH_API_VERSION],sort_keys=True).encode()).hexdigest()
+
+
+def current_verification(config,evidence):
+    if not isinstance(evidence,dict) or evidence.get('verified') is not True:return False
+    expected={'config_hash':config_hash(config),'language':LANGUAGE,'template_id':TEMPLATE_ID,'template_name':NAME,'status':'APPROVED','category':'UTILITY','waba_id':config.get('waba_id'),'phone_number_id':settings.META_WHATSAPP_PHONE_NUMBER_ID}
+    return all(evidence.get(k)==v for k,v in expected.items())
 
 
 def graph_get(path,params=None):
@@ -51,7 +64,7 @@ def verify(config,get=None):
     phones=directory('phone_numbers',{'fields':'id','limit':100})
     if not any(str(row.get('id'))==phone for row in phones):raise HTTPException(409,'Configured API phone does not belong to the template WABA')
     templates=directory('message_templates',{'name':NAME,'fields':'id,name,language,status,category,components','limit':100})
-    matches=[r for r in templates if r.get('id')==TEMPLATE_ID and r.get('name')==NAME and r.get('language')=='si']
+    matches=[r for r in templates if r.get('id')==TEMPLATE_ID and r.get('name')==NAME and r.get('language')==LANGUAGE]
     if len(matches)!=1:raise HTTPException(409,'Exact approved Sinhala courier template not found in this WABA')
     row=matches[0];components=row.get('components') or []
     headers=[c for c in components if c.get('type')=='HEADER'];bodies=[c for c in components if c.get('type')=='BODY'];buttons=[c for c in components if c.get('type')=='BUTTONS'];footers=[c for c in components if c.get('type')=='FOOTER']
@@ -59,13 +72,13 @@ def verify(config,get=None):
     links=buttons[0].get('buttons',[]) if len(buttons)==1 else []
     valid=valid and len(links)==1 and links[0].get('type')=='URL' and links[0].get('url')==TRACKING_URL and links[0].get('text')=='පාර්සලය Track කරන්න' and len(footers)==1 and footers[0].get('text')=='PixiePinks Customer Care'
     if not valid:raise HTTPException(409,'Approved template definition does not match the pinned courier contract')
-    return {'verified':True,'config_hash':config_hash(config),'waba_id':waba,'phone_number_id':phone,'account_name':str(account.get('name') or '')[:120],'template_id':TEMPLATE_ID,'template_name':NAME,'language':'si','status':'APPROVED','category':'UTILITY','body':bodies[0]['text'],'checked_at':__import__('datetime').datetime.utcnow().isoformat()}
+    return {'verified':True,'config_hash':config_hash(config),'waba_id':waba,'phone_number_id':phone,'account_name':str(account.get('name') or '')[:120],'template_id':TEMPLATE_ID,'template_name':NAME,'language':LANGUAGE,'status':'APPROVED','category':'UTILITY','body':bodies[0]['text'],'checked_at':__import__('datetime').datetime.utcnow().isoformat()}
 
 
 def payload(phone,media,reference,tracking,method,caption,send_id):
     body={'messaging_product':'whatsapp','recipient_type':'individual','to':phone,'biz_opaque_callback_data':'courier:'+send_id}
     if method=='NORMAL_IMAGE':return {**body,'type':'image','image':{'id':media,'caption':caption}}
-    return {**body,'type':'template','template':{'name':NAME,'language':{'code':'si'},'components':[{'type':'header','parameters':[{'type':'image','image':{'id':media}}]},{'type':'body','parameters':[{'type':'text','text':reference},{'type':'text','text':tracking}]}]}}
+    return {**body,'type':'template','template':{'name':NAME,'language':{'code':LANGUAGE},'components':[{'type':'header','parameters':[{'type':'image','image':{'id':media}}]},{'type':'body','parameters':[{'type':'text','text':reference},{'type':'text','text':tracking}]}]}}
 
 
 def send(body):

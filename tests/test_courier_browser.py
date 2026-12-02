@@ -53,7 +53,7 @@ def test_three_entry_points_and_admin_settings(courier):
         page.goto('https://loyalty.test/crm/fulfillments');expect(page.get_by_role('link',name='Send Courier Slip')).to_have_count(1);page.screenshot(path=str(folder/'1366-fulfillment-entry.png'))
         page.route('**/crm/whatsapp/api/products**',lambda r:r.fulfill(status=200,json={'products':[],'has_next_page':False}))
         page.goto('https://loyalty.test/crm/whatsapp?conversation='+str(v.cid));expect(page.locator('#order').get_by_role('link',name='Send Courier Slip')).to_be_visible();page.screenshot(path=str(folder/'1366-inbox-entry.png'))
-        page.goto('https://loyalty.test/crm/courier/settings');expect(page.locator('#courier-config')).to_contain_text('_order_dispatched_courier_slip_si');expect(page.locator('#courier-metrics')).to_contain_text('Billing data unavailable');page.screenshot(path=str(folder/'1366-settings.png'))
+        page.goto('https://loyalty.test/crm/courier/settings');expect(page.locator('#courier-config')).to_contain_text('_order_dispatched_courier_slip_si');expect(page.locator('#courier-config')).to_contain_text('"language": "si_LK"');expect(page.locator('#courier-metrics')).to_contain_text('Billing data unavailable');page.screenshot(path=str(folder/'1366-settings.png'))
         assert not errors,errors
 
 

@@ -59,7 +59,12 @@ def load(db,user,sid,write=False,lock=False):
 
 def configuration(db):
     row=db.get(Policy,1)
-    return {**meta.DEFAULT,**(row.data if row else {})}
+    return meta.effective_config(row.data if row else {})
+
+def verification_status(db):
+    row=db.get(Policy,1);evidence=row.verification if row else {}
+    if not evidence or meta.current_verification(configuration(db),evidence):return evidence
+    return {**evidence,'verified':False,'requires_fresh_verification':True,'expected_language':meta.LANGUAGE}
 
 def policy_save(db,user,values,request_key):
     authorize(user,admin=True);key(request_key)
@@ -151,8 +156,8 @@ def preview(db,user,sid,values,request_key):
     previous=db.get(Send,row.active_send_id) if row.active_send_id else db.query(Send).filter(Send.slip_id==sid,Send.status!='PREVIEWED').order_by(Send.created_at.desc(),Send.id.desc()).first()
     if previous and (not values['resend'] or not values['reason'].strip()):raise HTTPException(409,'Existing notification: explicitly choose retry/resend and enter a reason')
     if not previous and values['resend']:raise HTTPException(422,'No previous notification to retry or resend')
-    method='UTILITY_TEMPLATE' if previous and previous.error=='WINDOW_EXPIRED' else window(db,c);verified=db.get(Policy,1).verification if db.get(Policy,1) else {}
-    if method=='UTILITY_TEMPLATE' and (not verified.get('verified') or verified.get('config_hash')!=meta.config_hash(p)):raise HTTPException(409,'Verify the exact approved template before previewing a closed-window notification')
+    method='UTILITY_TEMPLATE' if previous and previous.error=='WINDOW_EXPIRED' else window(db,c);verified=verification_status(db)
+    if method=='UTILITY_TEMPLATE' and not meta.current_verification(p,verified):raise HTTPException(409,'Verify the exact approved template before previewing a closed-window notification')
     fulfillment=db.get(SalesFulfillment,row.fulfillment_id) if row.fulfillment_id else None
     identity={'fulfillment_reference':fulfillment.fulfillment_reference if fulfillment else None,'shopify_fulfillment_id':fulfillment.shopify_fulfillment_id if fulfillment else None,'sender_phone_id':settings.META_WHATSAPP_PHONE_NUMBER_ID,'waba_id':p['waba_id'],'previous_send_id':row.active_send_id,'template_body':verified.get('body') if method=='UTILITY_TEMPLATE' else None,'order_id':order.id,'reference':order.internal_order_number,'shopify_order_id':order.shopify_order_id,'customer_id':row.customer_id,'cid':c.id,'recipient':row.recipient,'name':order.customer_name,'fulfillment_id':row.fulfillment_id,'tracking':row.tracking,'courier':row.courier,'url':row.tracking_url,'image_id':image.id,'sha256':image.sha256,'caption':caption(order.internal_order_number,row.tracking,p['care_phone']),'config_hash':meta.config_hash(p)}
     send=Send(slip_id=sid,actor_id=user.id,request_key=request_key,version=row.version,snapshot=identity,method=method,expires_at=datetime.utcnow()+timedelta(minutes=10),resend=values['resend'],reason=values['reason'],retry_count=(previous.retry_count+1 if previous else 0))

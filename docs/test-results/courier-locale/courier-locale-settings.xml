@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="6.701" timestamp="2026-12-02T07:41:58.709409+00:00" hostname="455db5c3119f"><testcase classname="tests.test_courier_browser" name="test_three_entry_points_and_admin_settings" time="3.600" /></testsuite></testsuites>

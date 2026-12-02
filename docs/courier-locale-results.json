@@ -1,0 +1,48 @@
+{
+  "base_main": "d565dd1",
+  "branch": "fix/courier-sinhala-template-locale",
+  "locale": "si_LK",
+  "new_migration": null,
+  "deployed_migration": "20261201_65",
+  "distinct_results": {
+    "passed": 84,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "runs": [
+    {
+      "artifact": "test-results/courier-locale/courier-locale.xml",
+      "results": {
+        "passed": 83,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "artifact": "test-results/courier-locale/courier-locale-focused.xml",
+      "results": {
+        "passed": 12,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "artifact": "test-results/courier-locale/courier-locale-settings.xml",
+      "results": {
+        "passed": 1,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "production_database_inspected": false,
+  "production_database_changed": false,
+  "live_meta_calls": 0,
+  "live_messages": 0,
+  "production_flags_changed": false,
+  "payment_flow_implemented": false
+}
