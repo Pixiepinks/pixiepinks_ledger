@@ -97,7 +97,7 @@ def test_registration_and_international_recipient(external):
 
 
 def test_pending_payment_private_evidence_and_reference_dedup(external):
-    v=external;v.login('quick-staff');o=order(v)
+    v=external;v.login('quick-staff');r=call(v,'/orders',{'channel_id':v.channel,'order':payload(v.cid),'confirm':True});assert r.status_code==200,r.text;o=r.json()['order']
     p={'payment_method':'BANK_TRANSFER','amount':'1000','payment_reference':'synthetic-bank-'+uuid4().hex,'payment_date':'2026-12-02'};key=uuid4().hex
     r=call(v,f'/orders/{o["id"]}/payments',p,key=key);assert r.status_code==200,r.text;pid=r.json()['id']
     pending=v.client.get(BASE+'/orders?view=payment').json();assert pending['total']==1 and pending['rows'][0]['payment_status']=='PAYMENT_VERIFICATION'

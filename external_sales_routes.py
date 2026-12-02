@@ -39,7 +39,7 @@ def build_router(get_db,require_user,csrf,token,templates):
         access.require(user)
         accounts=access.channels(db,user).order_by(Channel.sequence,Channel.id).limit(101).all()
         if len(accounts)>100:raise HTTPException(422,'Narrow channel configuration; more than 100 assigned accounts')
-        return response({'csrf_token':token(request),'user':{'id':user.id,'name':user.username},'channels':[s.channel_data(c) for c in accounts],'can_manage':user.role=='ADMIN','can_view_all':__import__('staff_access').allowed(user,'external.view_all'),'can_export':__import__('staff_access').allowed(user,'external.export'),'flags':{'external':settings.EXTERNAL_SALES_ENABLED,'reporting':settings.MULTI_CHANNEL_REPORTING_ENABLED,'targets':settings.SALES_TARGETS_ENABLED},'initial_configuration_guidance':{'code':'WA_BUSINESS','account_identifier':'0705755777','staff_names':['Amanda','Dananjali'],'automatic_configuration':False}})
+        return response({'csrf_token':token(request),'user':{'id':user.id,'name':user.username},'channels':[s.channel_data(c) for c in accounts],'can_create':__import__('staff_access').allowed(user,'external.create'),'can_manage':user.role=='ADMIN','can_view_all':__import__('staff_access').allowed(user,'external.view_all'),'can_export':__import__('staff_access').allowed(user,'external.export'),'flags':{'external':settings.EXTERNAL_SALES_ENABLED,'reporting':settings.MULTI_CHANNEL_REPORTING_ENABLED,'targets':settings.SALES_TARGETS_ENABLED},'initial_configuration_guidance':{'code':'WA_BUSINESS','account_identifier':'0705755777','staff_names':['Amanda'],'automatic_configuration':False}})
     @r.get('/api/external-sales/channels')
     def channel_list(db=Depends(get_db),user=Depends(require_user)):
         access.require(user,admin=True)
@@ -114,7 +114,7 @@ def build_router(get_db,require_user,csrf,token,templates):
             p=loyalty_service.prepare_order(db,main._verify_sales_order_products(p),actor=user.username)
             t=calculate_order(p['lines'],p.get('order_discount',0),p.get('shipping_total',0),p.get('tax_total',0),p.get('service_total',0))
         except main.SalesOrderValidationError as e:raise HTTPException(422,str(e)) from None
-        return response({'subtotal':str(t.subtotal),'discount_total':str(t.discount_total),'shipping_total':str(t.shipping_total),'tax_total':str(t.tax_total),'grand_total':str(t.grand_total)})
+        return response({'subtotal':str(t.subtotal),'discount_total':str(t.discount_total),'shipping_total':str(t.shipping_total),'tax_total':str(t.tax_total),'grand_total':str(t.grand_total),'lines':[{'unit_price':str(l.unit_price),'line_total':str(l.line_total)} for l in t.lines]})
     @r.post('/api/external-sales/orders')
     async def create_order(request:Request,db=Depends(get_db),user=Depends(require_user)):
         csrf(request);p=await read_body(request)
@@ -142,19 +142,52 @@ def build_router(get_db,require_user,csrf,token,templates):
             o=sales_order_service.update_draft(db,o,p,user.username,commit=False)
         except main.SalesOrderValidationError as e:raise HTTPException(422,str(e)) from None
         s.audit(db,user,'ORDER_MODIFIED',o.id,previous,{**reviewed_order(o),'channel_id':a.channel_id});db.commit();return response({'order':main._sales_order_payload(o)})
+    @r.post('/api/external-sales/orders/{oid}/confirm')
+    async def confirm_order(oid:int,request:Request,db=Depends(get_db),user=Depends(require_user)):
+        csrf(request);access.capture(db,user);a=access.order(db,user,oid)
+        if not a:raise HTTPException(404,'External order not found')
+        access.account(db,user,a.channel_id,True);p=await read_body(request)
+        import main,sales_order_service
+        main._require_sales_orders_enabled()
+        o=db.query(SalesOrder).filter_by(id=oid).with_for_update().one()
+        if not isinstance(p,dict) or p.get('expected_updated_at')!=o.updated_at.isoformat():raise HTTPException(409,'Order changed; reload before explicit confirmation')
+        if o.order_status!='DRAFT' or o.shopify_draft_order_id:raise HTTPException(409,'Only an unlinked local draft can be confirmed here')
+        if p.get('confirmation')!='CONFIRM ORDER':raise HTTPException(422,'Explicit confirmation required')
+        try:
+            sales_order_service.transition_order(db,o,'AWAITING_CUSTOMER_CONFIRMATION',user.username,'External Sales: explicit saved draft confirmation',commit=False)
+            sales_order_service.transition_order(db,o,'CONFIRMED',user.username,'External Sales: explicit saved draft confirmation',commit=False)
+        except main.SalesOrderValidationError as e:raise HTTPException(422,str(e)) from None
+        s.audit(db,user,'ORDER_CONFIRMED',o.id,{'status':'DRAFT'},{'status':o.order_status});db.commit()
+        return response({'order':main._sales_order_payload(o)})
     @r.get('/api/external-sales/orders')
-    def orders(view:str='mine',q:str=Query('',max_length=100),channel_id:int|None=None,page:int=Query(1,ge=1,le=10000),db=Depends(get_db),user=Depends(require_user)):
+    def orders(view:str='mine',q:str=Query('',max_length=100),channel_id:int|None=None,channel:str='',start:str='',end:str='',status:str='',payment_status:str='',fulfillment_status:str='',sort:str='newest',page:int=Query(1,ge=1,le=10000),db=Depends(get_db),user=Depends(require_user)):
         access.require(user)
         if view not in {'mine','all','payment'}:raise HTTPException(422,'Invalid order view')
         if view=='all':access.require(user,'view_all')
         query=db.query(SalesOrder,A,Channel.name,User.username).join(A,A.order_id==SalesOrder.id).join(Channel,Channel.id==A.channel_id).join(User,User.id==A.creator_id).filter(access.visible_condition(user))
         if view=='mine':query=query.filter(A.owner_id==user.id)
         if channel_id is not None:query=query.filter(A.channel_id==channel_id)
-        if q:query=query.filter(or_(SalesOrder.internal_order_number.ilike('%'+q+'%'),SalesOrder.customer_name.ilike('%'+q+'%')))
-        if view=='payment':query=query.filter(SalesOrder.payment_status.in_(['UNPAID','PARTIALLY_PAID','PAYMENT_VERIFICATION']),SalesOrder.order_status.notin_(['CANCELLED','RETURNED']))
-        total=query.count();rows=query.order_by(SalesOrder.id.desc()).offset((page-1)*25).limit(25).all()
+        if channel:query=query.filter(Channel.code==channel)
+        if q:query=query.filter(or_(SalesOrder.internal_order_number.ilike('%'+q+'%'),SalesOrder.customer_name.ilike('%'+q+'%'),SalesOrder.whatsapp_phone.ilike('%'+q+'%')))
+        if view=='payment':query=query.filter(SalesOrder.payment_status.in_(['UNPAID','PARTIALLY_PAID','PAYMENT_VERIFICATION']),SalesOrder.order_status.in_(reports.CONFIRMED))
+        if start or end:
+            from datetime import date,datetime,time,timedelta,timezone
+            try:
+                first=date.fromisoformat(start or '2000-01-01');last=date.fromisoformat(end or '2099-12-31')
+            except ValueError:raise HTTPException(422,'Use valid business dates') from None
+            if last<first or last.year>=9999:raise HTTPException(422,'Use an ordered business date range before year 9999')
+            lower=datetime.combine(first,time.min,reports.TZ).astimezone(timezone.utc).replace(tzinfo=None)
+            upper=datetime.combine(last+timedelta(days=1),time.min,reports.TZ).astimezone(timezone.utc).replace(tzinfo=None)
+            query=query.filter(SalesOrder.created_at>=lower,SalesOrder.created_at<upper)
+        for field,value in [(SalesOrder.order_status,status),(SalesOrder.payment_status,payment_status),(SalesOrder.fulfillment_status,fulfillment_status)]:
+            if value:query=query.filter(field==value)
+        sorts={'newest':SalesOrder.created_at.desc(),'oldest':SalesOrder.created_at.asc(),'value_high':SalesOrder.grand_total.desc(),'value_low':SalesOrder.grand_total.asc()}
+        if sort not in sorts:raise HTTPException(422,'Invalid order sort')
+        total=query.count();rows=query.order_by(sorts[sort],SalesOrder.id.desc()).offset((page-1)*25).limit(25).all()
+        writable={c.id for c in access.channels(db,user,enabled=True).all()} if settings.EXTERNAL_SALES_ENABLED and __import__('staff_access').allowed(user,'external.create') else set()
+        due={oid:day for oid,day in db.query(O.order_id,O.payment_date).filter(O.order_id.in_([o.id for o,a,c,n in rows] or [-1]))}
         ids=[o.id for o,a,c,n in rows];paid={i:Decimal(v) for i,v in db.query(SalesPayment.sales_order_id,func.sum(SalesPayment.amount)).filter(SalesPayment.sales_order_id.in_(ids or [-1]),SalesPayment.verification_status=='VERIFIED').group_by(SalesPayment.sales_order_id)}
-        return response({'rows':[{'id':o.id,'reference':o.internal_order_number,'customer':o.customer_name,'status':o.order_status,'payment_status':o.payment_status,'channel':c,'creator':n,'creator_id':a.creator_id,'owner_id':a.owner_id,'attribution_id':a.id,'attribution_version':a.version,'total':str(o.grand_total),'verified':str(paid.get(o.id,0)),'outstanding':str(max(Decimal(0),o.grand_total-paid.get(o.id,0))),'created_at':o.created_at.isoformat()+'Z'} for o,a,c,n in rows],'total':total,'page':page,'page_size':25})
+        return response({'rows':[{'id':o.id,'reference':o.internal_order_number,'customer':o.customer_name,'status':o.order_status,'payment_status':o.payment_status,'fulfillment_status':o.fulfillment_status,'expected_payment_date':due[o.id].isoformat() if due.get(o.id) else None,'overdue':bool(due.get(o.id) and due[o.id]<__import__('sales_pipeline').today()),'can_submit_evidence':__import__('staff_access').allowed(user,'external.create') and settings.SALES_PAYMENT_TRACKING_ENABLED,'editable':a.channel_id in writable and o.order_status=='DRAFT' and not o.shopify_draft_order_id,'confirmed_receivable':o.order_status in reports.CONFIRMED,'channel':c,'creator':n,'creator_id':a.creator_id,'owner_id':a.owner_id,'attribution_id':a.id,'attribution_version':a.version,'total':str(o.grand_total),'verified':str(paid.get(o.id,0)),'outstanding':str(max(Decimal(0),o.grand_total-paid.get(o.id,0))),'created_at':o.created_at.isoformat()+'Z'} for o,a,c,n in rows],'total':total,'page':page,'page_size':25})
     @r.post('/api/external-sales/opportunities')
     async def opportunity(request:Request,db=Depends(get_db),user=Depends(require_user)):
         csrf(request);p=await read_body(request);o=tx(db,lambda:s.create_opportunity(db,user,p,request.headers.get('Idempotency-Key')));return response({'id':o.id,'version':o.version,'data':o.data})
@@ -164,7 +197,9 @@ def build_router(get_db,require_user,csrf,token,templates):
         if stage:query=query.filter(O.data['stage'].as_string()==stage)
         if channel_id:query=query.filter(A.channel_id==channel_id)
         total=query.count();rows=query.order_by(O.id.desc()).offset((page-1)*25).limit(25).all()
-        return response({'rows':[{'id':o.id,'customer_id':o.customer_id,'customer_name':name,'version':o.version,'data':o.data,'channel':c,'order_id':o.order_id,'owner_id':a.owner_id} for o,a,c,name in rows],'total':total,'page':page,'page_size':25})
+        writable={c.id for c in access.channels(db,user,enabled=True).all()} if settings.EXTERNAL_SALES_ENABLED and settings.SALES_PIPELINE_ENABLED and settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED and __import__('staff_access').allowed(user,'external.create') else set()
+        owners=dict(db.query(User.id,User.username).filter(User.id.in_({a.owner_id for o,a,c,name in rows} or {-1})).all())
+        return response({'rows':[{'id':o.id,'can_edit':a.channel_id in writable,'owner_name':owners.get(a.owner_id),'customer_id':o.customer_id,'customer_name':name,'version':o.version,'data':o.data,'channel':c,'order_id':o.order_id,'owner_id':a.owner_id} for o,a,c,name in rows],'total':total,'page':page,'page_size':25})
     @r.post('/api/external-sales/opportunities/{oid}')
     async def opportunity_edit(oid:int,request:Request,db=Depends(get_db),user=Depends(require_user)):
         csrf(request);p=await read_body(request);o=db.get(O,oid)
@@ -244,9 +279,10 @@ def build_router(get_db,require_user,csrf,token,templates):
         q=db.query(O).join(A,A.opportunity_id==O.id).filter(access.visible_condition(user));today=__import__('sales_pipeline').today()
         if settings.SALES_TARGETS_ENABLED:result['targets']=targets.listing(db,user)['rows']
         paid=db.query(SalesPayment.sales_order_id.label('oid'),func.sum(SalesPayment.amount).label('applied')).filter(SalesPayment.verification_status=='VERIFIED',SalesPayment.currency=='LKR').group_by(SalesPayment.sales_order_id).subquery()
-        obligations=db.query(SalesOrder).join(A,A.order_id==SalesOrder.id).filter(access.visible_condition(user),SalesOrder.order_status.notin_(['CANCELLED','RETURNED']))
+        obligations=db.query(SalesOrder).join(A,A.order_id==SalesOrder.id).filter(access.visible_condition(user),SalesOrder.order_status.in_(reports.CONFIRMED))
         outstanding=__import__('sqlalchemy').case((SalesOrder.grand_total>func.coalesce(paid.c.applied,0),SalesOrder.grand_total-func.coalesce(paid.c.applied,0)),else_=0)
         ob=obligations.outerjoin(paid,paid.c.oid==SalesOrder.id).with_entities(func.sum(__import__('sqlalchemy').case((outstanding>0,1),else_=0)),func.sum(outstanding),func.sum(__import__('sqlalchemy').case((SalesOrder.order_status=='CONFIRMED',1),else_=0))).one()
+        result['draft_orders']=db.query(SalesOrder).join(A,A.order_id==SalesOrder.id).filter(access.visible_condition(user),SalesOrder.order_status=='DRAFT').count()
         result['obligations']={'payment_pending_orders':int(ob[0] or 0),'current_outstanding':str(ob[1] or 0),'awaiting_processing':int(ob[2] or 0)}
         result['commitments']={'future_buyers':q.filter(O.data['stage'].as_string()=='FUTURE').count(),'future_estimated':str(q.with_entities(func.coalesce(func.sum(O.estimated),0)).filter(O.data['stage'].as_string()=='FUTURE').scalar()),'overdue':q.filter(O.payment_date<today,O.data['stage'].as_string()=='PAYMENT').count()}
         return response(result)

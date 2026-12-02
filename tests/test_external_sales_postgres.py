@@ -91,12 +91,15 @@ def test_enforced_readonly_reporting_and_diagnostic(pg,monkeypatch):
     engine,sessions,uid,cid,aid=configured(pg,monkeypatch)
     with engine.begin() as conn:conn.execute(text('CREATE TABLE alembic_version (version_num VARCHAR(32) PRIMARY KEY)'));conn.execute(text("INSERT INTO alembic_version VALUES ('20261202_66')"))
     with sessions() as db:
-        user=db.get(User,uid);o,_=s.create_order(db,user,{'channel_id':aid,'order':payload(cid),'confirm':True},uuid4().hex);db.commit()
+        user=db.get(User,uid);s.assign(db,user,aid,{'user_id':uid,'active':True,'reason':'Synthetic approved staff only'});o,_=s.create_order(db,user,{'channel_id':aid,'order':payload(cid),'confirm':True},uuid4().hex);db.commit()
+    monkeypatch.setattr(settings,'MULTI_CHANNEL_REPORTING_ENABLED',False);monkeypatch.setattr(settings,'SALES_TARGETS_ENABLED',False)
     with sessions() as db:
         db.execute(text('SET TRANSACTION READ ONLY'))
-        out=reports.report(db,db.get(User,uid),{'period':'year'});assert out['totals']['confirmed_orders']==1
+        out=reports.report(db,db.get(User,uid),{'period':'year'},internal=True);assert out['totals']['confirmed_orders']==1
         from scripts.validate_external_sales_readonly import inspect_readiness
         result=inspect_readiness(db);assert result['database_write_count']==result['external_api_request_count']==0 and result['migration']=='20261202_66'
+        assert result['staff_ready'] and result['active_capture_ready'] and not result['reporting_enabled'] and not result['targets_enabled']
+        assert len(result['staff_readiness'])==1 and not inspect_readiness(db,['unassigned-synthetic'])['expected_staff_ready']
         assert db.execute(text('SHOW transaction_read_only')).scalar()=='on'
         with pytest.raises(DBAPIError):db.execute(text("UPDATE sales_orders SET customer_name='not written'"))
         db.rollback()

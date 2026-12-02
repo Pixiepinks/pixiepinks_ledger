@@ -9,7 +9,7 @@ from test_loyalty_browser import browser
 from test_external_sales import external,loyalty,inbox,call,order,BASE
 from test_loyalty import payload
 from models import SalesOrder
-FOLDER=Path('docs/images/external-sales')
+FOLDER=Path('docs/images/external-sales-refinement')
 
 def shot(page,name):
     FOLDER.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(FOLDER/name),full_page=True)
@@ -43,7 +43,7 @@ def test_full_workspace_views_and_creation(external,monkeypatch,width,height):
         page.locator('#manual-register').click();expect(page.locator('#manual-membership')).to_contain_text('Customer registered');shot(page,f'{width}-customer-registration.png')
         page.locator('#manual-search').fill('School');page.locator('#manual-find').click();expect(page.locator('#manual-products button')).to_have_count(1)
         shot(page,f'{width}-product-selection.png');page.locator('#manual-products button').click()
-        page.locator('#external-quote').click();expect(page.locator('#external-financial-summary')).to_contain_text('4500')
+        page.locator('#external-quote').click();expect(page.locator('#external-financial-summary')).to_contain_text('4,500.00')
         shot(page,f'{width}-financial-summary.png')
         page.locator('[name=delivery_method]').select_option('PICKUP')
         page.locator('#manual-order button[type=submit]').filter(has_text='Save local draft').click()
