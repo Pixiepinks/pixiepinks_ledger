@@ -24,7 +24,7 @@ def picture(fmt='PNG',size=(120,80),exif=None):
     out=io.BytesIO();Image.new('RGB',size,'white').save(out,fmt,**({'exif':exif} if exif else {}));return out.getvalue()
 
 
-def definition():return {'id':meta.TEMPLATE_ID,'name':meta.NAME,'language':'si','status':'APPROVED','category':'UTILITY','components':[{'type':'HEADER','format':'IMAGE'},{'type':'BODY','text':'ඔබගේ ඇණවුම {{1}} කුරියර් සේවයට භාර දී ඇත. Tracking: {{2}}'},{'type':'FOOTER','text':'PixiePinks Customer Care'},{'type':'BUTTONS','buttons':[{'type':'URL','text':'පාර්සලය Track කරන්න','url':meta.TRACKING_URL}]}]}
+def definition():return {'id':meta.TEMPLATE_ID,'name':meta.NAME,'language':'si_LK','status':'APPROVED','category':'UTILITY','components':[{'type':'HEADER','format':'IMAGE'},{'type':'BODY','text':'ඔබගේ ඇණවුම {{1}} කුරියර් සේවයට භාර දී ඇත. Tracking: {{2}}'},{'type':'FOOTER','text':'PixiePinks Customer Care'},{'type':'BUTTONS','buttons':[{'type':'URL','text':'පාර්සලය Track කරන්න','url':meta.TRACKING_URL}]}]}
 
 def reader(template=None,phones=None):
     def get(path,params):
@@ -82,7 +82,7 @@ def test_exact_routing_payload_and_private_inbox_attachment(courier,closed):
     assert send(v,n).json()['id']==n['id'] and len(v.outbound)==1
     body=v.outbound[0]
     if closed:
-        assert body['template']['name']=='_order_dispatched_courier_slip_si' and body['template']['language']=={'code':'si'}
+        assert body['template']['name']=='_order_dispatched_courier_slip_si' and body['template']['language']=={'code':'si_LK'}
         assert [c['type'] for c in body['template']['components']]==['header','body']
         assert body['template']['components'][0]['parameters']==[{'type':'image','image':{'id':'synthetic-upload'}}]
         assert [p['text'] for p in body['template']['components'][1]['parameters']]==[n['snapshot']['reference'],'MC00000001']

@@ -1,5 +1,7 @@
 # Courier Dispatch & WhatsApp Utility Template Integration
 
+> Locale correction: the approved API locale is `si_LK`. See [the hotfix runbook](courier-sinhala-locale-hotfix.md) for operator-confirmed production metadata, legacy-policy compatibility and fresh verification steps. The initial development results below describe PR #230, not an independent production verification.
+
 ## Scope and architecture
 
 Built from main `ed137f2` on `feature/courier-dispatch-whatsapp-utility`. All newly introduced operational/sending/Shopify flags default OFF. No production setting, database, Meta subscription, webhook URL, live message or Shopify inventory/order/fulfillment mutation was changed during development.
@@ -43,7 +45,7 @@ Both methods require live read-only verification of the configured phone-number 
 The template contract is pinned:
 
 - `_order_dispatched_courier_slip_si` (leading underscore retained)
-- ID `2235536914067313`, language `si`, category `UTILITY`, API status `APPROVED`
+- ID `2235536914067313`, language `si_LK`, category `UTILITY`, API status `APPROVED`
 - One IMAGE header; body placeholders `{{1}}`, `{{2}}` in that order
 - Footer `PixiePinks Customer Care`
 - One static URL button, `පාර්සලය Track කරන්න`
