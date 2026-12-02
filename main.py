@@ -1577,9 +1577,26 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
                         or delivery_status not in {"sent", "delivered", "read", "failed"}):
                     continue
                 with SessionLocal() as db:
+                    courier_callback=delivery.get('biz_opaque_callback_data')
+                    is_courier=(isinstance(courier_callback,str) and courier_callback.startswith('courier:')) or db.query(WhatsAppConversationMessage.id).filter_by(whatsapp_message_id=outbound_id,response_kind='courier_dispatch').first() is not None
+                    if is_courier:
+                        # Courier evidence has stricter account/recipient binding and
+                        # monotonic progression; do not apply generic status writes.
+                        if settings.COURIER_DISPATCH_ENABLED and settings.META_APP_SECRET:
+                            import courier_service
+                            metadata=value.get('metadata') if isinstance(value.get('metadata'),dict) else {}
+                            try:courier_when=datetime.utcfromtimestamp(int(delivery.get('timestamp')))
+                            except (TypeError,ValueError,OSError,OverflowError):courier_when=datetime.utcnow()
+                            try:
+                                courier_service.webhook(db,outbound_id,delivery_status,courier_when,delivery.get('errors'),courier_callback,verified=True,phone_id=metadata.get('phone_number_id'),waba_id=entry.get('id'),recipient=delivery.get('recipient_id'))
+                                db.commit()
+                            except SQLAlchemyError:
+                                db.rollback();logger.warning('Courier status persistence unavailable')
+                                raise HTTPException(503,'Courier delivery status persistence unavailable') from None
+                        continue
                     db.query(WhatsAppConversationMessage).filter_by(
                         whatsapp_message_id=outbound_id
-                    ).update({"send_status": delivery_status})
+                    ).filter(or_(WhatsAppConversationMessage.response_kind.is_(None),WhatsAppConversationMessage.response_kind!='courier_dispatch')).update({"send_status": delivery_status})
                     import marketing_consent_service
                     marketing_consent_service.delivery(db,outbound_id,delivery_status)
                     import crm_analytics_tracking
@@ -2529,7 +2546,7 @@ def whatsapp_conversation_detail(conversation_id: int, response: Response, limit
     import conversation_work_service
     return {"viewer_id":user.id,"conversation": {**_conversation_payload(db, conversation),"work":conversation_work_service.snapshots(db,[conversation])[conversation.id],
                              "phone_country": phone_country(conversation.phone_number)}, "messages": message_data,
-            "order": order_data, "sales_order": sales_order_data}
+            "courier_enabled":settings.COURIER_DISPATCH_ENABLED,"order": order_data, "sales_order": sales_order_data}
 
 
 @app.get('/crm/whatsapp/api/conversations/{conversation_id}/messages/{message_id}/referrals/{referral_id}/preview')
@@ -2572,7 +2589,16 @@ def whatsapp_attachment_media(conversation_id: int, message_id: int, attachment_
                "Content-Security-Policy": "sandbox; default-src 'none'", "Referrer-Policy": "no-referrer"}
     try:
         parent=db.get(WhatsAppConversationMessage,message_id)
-        if parent.response_kind=='payment_image':
+        if parent.response_kind=='courier_dispatch':
+            from courier_models import CourierSend,CourierImage
+            import courier_service
+            attempt=db.query(CourierSend).filter_by(message_id=message_id).one_or_none()
+            if not attempt:raise HTTPException(404,'Courier image unavailable')
+            courier_service.load(db,user,attempt.slip_id)
+            image=db.get(CourierImage,attempt.snapshot['image_id'])
+            if not image:raise HTTPException(404,'Courier image unavailable')
+            content,mime=image.raw,image.mime
+        elif parent.response_kind=='payment_image':
             from question_payment_followup import image_for_message
             content,mime=image_for_message(db,conversation_id,parent.whatsapp_message_id)
         else:content, mime = download_whatsapp_attachment(attachment.media_id, attachment.media_type)
@@ -4852,3 +4878,6 @@ from customer_lifecycle_routes import build_router as build_customer_lifecycle_r
 app.include_router(build_customer_lifecycle_router(get_db,require_user,_require_csrf,_csrf_token,templates))
 templates.env.globals["customer_lifecycle_enabled"]=lambda: settings.CUSTOMER_LIFECYCLE_ENABLED
 templates.env.globals["multiple_opportunities_enabled"]=lambda: settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED
+
+from courier_routes import build_router as build_courier_router
+app.include_router(build_courier_router(get_db,require_user,_require_csrf,_csrf_token,templates))

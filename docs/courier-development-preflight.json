@@ -1,0 +1,17 @@
+{
+  "environment": "development_only",
+  "configured": {
+    "META_WHATSAPP_ACCESS_TOKEN": false,
+    "META_WHATSAPP_PHONE_NUMBER_ID": false,
+    "META_APP_SECRET": false
+  },
+  "default_flags": {
+    "COURIER_DISPATCH_ENABLED": false,
+    "COURIER_WHATSAPP_SEND_ENABLED": false,
+    "COURIER_SHOPIFY_TRACKING_SYNC_ENABLED": false
+  },
+  "account_template_verification": "NOT_ESTABLISHED",
+  "live_preflight_attempted": false,
+  "reason": "No authorized production runtime/WABA configuration available in the development workspace; only mocked account/template tests performed",
+  "production_activation": "BLOCKED_PENDING_REAL_PREFLIGHT_AND_EXPLICIT_APPROVAL"
+}

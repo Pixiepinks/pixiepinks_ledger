@@ -5,6 +5,11 @@ from pydantic_settings import BaseSettings
 from pydantic import Field
 
 class Settings(BaseSettings):
+    COURIER_DISPATCH_ENABLED: bool = False
+    COURIER_WHATSAPP_SEND_ENABLED: bool = False
+    COURIER_SHOPIFY_TRACKING_SYNC_ENABLED: bool = False
+    COURIER_IMAGE_STORAGE_MAX_BYTES: int = 200_000_000
+
     GEMINI_API_KEY: str = Field("", repr=False)
     MONARA_TTS_ENABLED: bool = False
     MONARA_TTS_SEND_ENABLED: bool = False

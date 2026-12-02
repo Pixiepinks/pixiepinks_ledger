@@ -30,3 +30,5 @@ cryptography>=44.0.1,<47
 python-barcode==0.16.1
 fpdf2==2.8.5
 uharfbuzz==0.52.0
+
+Pillow==13.0.0

@@ -1290,3 +1290,5 @@ from loyalty_models import LoyaltyHistoryScan,LoyaltyHistoricalOrder,LoyaltyReco
 from sales_pipeline_models import SalesOpportunity, SalesPipelineEvent, SalesPipelineReminder, SalesPipelineControl
 
 from monara_models import MonaraJob, MonaraSend, MonaraPolicy, MonaraEvent
+
+from courier_models import CourierImage,CourierSlip,CourierSend,CourierPolicy,CourierEvent
