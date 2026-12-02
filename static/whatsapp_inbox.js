@@ -159,7 +159,7 @@
     if (data.sales_order) {
       const value = data.sales_order, heading = document.createElement("h3"), actions = document.createElement("div"); heading.className = "detail-title"; text(heading, "Latest sales order"); actions.className = "detail-actions";
       order.append(detailRow("Order", value.internal_order_number), detailRow("Order status", value.order_status.replaceAll("_", " ")), detailRow("Payment", value.payment_status.replaceAll("_", " ")), detailRow("Shopify draft sync", syncLabel(value.shopify_sync_status)), detailRow("Shopify order", value.shopify_order_name || value.shopify_lifecycle_status.replaceAll("_", " ")), detailRow("Products", value.product_count), detailRow("Grand total", money(value.grand_total)));
-      actions.append(detailLink("View Order", value.view_url)); if (value.edit_url) actions.append(detailLink("Edit Draft", value.edit_url, true)); order.append(actions);
+      actions.append(detailLink("View Order", value.view_url)); if(data.courier_enabled)actions.append(detailLink(value.conversation_order_count>1?"Send Courier Slip — choose order":"Send Courier Slip", value.conversation_order_count>1?"/crm/courier/conversations/"+data.conversation.id:"/crm/courier/orders/"+value.id)); if (value.edit_url) actions.append(detailLink("Edit Draft", value.edit_url, true)); order.append(actions);
       if (value.conversation_order_count > 1) { const note = document.createElement("small"); note.className = "detail-note"; text(note, `${value.conversation_order_count} sales orders are linked to this conversation. Showing the latest.`); order.append(note); }
     }
     if (!data.order) { if (!data.sales_order) { const empty = document.createElement("div"); empty.className = "empty"; text(empty, "No active order."); order.append(empty); } return; }
@@ -378,7 +378,7 @@
     return wrapper;
   }
   const messageContentKey = message => JSON.stringify([message.direction, message.text, message.source, message.timestamp, message.message_type, message.duration_seconds, message.media_url, message.product, message.attachments, message.referral, message.reply_context, message.can_reply, message.interactive_buttons, message.delivery_failure]);
-  const messageMetadata = message => `${message.direction === "inbound" ? "Customer" : ["customer_question","question_product","question_voice","payment_voice","payment_image"].includes(message.source) ? "Customer questions" : message.source.startsWith("staff") ? "Staff" : "AI"} · ${inboxTime(message.timestamp)} · ${message.status}${message.delivery_failure ? ` · ${message.delivery_failure.code ? `Meta ${message.delivery_failure.code}: ` : ""}${message.delivery_failure.message}` : ""}`;
+  const messageMetadata = message => `${message.direction === "inbound" ? "Customer" : ["customer_question","question_product","question_voice","payment_voice","payment_image"].includes(message.source) ? "Customer questions" : (message.source.startsWith("staff") || message.source==="courier_dispatch") ? "Staff" : "AI"} · ${inboxTime(message.timestamp)} · ${message.status}${message.delivery_failure ? ` · ${message.delivery_failure.code ? `Meta ${message.delivery_failure.code}: ` : ""}${message.delivery_failure.message}` : ""}`;
   function reconcileMessages(incoming) {
     const wasNearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 80;
     const containerTop = messages.getBoundingClientRect().top;

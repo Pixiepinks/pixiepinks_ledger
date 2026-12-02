@@ -1,0 +1,81 @@
+{
+  "base_main": "ed137f2",
+  "branch": "feature/courier-dispatch-whatsapp-utility",
+  "migration": "20261201_65",
+  "verified_at_sri_lanka": "2026-12-02T12:29:33.983738+05:30",
+  "distinct_results": {
+    "passed": 443,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "runs": [
+    {
+      "artifact": "test-results/courier/courier-regressions-final.xml",
+      "retrieved_results": {
+        "passed": 344,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "artifact": "test-results/courier/courier-recipient-isolated.xml",
+      "retrieved_results": {
+        "passed": 26,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "artifact": "test-results/courier/courier-legacy-pg.xml",
+      "retrieved_results": {
+        "passed": 1,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "artifact": "test-results/courier/courier-verified.xml",
+      "retrieved_results": {
+        "passed": 70,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "artifact": "test-results/courier/courier-final-delivery.xml",
+      "retrieved_results": {
+        "passed": 16,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "artifact": "test-results/courier/courier-final-concurrency.xml",
+      "retrieved_results": {
+        "passed": 16,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  ],
+  "known_harness_issue": {
+    "combined_legacy_recipient_failure_reproduced_on_unchanged_main": true,
+    "case": "tests/test_order_recipient.py::test_recipient_documents_do_not_use_buyer_phone",
+    "cause": "Legacy global SQLite fixture leaves old fulfillment allocations while reusing order/line IDs",
+    "resolution": "Run the untouched recipient suite in a fresh isolated database; all 26 cases passed",
+    "sqlite_postgres_skip": "The one SQLite-skipped legacy concurrency case was separately retrieved passing on disposable PostgreSQL"
+  },
+  "screenshots": 34,
+  "live_meta_verification": "NOT_ESTABLISHED",
+  "live_messages": 0,
+  "shopify_mutations": 0,
+  "production_changes": false,
+  "physical_android_acceptance": false
+}
