@@ -18,8 +18,8 @@ The benchmark uses 100 workload customers (plus fixture setup), 3 representative
 
 | Workload | Reporting SQL | Reporting time | Targets SQL | Targets time |
 | --- | ---: | ---: | ---: | ---: |
-| 1,000 orders / 2,000 payments | 11 | 0.076 s | 4 | 0.033 s |
-| 10,000 orders / 20,000 payments | 11 | 0.256 s | 4 | 0.129 s |
+| 1,000 orders / 2,000 payments | 11 | 0.084 s | 4 | 0.036 s |
+| 10,000 orders / 20,000 payments | 11 | 0.243 s | 4 | 0.112 s |
 
 [1,000-order measurement](verification/external-sales-1000.json) · [10,000-order measurement](verification/external-sales-10000.json)
 
@@ -52,7 +52,7 @@ Target timing above is 25 business targets; mixed staff/account targets add at m
 ## Required manual acceptance after separate deployment approval
 
 - Confirm actual production migration and all flag states using `python -m scripts.validate_external_sales_readonly` before activation; source revision is not proof of production migration.
-- Match the real Amanda/Dananjali accounts, approve permissions/assignments, then verify distinct logins and no cross-staff confidential access.
+- Review only approved current staff assignments (Amanda for this rollout); do not create/assign Dananjali. Verify row-level confidentiality using separately authorized acceptance accounts.
 - Confirm an existing customer is reused across channels; check an international purchaser/local recipient and current Shopify product price/stock.
 - Create an authorized prospective opportunity and draft/confirmed order. Verify canonical reference, original creator, subsequent reassignment and independent prior customer classification.
 - Submit real authorized payment evidence; confirm verification remains restricted, partial payments/receipts/accounting are correct and submitted claims stay visible until verified.
@@ -62,3 +62,5 @@ Target timing above is 25 business targets; mixed staff/account targets add at m
 - Confirm Inbox/unread/courier, POS/register, inventory, purchases, loyalty and established reports remain operational. Keep all newly introduced flags OFF until the relevant acceptance stage is approved.
 
 [Architecture, permissions, metric definitions, deployment and rollback](external-sales.md)
+
+Phase 1.1 current verification and visual comparisons: [refinement runbook](external-sales-refinement.md). The 881-case results above describe the prior Phase 1 implementation, not this refinement run.

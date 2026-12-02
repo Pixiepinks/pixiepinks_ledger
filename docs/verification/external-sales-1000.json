@@ -8,8 +8,8 @@
     "targets": 25
   },
   "report_sql_statements": 11,
-  "report_seconds": 0.0761,
+  "report_seconds": 0.0842,
   "target_sql_statements": 4,
-  "target_seconds": 0.033,
+  "target_seconds": 0.036,
   "environment": "Disposable local PostgreSQL; synthetic data; single run, not production SLA"
 }
