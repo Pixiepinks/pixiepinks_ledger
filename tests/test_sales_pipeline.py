@@ -145,9 +145,15 @@ def test_postgres_additive_migration_and_guarded_rollback(pg):
     import importlib.util
     engine,sessions,uid=pg
     spec=importlib.util.spec_from_file_location('pipeline_migration','alembic/versions/20261126_61_sales_pipeline.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+    # Reconstruct the pre-External schema before exercising this older revision.
+    # The additive attribution FK correctly prevents dropping a referenced pipeline.
+    from external_sales_models import SalesAttribution
+    with sessions() as db:assert db.query(SalesAttribution).count()==0
     with engine.begin() as conn:
+        SalesAttribution.__table__.drop(conn)
         with Operations.context(MigrationContext.configure(conn)):
             m.downgrade();m.upgrade();m.upgrade()
+        SalesAttribution.__table__.create(conn)
     with sessions() as db:
         c=C(phone_number='94770000222');db.add(c);db.flush();l=Lead(customer_name='Synthetic migration',mobile=c.phone_number,whatsapp_conversation_id=c.id,status='NEW');db.add(l);db.flush();s.ensure(db,l,uid);db.commit()
     with engine.begin() as conn:

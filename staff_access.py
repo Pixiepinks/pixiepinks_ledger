@@ -2,6 +2,10 @@
 from fastapi import HTTPException
 
 SECTIONS = (
+    ('external.access','External Sales: assigned workspace','/crm/external-sales'),
+    ('external.create','External Sales: capture orders and opportunities','/crm/external-sales'),
+    ('external.view_all','External Sales: assigned-channel team reporting','/crm/external-sales'),
+    ('external.export','External Sales: export permitted aggregate reports','/crm/external-sales'),
     ('loyalty.dashboard','Loyalty: View dashboard','/crm/loyalty/dashboard'),
     ('loyalty.members.view','Loyalty: View members','/crm/loyalty/members'),
     ('loyalty.members.manage','Loyalty: Manage memberships and identity','/crm/loyalty/members'),
@@ -60,6 +64,8 @@ KEYS={key for key,_,_ in SECTIONS}
 def allowed(user, section):
     if user is None or getattr(user,'is_active',True) is False:return False
     if user.role=='ADMIN':return True
+    if isinstance(section,str) and section.startswith('external.'):
+        return isinstance(getattr(user,'section_access',None),list) and section in user.section_access
     if isinstance(section,str) and section.startswith('loyalty.'):
         return isinstance(getattr(user,'section_access',None),list) and section in user.section_access
     if isinstance(section,str) and section.startswith('pos.'):
@@ -79,6 +85,7 @@ def managed_grant(user,section):
 
 
 def section_for(path):
+    if path=='/crm/external-sales' or path.startswith('/api/external-sales/'):return 'external.access'
     if path=='/crm/courier' or path.startswith('/crm/courier/'):return 'sales_orders'
     if path=='/crm/customer-lifecycle' or path.startswith('/api/customer-lifecycle/'):return 'customers'
     if path.startswith('/crm/sales-pipeline'):return 'whatsapp'
@@ -113,6 +120,7 @@ def enforce(user,path):
     if path=='/crm/loyalty' or path.startswith('/crm/loyalty/'):
         if not any(allowed(user,key) for key in KEYS if key.startswith('loyalty.')):raise HTTPException(403,'Loyalty access has not been granted')
         return  # Every loyalty endpoint checks its granular permission.
+    if allowed(user,'external.access') and __import__('re').match(r'^/(?:crm|api)/sales-orders/\d+(?:/|$)',path):return  # Shared require_user applies exact attributed-order ownership below.
     section=section_for(path)
     if section is None or not allowed(user,section):raise HTTPException(403,'Your administrator has not granted access to this section')
     extra=('quick_messages' if path=='/crm/whatsapp/api/quick-messages' else
@@ -127,6 +135,7 @@ def landing(user):
     for key,_,path in sorted(SECTIONS,key=lambda row:row[0].startswith('retail.')):
         if key.startswith('pos.') and key!='pos.view':continue
         if key.startswith('retail.') and key not in {'retail.purchases.view','retail.inventory.view','retail.products.view','retail.products.audit','retail.barcodes.print','retail.sync.view'}:continue
+        if key.startswith('external.') and not settings.EXTERNAL_SALES_ENABLED:continue
         if key=='sales_orders' and not settings.SALES_ORDERS_ENABLED:continue
         if key=='fulfillments' and not settings.SALES_FULFILLMENT_ENABLED:continue
         if allowed(user,key):return path

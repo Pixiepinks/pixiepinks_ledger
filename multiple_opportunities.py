@@ -116,6 +116,11 @@ def update(db,u,o,p,key):
     db.add(E(opportunity_id=o.id,actor_id=u.id,previous=old,current={**d,'_lifecycle_request':request},key=key));db.flush();return o
 
 def customer_access(u,o=None):
+    if o is not None and o.channel=='EXTERNAL':
+        from sqlalchemy.orm import object_session
+        from external_sales_service import opportunity_access
+        opportunity_access(object_session(o),u,o,True)
+        return
     s.authorize(u)
     from staff_access import allowed
     if not enabled():raise HTTPException(404,'Multiple opportunities disabled')

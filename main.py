@@ -1832,6 +1832,8 @@ def require_user(request: Request, db: Session = Depends(get_db)) -> User:
         if user and user.is_active and request.session.get('auth_version',0)==(user.session_version or 0):
             staff_access.enforce(user,request.url.path)
             conversation_access.enforce_path(db,user,request.url.path,request.query_params,request.method)
+            from external_sales_access import enforce_path as enforce_external_path
+            enforce_external_path(db,user,request.url.path)
             request.state.current_user=user
             return user
         request.session.clear()
@@ -3169,7 +3171,8 @@ def sales_orders_page(request: Request, q: str = "", status_filter: str = "", sy
                       date_to: date | None = None, sort: str = "newest", page: int = 1,
                       db: Session = Depends(get_db), user: User = Depends(require_user)):
     _require_sales_orders_enabled()
-    query = db.query(SalesOrder).options(selectinload(SalesOrder.lines))
+    from external_sales_access import orders as external_order_scope
+    query = external_order_scope(db.query(SalesOrder).options(selectinload(SalesOrder.lines)),user)
     if q.strip():
         term = f"%{q.strip()}%"
         query = query.filter(or_(SalesOrder.internal_order_number.ilike(term),
@@ -3296,7 +3299,7 @@ def _sales_order_payload(order: SalesOrder) -> dict:
         "shipping_total": str(order.shipping_total), "service_total": str(order.service_total), "tax_total": str(order.tax_total),
         "grand_total": str(order.grand_total), "amount_paid": str(order.amount_paid),
         "currency": order.currency,
-        "created_by": order.created_by, "created_at": order.created_at.isoformat(),
+        "created_by": order.created_by, "created_at": order.created_at.isoformat(), "updated_at":order.updated_at.isoformat(),
         "crm_conversation_id": order.crm_conversation_id,
         "lines": [{"id": line.id, "shopify_product_id": line.shopify_product_id,
                    "shopify_variant_id": line.shopify_variant_id, "sku": line.sku,
@@ -3342,7 +3345,8 @@ def list_sales_orders(conversation_id: int | None = None, q: str = Query("", max
                       offset: int = Query(0, ge=0), db: Session = Depends(get_db),
                       user: User = Depends(require_user)):
     _require_sales_orders_enabled()
-    query = db.query(SalesOrder).options(selectinload(SalesOrder.lines))
+    from external_sales_access import orders as external_order_scope
+    query = external_order_scope(db.query(SalesOrder).options(selectinload(SalesOrder.lines)),user)
     if conversation_id is not None: query = query.filter(SalesOrder.crm_conversation_id == conversation_id)
     if q.strip():
         term = f"%{q.strip()}%"
@@ -3383,6 +3387,7 @@ async def create_sales_order(request: Request, db: Session = Depends(get_db),
                              user: User = Depends(require_user)):
     _require_sales_orders_enabled(); _require_sales_permission(user, "create"); _require_csrf(request)
     key = request.headers.get("Idempotency-Key", "").strip()
+    if key.startswith("external:"):raise HTTPException(422,"Use the authorized External Sales workspace")
     try: payload = await request.json()
     except ValueError: raise HTTPException(400, "Invalid JSON") from None
     if _sales_payload_has_discount(payload):
@@ -3441,6 +3446,8 @@ async def update_sales_order(order_id: int, request: Request, db: Session = Depe
     if not order: raise HTTPException(404, "Sales order not found")
     try: payload = await request.json()
     except ValueError: raise HTTPException(400, "Invalid JSON") from None
+    from external_sales_access import order as external_attribution
+    if external_attribution(db,user,order_id) and payload.get("customer_id")!=order.customer_id:raise HTTPException(409,"Preserve the external purchaser; use administrator identity review")
     if _sales_payload_has_discount(payload):
         _require_sales_permission(user, "approve_discount")
     try:
@@ -3716,6 +3723,8 @@ def fulfillment_dashboard(request: Request, status_filter: str = "", courier: st
     query=db.query(SalesFulfillment,SalesOrder,SalesDeliveryDetail).join(
         SalesOrder,SalesOrder.id==SalesFulfillment.sales_order_id).outerjoin(
         SalesDeliveryDetail,SalesDeliveryDetail.fulfillment_id==SalesFulfillment.id)
+    from external_sales_access import orders as external_order_scope
+    query=query.filter(SalesFulfillment.sales_order_id.in_(external_order_scope(db.query(SalesOrder.id),user)))
     if status_filter:query=query.filter(SalesFulfillment.status==status_filter)
     if courier:query=query.filter(SalesDeliveryDetail.courier_name.ilike(f"%{courier[:100]}%"))
     if q:query=query.filter(or_(SalesOrder.internal_order_number.ilike(f"%{q[:100]}%"),SalesOrder.customer_name.ilike(f"%{q[:100]}%")))
@@ -4881,3 +4890,6 @@ templates.env.globals["multiple_opportunities_enabled"]=lambda: settings.MULTIPL
 
 from courier_routes import build_router as build_courier_router
 app.include_router(build_courier_router(get_db,require_user,_require_csrf,_csrf_token,templates))
+
+from external_sales_routes import build_router as external_sales_router
+app.include_router(external_sales_router(get_db,require_user,_require_csrf,_csrf_token,templates))
