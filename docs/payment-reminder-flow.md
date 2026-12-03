@@ -22,6 +22,8 @@ Customer identity is never inferred from phone/name suggestions. An obligation m
 
 ## Verification and supported contract
 
+Phase 1.1 adds [guided discovery, mapping review and separate verification](payment-reminder-template-configuration.md). Raw JSON remains available in collapsed Advanced Configuration; metadata discovery alone never saves or authorizes the policy.
+
 Administrator settings require exact reviewed components, WABA ID, Flow ID, ordered body mapping, reference kind, button index, response field/mapping and Flow JSON. No Flow ID or response keys are guessed. Saving changes clears cached verification while retaining configuration. Explicit verification first invalidates previous evidence, releases the database transaction, then performs bounded read-only Graph GETs. Failure leaves sending blocked.
 
 Verification checks exact WABA/phone association, template ID/name/locale, APPROVED/UTILITY, exact components, one published Flow in the WABA, no validation errors, and exact downloaded published JSON. The downloaded URL must use an allowlisted Meta HTTPS host; no redirects or credential forwarding. Evidence includes timestamp, contract/config hash and API phone. TTL is bounded to 24 hours. Config changes, phone changes, new verification epoch, expiration or rejection invalidate prepared authorization.

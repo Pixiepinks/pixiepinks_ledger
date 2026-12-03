@@ -1,0 +1,2722 @@
+{
+  "scope": "Current Phase 1.1 retrieved JUnit results only. Latest result per class/parameterized case, not summed reruns. Broader repository suite not exhaustive.",
+  "latest_distinct_results": {
+    "passed": 521,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+  },
+  "runs": [
+    {
+      "report": "payment-config-existing.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 61
+      }
+    },
+    {
+      "report": "payment-config-discovery.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 29,
+        "failed": 1
+      }
+    },
+    {
+      "report": "payment-config-discovery-fixed.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 34
+      }
+    },
+    {
+      "report": "payment-config-browser.xml",
+      "retrieved": true,
+      "results": {
+        "failed": 1,
+        "passed": 3
+      }
+    },
+    {
+      "report": "payment-config-browser-fixed.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 4
+      }
+    },
+    {
+      "report": "payment-config-focused-final.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 41
+      }
+    },
+    {
+      "report": "payment-config-responsive-final.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 23
+      }
+    },
+    {
+      "report": "payment-config-security-final.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 42
+      }
+    },
+    {
+      "report": "payment-config-acceptance-final.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 72
+      }
+    },
+    {
+      "report": "payment-config-production-state-browser.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 4
+      }
+    },
+    {
+      "report": "payment-config-first-policy.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 1
+      }
+    },
+    {
+      "report": "payment-config-regression.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 466
+      }
+    },
+    {
+      "report": "payment-config-final.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 55
+      }
+    },
+    {
+      "report": "payment-config-interface-final.xml",
+      "retrieved": true,
+      "results": {
+        "passed": 4
+      }
+    }
+  ],
+  "initial_failures_corrected": [
+    "Exact published Flow test initially used a legacy webhook helper with another WABA and response field. Replaced with correctly signed exact-field fixture; all three Unicode values pass.",
+    "Guided mobile selects initially overflowed the grid. Fixed minimum sizing and responsive grid and reran all viewport cases."
+  ],
+  "cases": [
+    {
+      "test": "tests.test_courier::test_actual_shopify_preparation_uses_existing_preflight_never_executes",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_approved_flag_and_actual_dispatch_are_separate",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_async_window_failure_offers_utility_retry_without_replaying_normal_image",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_care_settings_version_immutability_and_template_unavailable",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_configured_media_size_limit_is_not_bypassed",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_confirmed_failure_retry_and_uncertain_block[FAILED-META_REJECTED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_confirmed_failure_retry_and_uncertain_block[UNKNOWN-OUTCOME_UNCERTAIN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_db_failure_after_acceptance_is_held_until_signed_reconciliation",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_duplicate_save_and_superseded_resend_previews",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_exact_routing_payload_and_private_inbox_attachment[False]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_exact_routing_payload_and_private_inbox_attachment[True]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_exif_orientation_and_invalid_images",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_historical_tracking_cannot_be_used_to_bypass_original_notification",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_image_normalization_rotation_strips_metadata[JPEG--90-size2]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_image_normalization_rotation_strips_metadata[JPEG-90-size1]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_image_normalization_rotation_strips_metadata[PNG-0-size0]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_image_normalization_rotation_strips_metadata[PNG-180-size3]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_meta_transport_conservative_outcomes[200-SUBMITTED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_meta_transport_conservative_outcomes[400-FAILED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_meta_transport_conservative_outcomes[403-FAILED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_meta_transport_conservative_outcomes[408-UNKNOWN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_meta_transport_conservative_outcomes[429-UNKNOWN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_meta_transport_conservative_outcomes[500-UNKNOWN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_meta_window_rejection_forces_explicit_utility_retry",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_missing_image_tracking_and_csrf",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_multiple_orders_same_customer_are_never_implicitly_selected",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_permissions_identity_flags_and_other_courier",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_postgres_concurrent_preview_sends_claim_one_message",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_postgres_http_completion_and_webhook_share_one_inbox_record",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_postgres_migration_readonly_and_retained_history",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_private_context_and_signed_delivery_hook_route",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_readonly_console_diagnostic_does_not_modify_database",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_readonly_verified_settings_and_no_template_verification_blocks",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_revalidate_identity_and_permissions_after_upload[order_customer]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_revalidate_identity_and_permissions_after_upload[order_phone]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_revalidate_identity_and_permissions_after_upload[shipment_canceled]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_revalidate_identity_and_permissions_after_upload[staff_disabled]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_separate_orders_shipments_and_versioned_image_corrections",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_signed_callback_reconciles_lost_http_persistence_without_resend",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_storage_limit_mime_missing_slip_and_unapproved_send",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[body_count]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[button_dynamic]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[button_url]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[footer]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[header]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[pagination]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[phone]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_mismatch_blocks_before_sending[category-MARKETING]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_mismatch_blocks_before_sending[id-wrong]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_mismatch_blocks_before_sending[language-en]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_mismatch_blocks_before_sending[name-order_dispatched_courier_slip_si]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_template_mismatch_blocks_before_sending[status-PENDING]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_transparent_png_is_composited_on_white_for_print_readability",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_untrusted_callback_cannot_change_courier_delivery[unsigned]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_untrusted_callback_cannot_change_courier_delivery[wrong_recipient]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_untrusted_callback_cannot_change_courier_delivery[wrong_sender]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_untrusted_callback_cannot_change_courier_delivery[wrong_waba]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_upload_failure_can_retry_but_sends_no_message",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_webhook_progression_duplicate_and_out_of_order",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_window_change_requires_new_template_preview",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_window_expiry_after_upload_or_confirmed_meta_window_rejection[send]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier::test_window_expiry_after_upload_or_confirmed_meta_window_rejection[upload]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_exact_projection_and_read_only_get",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_ineligible_never_falls_back[CANCELLED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_ineligible_never_falls_back[RETURNED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_missing_review_fails_closed_and_conflict_needs_boolean_ack",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_missing_tracking_and_different_courier",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_multiple_explicit_and_cross_order_selection",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_no_fulfillment_and_other_courier",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_old_linked_preview_requires_fresh_review",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_projection_in_postgresql_readonly_transaction",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_stale_review_blocks_save_without_side_effects[company]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_stale_review_blocks_save_without_side_effects[owner]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_stale_review_blocks_save_without_side_effects[shopify]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_stale_review_blocks_save_without_side_effects[status]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_stale_review_blocks_save_without_side_effects[tracking]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_stale_review_blocks_save_without_side_effects[url]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_stale_review_blocks_save_without_side_effects[version]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_stale_tracking_edit_preserves_saved_slip_and_image",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_tracking_changed_at_each_send_boundary[before_preview]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_tracking_changed_at_each_send_boundary[before_send]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_autofill::test_tracking_changed_at_each_send_boundary[during_upload]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_canonical_locale_verification_and_exact_outbound_payload",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_even_new_hash_does_not_validate_si_language_evidence",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_legacy_evidence_cannot_approve_closed_window_preview_then_live_reverify_works",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_other_locales_never_match_or_fall_back[SI_LK]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_other_locales_never_match_or_fall_back[en]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_other_locales_never_match_or_fall_back[si-LK]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_other_locales_never_match_or_fall_back[si]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_other_locales_never_match_or_fall_back[si_lk]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_pre_hotfix_preview_hash_is_rejected_without_upload_or_send",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_readonly_diagnostic_reports_locale_and_stale_evidence_without_mutation",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_saved_si_policy_is_read_compatibly_without_losing_operator_fields",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_courier_locale::test_stale_evidence_cannot_replace_live_verification_for_normal_send",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_conversation_order_search_unread_and_selected_read",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_inbox_layout_uses_dynamic_viewport_and_flexible_message_history",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_inbox_requires_authentication_and_renders_for_staff",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_manual_send_failure_is_not_persisted_as_success",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_manual_send_preserves_multiline_text",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_product_catalog_requires_authentication",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_product_catalog_search_is_authenticated_and_paginated",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_product_send_rejects_closed_customer_service_window",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_product_send_verifies_shopify_persists_snapshot_and_is_idempotent",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_takeover_return_and_manual_send_idempotency",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_voice_provider_exception_is_reported_without_sent_history",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_voice_send_converts_uploads_sends_and_persists",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_voice_send_requires_authentication",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_crm_whatsapp_inbox::test_voice_upload_failure_is_not_persisted_as_sent",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_authoritative_panel_states_do_not_use_recipient_or_order_total_as_membership[ACTIVE]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_authoritative_panel_states_do_not_use_recipient_or_order_total_as_membership[AMBIGUOUS]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_authoritative_panel_states_do_not_use_recipient_or_order_total_as_membership[INELIGIBLE]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_authoritative_panel_states_do_not_use_recipient_or_order_total_as_membership[REGISTERED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_authoritative_panel_states_do_not_use_recipient_or_order_total_as_membership[SUGGESTED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_authoritative_panel_states_do_not_use_recipient_or_order_total_as_membership[SUSPENDED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_authoritative_panel_states_do_not_use_recipient_or_order_total_as_membership[UNREGISTERED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_basic_staff_cannot_read_full_history_money_or_unauthorized_conversations",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_lifetime_values_include_multiple_purchases_and_reviewed_association",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_panel_get_is_readonly_preserves_programme_on_counts_unread_and_rules",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_postgres_active_projection_is_valid_in_readonly_transaction",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_inbox_customer_panel::test_repeated_startup_migration_keeps_programme_on",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_browser::test_canonical_draft_editor_opens_without_creating_order",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_browser::test_response_history_settings_and_disabled_controls",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_browser::test_responsive_selection_preview_approval_refresh[1366]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_browser::test_responsive_selection_preview_approval_refresh[412]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_browser::test_responsive_selection_preview_approval_refresh[768]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_asset_download_host_does_not_allow_ssrf[http://lookaside.fbsbx.com/a]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_asset_download_host_does_not_allow_ssrf[https://evil.example/a]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_asset_download_host_does_not_allow_ssrf[https://lookaside.fbsbx.com.evil/a]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_asset_download_host_does_not_allow_ssrf[https://secret@lookaside.fbsbx.com/a]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[asset]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[category]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[components]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[data_exchange]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[flow]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[id]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[locale]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[mapping]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[name]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[phone]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[publication]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[status]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[variables]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_contract_fails_closed[waba]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_contract::test_exact_metadata_passes_then_age_config_phone_invalidate",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_asset_redirect_size_and_parsing_fail_safely[200-chunks1]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_asset_redirect_size_and_parsing_fail_safely[200-chunks2]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_asset_redirect_size_and_parsing_fail_safely[302-chunks0]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_changed_machine_ids_require_mapping_review_not_silent_inference",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_courier_settings_and_prior_evidence_survive_discovery_failure",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_authorization_csrf_and_stale_configuration",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_does_not_save_verify_activate_or_expose_asset_urls",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_only_uses_existing_read_metadata_paths",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[asset]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[association]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[buttons]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[category]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[choices]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[completion]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[control]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[duplicate]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[dynamic]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[endpoint]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[field]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[flow]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[footer]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[header]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[id]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[language]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[meaning]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[name]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[phone]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[screen]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[status]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[unpublished]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[validation]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[variable]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_discovery_rejects_unverified_and_unsupported_contract[waba]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_documented_cdn_does_not_create_a_wildcard_asset_allowance[http://scontent.xx.fbcdn.net/a]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_documented_cdn_does_not_create_a_wildcard_asset_allowance[https://evil.fbcdn.net/a]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_documented_cdn_does_not_create_a_wildcard_asset_allowance[https://scontent.xx.fbcdn.net.evil.example/a]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_documented_cdn_does_not_create_a_wildcard_asset_allowance[https://user:secret@scontent.xx.fbcdn.net/a]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_documented_meta_asset_hosts_use_get_without_credentials_or_redirects[lookaside.facebook.com]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_documented_meta_asset_hosts_use_get_without_credentials_or_redirects[lookaside.fbsbx.com]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_documented_meta_asset_hosts_use_get_without_credentials_or_redirects[scontent.xx.fbcdn.net]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_exact_supplied_nested_unicode_form_and_fingerprint_verification",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_exact_unicode_machine_value_end_to_end[0_\\u0d9c\\u0dd9\\u0dc0\\u0dd3\\u0db8_\\u0d9a\\u0dbb\\u0db1\\u0dca\\u0db1\\u0db8\\u0dca-WILL_PAY]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_exact_unicode_machine_value_end_to_end[1_\\u0db4\\u0dc3\\u0dd4\\u0dc0_\\u0db8\\u0dd2\\u0dbd\\u0daf\\u0dd3_\\u0d9c\\u0db1\\u0dca\\u0db1\\u0db8\\u0dca-LATER]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_exact_unicode_machine_value_end_to_end[2_\\u0daf\\u0dd0\\u0db1\\u0da7_\\u0d85\\u0dc0\\u0dc1\\u0dca\\u200d\\u0dba_\\u0db1\\u0dd0\\u0dc4\\u0dd0-NOT_REQUIRED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_first_configuration_discovery_does_not_create_policy",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_flow_contract_modification_invalidates_final_verification",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_mid_discovery_configuration_change_cannot_replace_reviewed_proposal",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_non_admin_explicit_settings_grant_still_cannot_retrieve",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_pagination_is_bounded_and_new_machine_values_need_full_review",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_postgres_readonly_diagnostic_reports_exact_contract_without_discovery",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_discovery::test_separate_review_save_verify_and_no_dates_or_finances",
+      "latest_result": "passed",
+      "source_report": "payment-config-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[currency-UNSUPPORTED_CURRENCY]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[customer-REGISTERED_PURCHASER_REVIEW]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[external-EXTERNAL_ONLY]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[future-NOT_PAYMENT_PENDING]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[missing_order-MISSING_ORDER_REFERENCE]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[optout-OPT_OUT_OR_CONSENT_REVIEW]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[window_closed-None]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[window_unknown-None]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_auto_status_updates_only_exact_draft_opportunity[later-FUTURE]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_auto_status_updates_only_exact_draft_opportunity[no-CLOSED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_auto_status_updates_only_exact_draft_opportunity[pay-PAYMENT]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_batch_pause_cancel_and_bulk_kill_switch",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_bulk_selection_more_than_20_sorting_pagination_and_exclusions",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_confirmed_obligation_requires_review_for_refusal",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_context_rejects_invalid_id_and_choice_semantics_cannot_be_swapped",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_delivery_status_is_monotonic_and_survives_send_gate_off",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_draft_preparation_is_separate_idempotent_and_unconfirmed",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_duplicate_preview_key_and_overlapping_preview_do_not_duplicate",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_eligibility_exclusions[cancelled-CLOSED_OR_FULFILLED_ORDER]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_eligibility_exclusions[claim-UNVERIFIED_CLAIM_REQUIRES_REVIEW]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_eligibility_exclusions[mismatch-ORDER_ASSOCIATION_CONFLICT]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_eligibility_exclusions[paid-FULLY_PAID_OR_REFUNDED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_eligibility_exclusions[permission-UTILITY_PERMISSION_AND_COMMITMENT_REQUIRED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_flow_capture_disabled_auto_and_exact_dedup[later-LATER]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_flow_capture_disabled_auto_and_exact_dedup[no-NOT_REQUIRED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_flow_capture_disabled_auto_and_exact_dedup[pay-WILL_PAY]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_flow_capture_disabled_auto_and_exact_dedup[unknown-REVIEW_REQUIRED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_flow_inbox_unread_and_manual_mark_remain_independent",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_paid_after_preview_skipped_and_timeout_never_replayed",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_permissions_and_independent_flags",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_preview_dispatch_exact_locale_reference_and_no_financial_side_effects",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_preview_displays_actual_flow_button_and_only_encoded_variables",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_settings_failed_reverification_blocks_old_evidence",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_two_customer_opportunities_only_token_target_changes",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_uncertain_outcome_and_restart_never_resends",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[assignment]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[bad_token]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[invalid_signature]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[mapping_unknown]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[stale_order]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[wrong_sender]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_flow::test_worker_rechecks_disabled_actor_and_changed_configuration",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_performance::test_bounded_listing_filtered_selection_and_metrics[1000]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_performance::test_bounded_listing_filtered_selection_and_metrics[5000]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_postgres::test_additive_upgrade_empty_rollback_retains_core",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_postgres::test_alembic_head_upgrade_and_empty_downgrade",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_postgres::test_concurrent_preview_reserves_one_obligation",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_postgres::test_concurrent_worker_claim_and_no_transaction_during_provider",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_postgres::test_inbox_response_and_http_completion_follow_same_lock_order",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_postgres::test_parallel_distinct_replies_apply_one_decision_without_financial_mutation",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_postgres::test_populated_downgrade_refused_and_audit_immutable",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_postgres::test_readonly_readiness_enforced_without_provider_requests",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_settings_browser::test_candidate_changes_discard_proposal_and_advanced_fields_remain",
+      "latest_result": "passed",
+      "source_report": "payment-config-interface-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_settings_browser::test_guided_discovery_review_save_and_separate_verification[1366]",
+      "latest_result": "passed",
+      "source_report": "payment-config-interface-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_settings_browser::test_guided_discovery_review_save_and_separate_verification[412]",
+      "latest_result": "passed",
+      "source_report": "payment-config-interface-final.xml"
+    },
+    {
+      "test": "tests.test_payment_reminder_settings_browser::test_guided_discovery_review_save_and_separate_verification[768]",
+      "latest_result": "passed",
+      "source_report": "payment-config-interface-final.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_confirm_voice_bank_image_then_slip_is_unverified[document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_confirm_voice_bank_image_then_slip_is_unverified[image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_early_slip_does_not_complete_payment_before_instructions",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_failure_never_replays_or_sends_later_stage[changed_voice]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_failure_never_replays_or_sends_later_stage[crash]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_failure_never_replays_or_sends_later_stage[image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_failure_never_replays_or_sends_later_stage[missing_image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_failure_never_replays_or_sends_later_stage[voice]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_image_send_crash_never_replays",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_invalid_payment_config_rejected[change0]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_invalid_payment_config_rejected[change1]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_invalid_payment_config_rejected[change2]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_known_failed_voice_blocks_bank_image",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_missing_media_upload_id_blocks_image_send",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_only_current_active_slip_is_linked[off]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_only_current_active_slip_is_linked[old]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_only_current_active_slip_is_linked[pause]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_only_current_active_slip_is_linked[unsupported]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_only_current_active_slip_is_linked[wrong_context]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_only_current_active_slip_is_linked[wrong_sender]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_payment_requires_delivery_collection",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_resume_after_voice_only_sends_image_and_window_is_rechecked",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_slip_receipt_and_run_transition_are_atomic",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_upload_private_validation_limits_and_pinned_image",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_question_payment_followup::test_window_closed_between_stages_never_sends_bank_image",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_admin_assignment_versions_reminder_settings_and_backfill_rollback",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_audit_update_is_rejected_by_sqlite_migration",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_backfill_is_preview_and_apply_idempotent",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_confirmation_requires_existing_authoritative_order",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_dates_precision_concurrency_and_permissions",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_delayed_historical_message_does_not_replace_latest_inquiry",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_due_labels_timezone",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_existing_create_order_atomic_link_and_lost_response",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_explicit_flush_before_commit_still_synchronizes",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_feature_disabled_and_transaction_rollback",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_inbound_does_not_reset_or_duplicate_and_historical_intents",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_invalid_amounts[-1]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_invalid_amounts[1.001]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_invalid_amounts[Infinity]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_invalid_amounts[NaN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_invalid_amounts[abc]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_notification_history_scope_and_scheduler_idempotency",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_partial_payment_totals_are_authoritative_and_orders_not_created",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_pipeline_order_failure_rolls_back_link",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_postgres_additive_migration_and_guarded_rollback",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_postgres_readonly_verifier",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_postgres_reminder_races_and_history",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_postgresql_unique_active_and_concurrent_version",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_reminders_deduplicate_supersede_and_do_not_send_customers",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_shared_read_access_cannot_manage_or_export",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_status_sync_and_manual_commitment_do_not_change_finances",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[RECONCILIATION_REQUIRED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[REVIEW]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[SYNCING]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[SYNC_FAILED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[UNCERTAIN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_all_mapped_section_routes_include_the_shared_access_dependency",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_browser_admin_creates_account_with_section_checkboxes",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_chart_creation_requires_login_and_section_grant",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_create_login_navigation_and_server_gates",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_deactivate_and_password_reset_invalidate_old_sessions",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[accounts-Chart of Accounts-/accounts]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[ad_analytics-Ad Analytics-/crm/ad-analytics]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[balance_sheet-Balance Sheet-/reports/balance-sheet]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[bot-AI Bot Management-/crm/bot-management]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[crm-CRM Dashboard-/crm]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[customers-Customers-/customers]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[finance-Finance Overview-/dashboard]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[fulfillments-Fulfillments-/crm/fulfillments]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[income_statement-Income Statement-/reports/income-statement]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[intents-Orders / Sales Intents-/crm/orders]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[items-Items-/items]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[journal-Journal-/entries]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[leads-CRM / Leads-/crm/leads]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[marketing-Consent Management-/crm/marketing-consent]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[quick_messages-Quick Messages-/crm/quick-messages]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[sales_orders-Sales Orders-/crm/sales-orders]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[saved_voices-Saved Voices-/crm/saved-voices]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[suppliers-Suppliers-/suppliers]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[trial_balance-Trial Balance-/reports/trial-balance]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_each_section_can_be_granted_without_granting_others[whatsapp-WhatsApp Inbox-/crm/whatsapp]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_empty_grants_unknown_grants_csrf_and_admin_protection",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_failed_account_switch_does_not_retain_an_admin_session",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_failed_commit_rolls_back_access_password_and_audit",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_inbox_does_not_bypass_saved_voice_or_quick_section_grants",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_legacy_migration_keeps_accounts_and_repeats_safely",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_multiple_sessions_observe_database_revocation",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_permission_update_revokes_session_and_respects_new_grants",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_quick_and_voice_management_and_admin_only_controls",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_staff_access::test_staff_login_returns_to_section_not_api_or_mutating_get",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_ai_failure_uses_safe_fallback_and_webhook_stays_ok",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_ai_service_uses_responses_api_and_cleans_reply",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_bag_photo_follow_up_uses_bag_context",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_bicycle_images_use_shopify_url_cap_at_three_and_failure_falls_back",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_complete_product_request_does_not_add_unrelated_history",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_empty_malformed_and_status_only_payloads_do_not_send",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_generic_bicycle_question_starts_guided_flow_without_shopify",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_handover_bypasses_shopify_too",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_handover_overrides_product_image_follow_up",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_human_handover_bypasses_ai",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_image_sender_rejects_arbitrary_url_without_http_call",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_inbound_idempotency_prevents_duplicate_product_image_batch",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_invalid_pending_answers_remain_deterministic",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_meta_audio_upload_and_voice_send",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_meta_context_id_resolves_exact_product_and_requeries_shopify",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_meta_sender_can_return_outbound_message_id",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_missing_featured_image_uses_text_recommendation",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_missing_openai_key_returns_fallback",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_missing_outbound_configuration",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_non_product_greeting_does_not_query_shopify",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_outbound_request_shape",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_persisted_bicycle_workflow_routes_age_before_openai_across_webhooks",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_product_reply_price_availability_link_and_languages",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_shopify_failure_uses_catalog_fallback_and_webhook_stays_ok",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_shopify_image_outbound_request_shape_and_configuration",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_signature_verification",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_sinhala_text_uses_ai_path",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_successful_product_send_maps_wamid_and_failed_send_does_not",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_text_message_sends_once_and_is_recorded",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_toy_picture_follow_up_requeries_shopify_caps_three_and_survives_failures",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_unavailable_reply_and_unknown_context_are_safe",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_unsupported_media_does_not_call_ai",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp::test_verification_and_existing_route",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_inbox_lead_status::test_browsing_shows_real_linked_statuses_without_creating_leads",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_inbox_lead_status::test_chromium_all_status_colors_are_distinct_readable_and_mobile_safe",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_inbox_lead_status::test_chromium_mobile_badges_edit_errors_polling_switches_and_media_identity",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_inbox_lead_status::test_inbox_timestamp_serialization_preserves_utc_instant",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_inbox_lead_status::test_list_status_lookup_is_batched_not_one_query_per_conversation",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_inbox_lead_status::test_metadata_auth_missing_id_and_matching_lead_preservation",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_inbox_lead_status::test_status_metadata_and_shared_update_permissions[quick-admin]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_inbox_lead_status::test_status_metadata_and_shared_update_permissions[quick-agent]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_inbox_lead_status::test_status_metadata_and_shared_update_permissions[quick-manager]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_inbox_lead_status::test_status_metadata_and_shared_update_permissions[quick-staff]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_attachment_write_failure_rolls_back_receipt_and_can_retry",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_batch_duplicates_and_same_media_on_distinct_messages",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_concurrent_duplicate_deliveries",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_human_owned_media_is_registered_without_reply_or_state_change",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_invalid_numeric_metadata_is_ignored[-1]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_invalid_numeric_metadata_is_ignored[10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_invalid_numeric_metadata_is_ignored[123]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_invalid_numeric_metadata_is_ignored[True]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_invalid_numeric_metadata_is_ignored[inf]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_invalid_numeric_metadata_is_ignored[nan]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_invalid_numeric_metadata_is_ignored[value3]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_invalid_numeric_metadata_is_ignored[value4]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_malformed_optional_fields_and_bounded_strings",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_media_id_alone_is_sufficient[audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_media_id_alone_is_sufficient[document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_media_id_alone_is_sufficient[image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_media_id_alone_is_sufficient[sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_media_id_alone_is_sufficient[video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_media_requires_existing_webhook_signature",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[None-audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[None-document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[None-image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[None-sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[None-video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[bad-audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[bad-document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[bad-image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[bad-sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[bad-video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media1-audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media1-document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media1-image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media1-sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media1-video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media3-audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media3-document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media3-image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media3-sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media3-video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media4-audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media4-document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media4-image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media4-sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media4-video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media5-audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media5-document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media5-image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media5-sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media5-video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media6-audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media6-document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media6-image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media6-sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media6-video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media7-audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media7-document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media7-image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media7-sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_missing_or_malformed_media_is_safe_and_idempotent[media7-video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_supported_media_metadata_and_duplicate_delivery[audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_supported_media_metadata_and_duplicate_delivery[document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_supported_media_metadata_and_duplicate_delivery[image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_supported_media_metadata_and_duplicate_delivery[sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_supported_media_metadata_and_duplicate_delivery[video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_incoming_media::test_text_retains_reply_path_without_attachments",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_additive_migration_and_postgresql_concurrent_send[False]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_additive_migration_and_postgresql_concurrent_send[True]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_auth_authorization_csrf_and_scope",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_chromium_selection_send_refresh_and_customer_switch",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_database_failure_after_remote_acceptance_blocks_resend",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_database_failure_before_send_does_not_contact_customer",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_duplicate_and_concurrent_claims",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_extreme_dimensions_and_encrypted_pdf",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_invalid_content_never_reaches_meta[empty.png-]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_invalid_content_never_reaches_meta[evil.exe-x]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_invalid_content_never_reaches_meta[file.svg-<svg/>]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_invalid_content_never_reaches_meta[invoice.pdf-%PDF-1.7 fake %%EOF]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_invalid_content_never_reaches_meta[photo.jpg-\\x89PNG\\r\\n\\x1a\\n\\x00\\x00\\x00\\rIHDR\\x00\\x00\\x00\\x02\\x00\\x00\\x00\\x02\\x08\\x02\\x00\\x00\\x00\\xfd\\xd4\\x9as\\x00\\x00\\x00\\x10IDATx\\x9cc\\xf8\\xcf\\xc0\\x00D\\x0c\\x10\\n\\x00\\x1f\\xee\\x03\\xfd\\x8b_\\x14\\xd4\\x00\\x00\\x00\\x00IEND\\xaeB`\\x82]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_invalid_content_never_reaches_meta[photo.png-<html>bad</html>]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_meta_bounded_responses_timeouts_and_document_payload",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_meta_protocol_and_uncertain_response",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_missing_validator_runtime_is_not_reported_as_corrupt",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_modes_reply_window_and_delivery_status",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_multipart_limit_and_busy",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_provider_failures_are_not_success_and_never_auto_retry[OUTCOME_UNCERTAIN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_provider_failures_are_not_success_and_never_auto_retry[SEND_FAILED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_provider_failures_are_not_success_and_never_auto_retry[UPLOAD_FAILED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_provider_rejection_redirect_and_malformed_ids[200-payload3-OUTCOME_UNCERTAIN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_provider_rejection_redirect_and_malformed_ids[302-payload0-OUTCOME_UNCERTAIN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_provider_rejection_redirect_and_malformed_ids[429-payload2-SEND_FAILED]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_provider_rejection_redirect_and_malformed_ids[503-payload1-OUTCOME_UNCERTAIN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_real_pyav_worker_with_nix_style_native_library_lookup",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_size_caption_filename_and_processing_limits",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_upload_send_persistence_and_timeline[invoice.pdf-pdf-document-application/pdf]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_upload_send_persistence_and_timeline[photo.jpeg-jpeg-image-image/jpeg]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_upload_send_persistence_and_timeline[photo.jpg-jpeg-image-image/jpeg]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_upload_send_persistence_and_timeline[photo.png-png-image-image/png]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_outbound_media::test_validator_preserves_only_native_runtime_environment",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[audio-AI]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[audio-HUMAN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[document-AI]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[document-HUMAN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[image-AI]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[image-HUMAN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[sticker-AI]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[sticker-HUMAN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[text-AI]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[text-HUMAN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[video-AI]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_all_supported_messages_persist_reply_atomically_and_idempotently[video-HUMAN]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_automated_text_reply_retains_provider_id_for_future_quote",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_batch_resolution_does_not_query_per_reply",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_chromium_jump_loads_old_product_and_retains_it_across_poll",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_chromium_photo_quote_missing_text_and_stable_polling",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_correct_photo_wins_over_newer_product_and_outside_loaded_window",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_malformed_or_missing_context_is_safe[None]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_malformed_or_missing_context_is_safe[context0]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_malformed_or_missing_context_is_safe[context1]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_malformed_or_missing_context_is_safe[context3]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_malformed_or_missing_context_is_safe[context4]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_malformed_or_missing_context_is_safe[context5]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_malformed_or_missing_context_is_safe[context6]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_malformed_or_missing_context_is_safe[context7]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_malformed_or_missing_context_is_safe[context8]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_quoted_attachment_labels_and_text_escape_data[None]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_quoted_attachment_labels_and_text_escape_data[audio]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_quoted_attachment_labels_and_text_escape_data[document]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_quoted_attachment_labels_and_text_escape_data[image]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_quoted_attachment_labels_and_text_escape_data[sticker]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_quoted_attachment_labels_and_text_escape_data[video]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_reply_product_thumbnail_and_scoped_history_window",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_reply_product_thumbnail_rejects_untrusted_urls[http://cdn.shopify.com/image.png]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_reply_product_thumbnail_rejects_untrusted_urls[https://cdn.shopify.com.evil.test/image.png]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_reply_product_thumbnail_rejects_untrusted_urls[https://user:secret@cdn.shopify.com/image.png]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_reply_product_thumbnail_rejects_untrusted_urls[javascript:alert(1)]",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_rollback_retry_concurrent_delivery_and_late_original",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    },
+    {
+      "test": "tests.test_whatsapp_reply_context::test_unavailable_other_conversation_self_and_duplicate_originals",
+      "latest_result": "passed",
+      "source_report": "payment-config-regression.xml"
+    }
+  ]
+}

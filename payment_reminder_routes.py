@@ -1,5 +1,6 @@
 """Explicit operator actions; no GET triggers a provider request or a send."""
 import json,csv,io
+from starlette.concurrency import run_in_threadpool
 from datetime import datetime
 from fastapi import APIRouter,Depends,Request,HTTPException,Query
 from fastapi.responses import JSONResponse,Response
@@ -122,10 +123,31 @@ def build_router(get_db,require_user,csrf,token,templates):
         elif category:q=q.filter(FlowResponse.category==category)
         total=q.count();rows=q.order_by(FlowResponse.id.desc()).offset((page-1)*25).limit(25).all()
         return response({'rows':[{'id':v.id,'category':v.category,'requires_review':v.requires_review,'reason':v.reason,'before':v.before,'after':v.after,'received_at':v.received_at.isoformat()+'Z','conversation_id':v.conversation_id,'operation':service.public_operation(o) if o else None} for v,o in rows],'total':total,'page':page})
+    @r.post('/api/payment-reminders/settings/discover')
+    async def discover(request:Request,db=Depends(get_db),u=Depends(require_user)):
+        csrf(request);ready(db);service.authorize(u,'settings',admin=True);p=await body(request)
+        if set(p)!={'waba_id','flow_id','version'} or type(p.get('version')) is not int:raise HTTPException(422,'Candidate WABA, Flow ID and current configuration version required')
+        row=db.get(Policy,1);version=row.version if row else 0
+        if p['version']!=version:raise HTTPException(409,'Configuration changed; reload before retrieving metadata')
+        import copy,payment_reminder_discovery as discovery
+        saved=copy.deepcopy(service.policy(db))
+        service.audit(db,u,'METADATA_DISCOVERY_STARTED');db.commit()
+        # Release the transaction during bounded provider GETs. Only audit records are written.
+        try:proposal=await run_in_threadpool(discovery.discover,p['waba_id'],p['flow_id'],saved)
+        except Exception as exc:
+            service.audit(db,u,'METADATA_DISCOVERY_FAILED');db.commit()
+            if isinstance(exc,HTTPException):raise exc
+            raise HTTPException(409,'Metadata retrieval unavailable; no configuration saved') from None
+        db.refresh(u);service.authorize(u,'settings',admin=True)
+        row=db.query(Policy).filter_by(id=1).populate_existing().one_or_none()
+        if (row.version if row else 0)!=version:raise HTTPException(409,'Configuration changed during retrieval; reload before reviewing a fresh proposal')
+        service.audit(db,u,'METADATA_DISCOVERY_COMPLETED',contract_hash=meta.fingerprint(proposal['proposed_config']));db.commit()
+        return response({**proposal,'base_version':version})
     @r.get('/api/payment-reminders/settings')
     def configuration(db=Depends(get_db),u=Depends(require_user)):
         ready(db);service.authorize(u,'settings',admin=True);row=db.get(Policy,1);c=service.policy(db)
-        return response({'version':row.version if row else 0,'config':c,'verification':row.verification if row else {},'current':meta.current(c,row.verification if row else {}),'template':{'name':meta.NAME,'id':meta.TEMPLATE_ID,'language':meta.LANGUAGE,'category':'UTILITY'},'last_successful_verification':row.last_success_at.isoformat()+'Z' if row and row.last_success_at else None,'fresh_meta_verification':False})
+        import payment_reminder_discovery as discovery
+        return response({'version':row.version if row else 0,'config':c,'verification':row.verification if row else {},'current':meta.current(c,row.verification if row else {}),'template':{'name':meta.NAME,'id':meta.TEMPLATE_ID,'language':meta.LANGUAGE,'category':'UTILITY'},'last_successful_verification':row.last_success_at.isoformat()+'Z' if row and row.last_success_at else None,'fresh_meta_verification':False,'readiness':discovery.readiness(c,row.verification if row else {})})
     @r.post('/api/payment-reminders/settings')
     async def save(request:Request,db=Depends(get_db),u=Depends(require_user)):
         csrf(request);ready(db);row=service.save_policy(db,u,await body(request));return response({'version':row.version,'verification_current':False})
@@ -135,7 +157,7 @@ def build_router(get_db,require_user,csrf,token,templates):
         if not row or p.get('version')!=row.version:raise HTTPException(409,'Save and review the current contract first')
         original=meta.fingerprint(c)
         row.verification={'verified':False,'reason':'REVERIFICATION_PENDING','checked_at':datetime.utcnow().isoformat()};service.audit(db,u,'VERIFICATION_STARTED',config_hash=original);db.commit()
-        try:evidence=meta.verify(c)
+        try:evidence=await run_in_threadpool(meta.verify,c)
         except Exception:
             service.audit(db,u,'VERIFICATION_FAILED',config_hash=original);db.commit()
             raise HTTPException(409,'Live metadata verification failed; sending remains blocked and saved configuration is retained') from None

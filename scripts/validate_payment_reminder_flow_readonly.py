@@ -15,6 +15,9 @@ def inspect_readiness(db):
         row=db.get(P,1);c=service.policy(db)
         try:meta.validate(c);out['contract_complete']=True
         except Exception:out['contract_complete']=False
+        import payment_reminder_discovery as discovery
+        out['configuration_readiness']=discovery.readiness(c,row.verification if row else {})
+        out['metadata_discovery_saves_or_verifies']=False
         out['cached_verification_current']=meta.current(c,row.verification if row else {})
         out['cached_verification_checked_at']=(row.verification if row else {}).get('checked_at')
         out['queue_counts']={k:n for k,n in db.query(O.status,func.count()).group_by(O.status)}

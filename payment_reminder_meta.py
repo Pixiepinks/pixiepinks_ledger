@@ -1,5 +1,5 @@
 """Strict read-only contract verification. No inferred Sinhala matching or template fallback."""
-import hashlib,json,re
+import hashlib,json,re,time
 from datetime import datetime,timedelta
 from urllib.parse import urlsplit
 import httpx
@@ -63,7 +63,7 @@ def inspect_contract(c):
     complete=[v for v in walk(screens) if v.get('name')=='complete' and isinstance(v.get('payload'),dict)]
     if len(complete)!=1:fail('Exactly one static Flow completion required; data exchange/multiple completion needs review')
     reference=complete[0]['payload'].get(c['response_field'])
-    match=re.fullmatch(r'\$\{form\.([A-Za-z][A-Za-z0-9_]*)\}',reference or '')
+    match=re.fullmatch(r'\$\{form\.([A-Za-z_][A-Za-z0-9_]*)\}',reference or '')
     if not match:fail('Response field must resolve an exact form choice')
     choices=[v for v in walk(screens) if v.get('name')==match[1] and v.get('type') in {'RadioButtonsGroup','Dropdown'}]
     if len(choices)!=1 or not isinstance(choices[0].get('data-source'),list):fail('Static response choices required for verification')
@@ -73,10 +73,12 @@ def inspect_contract(c):
         field=c[key]
         if not isinstance(field,str) or field and (not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,79}',field) or field in {'flow_token',c['response_field']}):fail('Invalid explicit date response field')
         if field:
-            expr=complete[0]['payload'].get(field);part=re.fullmatch(r'\$\{form\.([A-Za-z][A-Za-z0-9_]*)\}',expr or '')
+            expr=complete[0]['payload'].get(field);part=re.fullmatch(r'\$\{form\.([A-Za-z_][A-Za-z0-9_]*)\}',expr or '')
             if not part or not any(v.get('name')==part[1] and v.get('type')=='DatePicker' for v in walk(screens)):fail('Date field does not match a published DatePicker completion value')
     if any(v.get('title')!=CHOICE_TITLES[c['response_mapping'][v['id']]] for v in options):fail('Choice meaning differs from the reviewed Sinhala response mapping')
-    first_screen=next((s for s in screens if s.get('id')==items[index].get('navigate_screen')),screens[0])
+    start=items[index].get('navigate_screen')
+    first_screen=next((s for s in screens if s.get('id')==start),None) if start else screens[0]
+    if first_screen is None:fail('Flow button starting screen is absent from published Flow JSON')
     schema=first_screen.get('data',{})
     if not isinstance(schema,dict):fail('Invalid Flow entry schema')
     if any(k not in schema or schema[k].get('type')!='string' for k in c['flow_action_data']):fail('Flow action data fields do not match the published entry screen schema')
@@ -91,20 +93,22 @@ def current(c,e,now=None):
 
 def download_flow(url):
     parsed=urlsplit(url)
-    if parsed.scheme!='https' or parsed.hostname not in {'lookaside.fbsbx.com','lookaside.facebook.com'} or parsed.username or parsed.password:fail('Unrecognized Meta Flow asset host')
+    if parsed.scheme!='https' or parsed.hostname not in {'lookaside.fbsbx.com','lookaside.facebook.com','scontent.xx.fbcdn.net'} or parsed.username or parsed.password:fail('Unrecognized Meta Flow asset host')
     try:
         with httpx.Client(timeout=15,follow_redirects=False) as client:
             with client.stream('GET',url) as r:
                 if r.status_code!=200:raise ValueError()
-                raw=bytearray()
+                raw=bytearray();deadline=time.monotonic()+20
                 for chunk in r.iter_bytes():
                     raw.extend(chunk)
-                    if len(raw)>200000:raise ValueError()
+                    if len(raw)>200000 or time.monotonic()>deadline:raise ValueError()
                 return json.loads(raw)
     except Exception:fail('Published Flow asset unavailable; no credentials or asset URL retained')
 
-def _verify(c,get=None,asset=None):
-    validate(c);get=get or graph_get;asset=asset or download_flow;waba=c['waba_id'];phone=settings.META_WHATSAPP_PHONE_NUMBER_ID
+def retrieve(waba,flow_id,get=None,asset=None):
+    # Shared, read-only metadata retrieval for discovery and final verification.
+    if any(not isinstance(v,str) or not re.fullmatch(r'\d{1,40}',v) for v in [waba,flow_id]):fail('Exact numeric WABA and Flow IDs required')
+    get=get or graph_get;asset=asset or download_flow;phone=settings.META_WHATSAPP_PHONE_NUMBER_ID
     if not phone or not settings.META_APP_SECRET:fail('Configured API phone and webhook signature secret required')
     account=get(waba,{'fields':'id,name'})
     if str(account.get('id'))!=waba:fail('WABA mismatch')
@@ -123,14 +127,21 @@ def _verify(c,get=None,asset=None):
     matches=[v for v in rows if v.get('id')==TEMPLATE_ID and v.get('name')==NAME and v.get('language')==LANGUAGE]
     if len(matches)!=1:fail('Exact payment template ID/name/si_LK not found')
     template=matches[0]
-    if template.get('status')!='APPROVED' or template.get('category')!='UTILITY' or digest(template.get('components'))!=digest(c['components']):fail('Approval/category/components differ from the reviewed contract')
-    if not any(str(v.get('id'))==c['flow_id'] for v in directory('flows',{'fields':'id','limit':100})):fail('Flow is not associated with this WABA')
-    flow=get(c['flow_id'],{'fields':'id,name,status,validation_errors,endpoint_uri'})
-    if str(flow.get('id'))!=c['flow_id'] or flow.get('status')!='PUBLISHED' or flow.get('validation_errors') or flow.get('endpoint_uri'):fail('Published static Flow required; validation errors/data exchange require review')
-    assets=get(c['flow_id']+'/assets',{'fields':'name,download_url'})
+    if template.get('status')!='APPROVED' or template.get('category')!='UTILITY':fail('Approval/category/components differ from the reviewed contract')
+    if not any(str(v.get('id'))==flow_id for v in directory('flows',{'fields':'id','limit':100})):fail('Flow is not associated with this WABA')
+    flow=get(flow_id,{'fields':'id,name,status,validation_errors,endpoint_uri'})
+    if str(flow.get('id'))!=flow_id or flow.get('status')!='PUBLISHED' or flow.get('validation_errors') or flow.get('endpoint_uri'):fail('Published static Flow required; validation errors/data exchange require review')
+    assets=get(flow_id+'/assets',{'fields':'name,download_url'})
     urls=[v.get('download_url') for v in assets.get('data',[]) if isinstance(v,dict) and v.get('name')=='flow.json']
-    if len(urls)!=1 or not isinstance(urls[0],str) or digest(asset(urls[0]))!=digest(c['flow_json']):fail('Published Flow JSON differs from reviewed response contract')
-    return {'verified':True,'config_hash':fingerprint(c),'checked_at':datetime.utcnow().isoformat(),'phone_id':phone,'waba_id':waba,'account_name':str(account.get('name',''))[:120],'template_id':TEMPLATE_ID,'name':NAME,'language':LANGUAGE,'status':'APPROVED','category':'UTILITY','flow_id':c['flow_id'],'flow_status':'PUBLISHED','body':inspect_contract(c)}
+    if len(urls)!=1 or not isinstance(urls[0],str):fail('Exactly one published Flow JSON asset required')
+    return {'account_name':str(account.get('name',''))[:120],'template':template,'flow':flow,'flow_json':asset(urls[0])}
+
+def _verify(c,get=None,asset=None):
+    validate(c);waba=c['waba_id'];phone=settings.META_WHATSAPP_PHONE_NUMBER_ID
+    found=retrieve(waba,c['flow_id'],get,asset)
+    if digest(found['template'].get('components'))!=digest(c['components']):fail('Approval/category/components differ from the reviewed contract')
+    if digest(found['flow_json'])!=digest(c['flow_json']):fail('Published Flow JSON differs from reviewed response contract')
+    return {'verified':True,'config_hash':fingerprint(c),'checked_at':datetime.utcnow().isoformat(),'phone_id':phone,'waba_id':waba,'account_name':found['account_name'],'template_id':TEMPLATE_ID,'name':NAME,'language':LANGUAGE,'status':'APPROVED','category':'UTILITY','flow_id':c['flow_id'],'flow_status':'PUBLISHED','body':inspect_contract(c)}
 
 def verify(c,get=None,asset=None):
     try:return _verify(c,get,asset)
