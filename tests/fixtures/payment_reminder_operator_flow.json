@@ -1,0 +1,56 @@
+{
+  "screens": [
+    {
+      "data": {},
+      "id": "QUESTION_ONE",
+      "layout": {
+        "children": [
+          {
+            "children": [
+              {
+                "type": "TextBody",
+                "text": "කරුණාකර ඔබට ගැළපෙන පිළිතුර තෝරන්න."
+              },
+              {
+                "data-source": [
+                  {
+                    "id": "0_ගෙවීම_කරන්නම්",
+                    "title": "ගෙවීම කරන්නම්"
+                  },
+                  {
+                    "id": "1_පසුව_මිලදී_ගන්නම්",
+                    "title": "පසුව මිලදී ගන්නම්"
+                  },
+                  {
+                    "id": "2_දැනට_අවශ්‍ය_නැහැ",
+                    "title": "දැනට අවශ්‍ය නැහැ"
+                  }
+                ],
+                "label": "ඔබගේ තීරණය අපට දැනුම් දෙන්න.",
+                "name": "_____ba4b01",
+                "required": true,
+                "type": "RadioButtonsGroup"
+              },
+              {
+                "label": "තහවුරු කරන්න",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "screen_0______0": "${form._____ba4b01}"
+                  }
+                },
+                "type": "Footer"
+              }
+            ],
+            "name": "flow_path",
+            "type": "Form"
+          }
+        ],
+        "type": "SingleColumnLayout"
+      },
+      "terminal": true,
+      "title": "ගෙවීම් තත්ත්වය"
+    }
+  ],
+  "version": "7.3"
+}
