@@ -119,3 +119,5 @@ Aggregate report results are limited to 1,000 groups; larger requests fail with 
 `external.export` is a separate explicit permission for scoped aggregate CSV. Exports contain financial summaries and permitted staff/account labels, never customer phone numbers or bank images; formula-leading text is neutralized. Ordinary representatives receive no export permission automatically.
 
 Phase 1.1 refinements and current acceptance: [runbook](external-sales-refinement.md).
+
+Phase 2.1 reporting refinement: [dashboard, financial reconciliation, benchmarks and deployment runbook](multi-channel-reporting-refinement.md). Production reporting is now user-confirmed enabled; this refinement does not change any flags.

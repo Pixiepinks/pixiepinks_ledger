@@ -1,0 +1,223 @@
+{
+  "dataset": "27 synthetic confirmed orders, one excluded draft; no production data",
+  "filters": {
+    "period": "year"
+  },
+  "before": {
+    "totals": {
+      "confirmed_orders": 27,
+      "cancelled": 0,
+      "delivered": 18,
+      "pending_fulfillment": 9,
+      "confirmed_value": "262540.00",
+      "outstanding": "0",
+      "submitted": "0",
+      "verified_collections": "262540.00",
+      "actual_received": "265152.00",
+      "average_order_value": "9723.70",
+      "new_customers": 1,
+      "returning_customers": 0,
+      "gross_profit": null,
+      "recognized_revenue": null,
+      "future_estimated": "0",
+      "future_buyers": 0
+    },
+    "channels": {
+      "POS": {
+        "confirmed_orders": 5,
+        "confirmed_value": "1750.00",
+        "verified_collections": "1750.00",
+        "actual_received": "1750.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 5,
+        "pending_fulfillment": 0,
+        "average_order_value": "350.00",
+        "gross_profit": null
+      },
+      "WA_BUSINESS": {
+        "confirmed_orders": 22,
+        "confirmed_value": "260790.00",
+        "verified_collections": "260790.00",
+        "actual_received": "263402.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 13,
+        "pending_fulfillment": 9,
+        "average_order_value": "11854.09",
+        "gross_profit": null
+      }
+    },
+    "accounts": {
+      "None": {
+        "confirmed_orders": 5,
+        "confirmed_value": "1750.00",
+        "verified_collections": "1750.00",
+        "actual_received": "1750.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 5,
+        "pending_fulfillment": 0,
+        "average_order_value": "350.00",
+        "gross_profit": null
+      },
+      "1": {
+        "confirmed_orders": 22,
+        "confirmed_value": "260790.00",
+        "verified_collections": "260790.00",
+        "actual_received": "263402.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 13,
+        "pending_fulfillment": 9,
+        "average_order_value": "11854.09",
+        "gross_profit": null
+      }
+    },
+    "staff": {
+      "1": {
+        "confirmed_orders": 22,
+        "confirmed_value": "260790.00",
+        "verified_collections": "260790.00",
+        "actual_received": "263402.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 13,
+        "pending_fulfillment": 9,
+        "average_order_value": "11854.09",
+        "future_buyers": 0,
+        "future_estimated": "0",
+        "gross_profit": null
+      },
+      "3": {
+        "confirmed_orders": 5,
+        "confirmed_value": "1750.00",
+        "verified_collections": "1750.00",
+        "actual_received": "1750.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 5,
+        "pending_fulfillment": 0,
+        "average_order_value": "350.00",
+        "future_buyers": 0,
+        "future_estimated": "0",
+        "gross_profit": null
+      }
+    }
+  },
+  "after": {
+    "totals": {
+      "confirmed_orders": 27,
+      "cancelled": 0,
+      "delivered": 18,
+      "pending_fulfillment": 9,
+      "confirmed_value": "262540.00",
+      "outstanding": "0",
+      "submitted": "0",
+      "verified_collections": "262540.00",
+      "actual_received": "265152.00",
+      "average_order_value": "9723.70",
+      "new_customers": 1,
+      "returning_customers": 0,
+      "gross_profit": null,
+      "recognized_revenue": null,
+      "future_estimated": "0",
+      "future_buyers": 0
+    },
+    "channels": {
+      "POS": {
+        "confirmed_orders": 5,
+        "confirmed_value": "1750.00",
+        "verified_collections": "1750.00",
+        "actual_received": "1750.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 5,
+        "pending_fulfillment": 0,
+        "average_order_value": "350.00",
+        "gross_profit": null
+      },
+      "WA_BUSINESS": {
+        "confirmed_orders": 22,
+        "confirmed_value": "260790.00",
+        "verified_collections": "260790.00",
+        "actual_received": "263402.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 13,
+        "pending_fulfillment": 9,
+        "average_order_value": "11854.09",
+        "gross_profit": null
+      }
+    },
+    "accounts": {
+      "None": {
+        "confirmed_orders": 5,
+        "confirmed_value": "1750.00",
+        "verified_collections": "1750.00",
+        "actual_received": "1750.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 5,
+        "pending_fulfillment": 0,
+        "average_order_value": "350.00",
+        "gross_profit": null
+      },
+      "1": {
+        "confirmed_orders": 22,
+        "confirmed_value": "260790.00",
+        "verified_collections": "260790.00",
+        "actual_received": "263402.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 13,
+        "pending_fulfillment": 9,
+        "average_order_value": "11854.09",
+        "gross_profit": null
+      }
+    },
+    "staff": {
+      "1": {
+        "confirmed_orders": 22,
+        "confirmed_value": "260790.00",
+        "verified_collections": "260790.00",
+        "actual_received": "263402.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 13,
+        "pending_fulfillment": 9,
+        "average_order_value": "11854.09",
+        "future_buyers": 0,
+        "future_estimated": "0",
+        "gross_profit": null
+      },
+      "3": {
+        "confirmed_orders": 5,
+        "confirmed_value": "1750.00",
+        "verified_collections": "1750.00",
+        "actual_received": "1750.00",
+        "outstanding": "0",
+        "submitted": "0",
+        "cancelled": 0,
+        "delivered": 5,
+        "pending_fulfillment": 0,
+        "average_order_value": "350.00",
+        "future_buyers": 0,
+        "future_estimated": "0",
+        "gross_profit": null
+      }
+    }
+  },
+  "numerically_equal": true
+}

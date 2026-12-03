@@ -111,7 +111,7 @@ def test_reporting_filters_use_named_channels_accounts_and_staff(external):
     v=external;order(v)
     with browser(v,1366) as (page,errors,calls):
         page.goto('https://loyalty.test/crm/external-sales?tab=reports');expect(page.locator('#external-state')).to_contain_text('Ready')
-        page.locator('#external-report-channel').select_option('WA_BUSINESS');page.locator('#external-report-account').select_option(str(v.channel));page.locator('#external-report-staff').select_option(str(v.uid));page.locator('#external-report-filter button').click()
+        page.locator('#report-advanced summary').click();page.locator('#external-report-channel').select_option('WA_BUSINESS');page.locator('#external-report-account').select_option(str(v.channel));page.locator('#external-report-staff').select_option(str(v.uid));page.locator('#external-report-filter button[type=submit]').click()
         expect(page.locator('#external-state')).to_contain_text('Completed');expect(page.locator('#external-report')).to_contain_text('quick-admin');assert not errors
 
 
