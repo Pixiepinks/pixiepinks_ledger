@@ -150,10 +150,17 @@ def test_postgres_additive_migration_and_guarded_rollback(pg):
     from external_sales_models import SalesAttribution
     with sessions() as db:assert db.query(SalesAttribution).count()==0
     with engine.begin() as conn:
+        # Reconstruct the historical schema in dependency order; never CASCADE.
+        from payment_reminder_models import Base
+        reminder_tables=[Base.metadata.tables[name] for name in ('payment_reminder_events','payment_reminder_responses','payment_reminder_operations','payment_reminder_batches','payment_reminder_permissions','payment_reminder_policy')]
+        for table in reminder_tables:
+            assert conn.execute(table.select().limit(1)).first() is None
+            table.drop(conn)
         SalesAttribution.__table__.drop(conn)
         with Operations.context(MigrationContext.configure(conn)):
             m.downgrade();m.upgrade();m.upgrade()
         SalesAttribution.__table__.create(conn)
+        for table in reversed(reminder_tables):table.create(conn)
     with sessions() as db:
         c=C(phone_number='94770000222');db.add(c);db.flush();l=Lead(customer_name='Synthetic migration',mobile=c.phone_number,whatsapp_conversation_id=c.id,status='NEW');db.add(l);db.flush();s.ensure(db,l,uid);db.commit()
     with engine.begin() as conn:

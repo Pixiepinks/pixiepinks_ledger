@@ -63,4 +63,4 @@
 <link rel="stylesheet" href="/static/record_video.css?v=1"><script src="/static/record_video.js?v=1"></script>
 
 <link rel="stylesheet" href="/static/loyalty_order.css?v=inbox-stable-1">{% include "_smart_calculator.html" %}
-{% endblock %}
+{% if can_access_section(user,'payment_reminder.view') %}<script src="/static/payment_reminder_context.js?v=1" defer></script>{% endif %}{% endblock %}

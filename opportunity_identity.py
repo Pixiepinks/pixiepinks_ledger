@@ -20,7 +20,10 @@ def resolve_many(db, rows):
     rows = list(rows)
     if not rows:
         return {}
-    conversation_ids = {o.conversation_id for o in rows if o.conversation_id is not None}
+    # Only records lacking both explicit customer and own order need the
+    # established conversation fallback. Fetching every prior order for all
+    # other conversations wastes work without changing identity precedence.
+    conversation_ids = {o.conversation_id for o in rows if o.conversation_id is not None and o.customer_id is None and o.order_id is None}
     order_ids = {o.order_id for o in rows if o.order_id is not None}
     order_ids.update(o.data['order_id'] for o in rows if type(o.data.get('order_id')) is int)
     orders = db.query(SalesOrder).filter(or_(

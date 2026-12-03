@@ -380,6 +380,7 @@ def _store_conversation_message(
     processed_record: ProcessedWhatsAppMessage | None = None,
     consent_button_id: str | None = None,
     question_button_id: str | None = None,
+    payment_flow_data: dict | None = None,
 ) -> str:
     processed_message_id = processed_record.message_id if processed_record is not None else None
     try:
@@ -434,6 +435,14 @@ def _store_conversation_message(
                 conversation.last_customer_message_at = max(conversation.last_customer_message_at or when,when)
                 conversation.unread_count = (conversation.unread_count or 0) + 1
             db.flush()
+            if direction=='inbound' and payment_flow_data is not None:
+                import payment_reminder_responses,conversation_work_service,staff_notifications
+                if __import__('sqlalchemy').inspect(db.connection()).has_table('payment_reminder_responses'):payment_reminder_responses.inbound(db,conversation,message,payment_flow_data,when)
+                else:message.message_text='Payment Flow response — reminder migration required for review'
+                conversation_work_service.inbound(db,conversation,message,True)
+                if processed_record is not None:processed_record.ai_reply_generation=None
+                staff_notifications.inbound(db,conversation,message,live=True)
+                db.commit();return 'stored'
             if direction == 'inbound':
                 import ad_flow_service
                 if question_text and settings.META_APP_SECRET and ad_flow_service.normalized_stop(message.message_text):
@@ -1577,6 +1586,18 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
                         or delivery_status not in {"sent", "delivered", "read", "failed"}):
                     continue
                 with SessionLocal() as db:
+                    # Reminder delivery evidence stays active with send gates OFF.
+                    reminder_callback=delivery.get('biz_opaque_callback_data')
+                    from payment_reminder_models import PaymentReminderOperation
+                    is_payment=(isinstance(reminder_callback,str) and reminder_callback.startswith('payment-reminder:')) or (__import__('sqlalchemy').inspect(db.connection()).has_table('payment_reminder_operations') and db.query(PaymentReminderOperation.id).filter_by(provider_id=outbound_id).first() is not None)
+                    if is_payment:
+                        if settings.META_APP_SECRET and __import__('sqlalchemy').inspect(db.connection()).has_table('payment_reminder_operations'):
+                            import payment_reminder_responses
+                            metadata=value.get('metadata') if isinstance(value.get('metadata'),dict) else {}
+                            try:reminder_when=datetime.utcfromtimestamp(int(delivery.get('timestamp')))
+                            except (TypeError,ValueError,OSError,OverflowError):reminder_when=datetime.utcnow()
+                            payment_reminder_responses.delivery(db,outbound_id,delivery_status,reminder_when,reminder_callback,metadata.get('phone_number_id'),entry.get('id'),delivery.get('recipient_id'));db.commit()
+                        continue
                     courier_callback=delivery.get('biz_opaque_callback_data')
                     is_courier=(isinstance(courier_callback,str) and courier_callback.startswith('courier:')) or db.query(WhatsAppConversationMessage.id).filter_by(whatsapp_message_id=outbound_id,response_kind='courier_dispatch').first() is not None
                     if is_courier:
@@ -1687,6 +1708,15 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
                 button=interactive.get('button_reply') if isinstance(interactive,dict) and interactive.get('type')=='button_reply' else None
                 reply_type=interactive.get('type') if isinstance(interactive,dict) else None
                 question_reply=interactive.get(reply_type) if isinstance(reply_type,str) and reply_type in {'button_reply','list_reply'} else None
+                if message_type=='interactive' and isinstance(interactive,dict) and interactive.get('type')=='nfm_reply':
+                    if len(message_id)>255 or len(sender)>50:continue
+                    if not settings.META_APP_SECRET:raise HTTPException(503,'Secure Flow replies require signature verification')
+                    metadata=value.get('metadata') if isinstance(value.get('metadata'),dict) else {}
+                    if metadata.get('phone_number_id')!=settings.META_WHATSAPP_PHONE_NUMBER_ID:continue
+                    nfm=interactive.get('nfm_reply');nfm=nfm if isinstance(nfm,dict) else {}
+                    result=_store_conversation_message(sender,'inbound','Payment Flow response',customer_name=profile_name,whatsapp_message_id=message_id,reply_to_whatsapp_message_id=reply_id,response_kind='payment_flow_reply',created_at=received_at,processed_record=record,payment_flow_data={'response_json':nfm.get('response_json'),'phone_id':metadata.get('phone_number_id'),'waba_id':entry.get('id'),'verified':True})
+                    if result=='failed':raise HTTPException(503,'Payment Flow response persistence unavailable')
+                    continue
                 if message_type=='interactive' and isinstance(question_reply,dict) and isinstance(question_reply.get('id'),str) and question_reply['id'].startswith('ppq:'):
                     if not settings.META_APP_SECRET:
                         raise HTTPException(503,'Secure question replies require webhook signature verification')
@@ -4893,3 +4923,6 @@ app.include_router(build_courier_router(get_db,require_user,_require_csrf,_csrf_
 
 from external_sales_routes import build_router as external_sales_router
 app.include_router(external_sales_router(get_db,require_user,_require_csrf,_csrf_token,templates))
+
+from payment_reminder_routes import build_router as build_payment_reminder_router
+app.include_router(build_payment_reminder_router(get_db,require_user,_require_csrf,_csrf_token,templates))
