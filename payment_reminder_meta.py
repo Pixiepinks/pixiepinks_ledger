@@ -95,7 +95,8 @@ def current(c,e,now=None):
 
 # Exact reviewed hosts only. New entries require an evidence-backed reviewed PR;
 # provider-returned URLs and administrator-entered strings cannot extend this set.
-FLOW_ASSET_HOSTS=frozenset({'lookaside.fbsbx.com','lookaside.facebook.com','scontent.xx.fbcdn.net'})
+# Exact MMG provenance and security review: docs/payment-reminder-whatsapp-asset-host.md
+FLOW_ASSET_HOSTS=frozenset({'lookaside.fbsbx.com','lookaside.facebook.com','scontent.xx.fbcdn.net','mmg.whatsapp.net'})
 _ASSET_DNS=ThreadPoolExecutor(max_workers=2,thread_name_prefix='flow-asset-dns')
 _ASSET_LOG_CONTEXT=threading.local()
 class _AssetTransportPrivacy(logging.Filter):
