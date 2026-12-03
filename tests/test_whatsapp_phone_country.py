@@ -69,7 +69,7 @@ def test_chromium_country_position_switching_and_unknown_fallback(inbox):
             assert '94712345678' in page.locator('#profile').inner_text()
             assert 'HUMAN' in page.locator('#profile').inner_text()
             row=page.locator('#profile .detail-row').filter(has_text='Phone country')
-            assert 'does not indicate current location' in row.get_attribute('title')
+            assert row.get_attribute('title')=='Telephone numbering region, not physical location'
             page.locator('.conversation-row').filter(has_text='Quick customer 2').click()
             page.locator('#profile').filter(has_text='🇨🇦 Canada (+1)').wait_for()
             assert 'AI' in page.locator('#profile').inner_text()

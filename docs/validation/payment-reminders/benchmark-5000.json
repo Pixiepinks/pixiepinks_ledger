@@ -1,0 +1,34 @@
+{
+  "records": 5000,
+  "backend": "SQLite synthetic local",
+  "measurements": {
+    "listing": {
+      "seconds": 0.075,
+      "sql_queries": 16
+    },
+    "overview": {
+      "seconds": 2.441,
+      "sql_queries": 270
+    },
+    "selection": {
+      "seconds": 2.206,
+      "sql_queries": 264
+    },
+    "preview_10": {
+      "seconds": 0.05,
+      "sql_queries": 61
+    },
+    "dispatch_one_mocked": {
+      "seconds": 0.032,
+      "sql_queries": 50
+    },
+    "response_one": {
+      "seconds": 0.053,
+      "sql_queries": 54
+    },
+    "batch_report": {
+      "seconds": 0.012,
+      "sql_queries": 6
+    }
+  }
+}

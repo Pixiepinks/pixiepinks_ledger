@@ -2,6 +2,19 @@
 from fastapi import HTTPException
 
 SECTIONS = (
+    ('payment_reminder.view','Payment Reminders: View workspace','/crm/payment-reminders'),
+    ('payment_reminder.prepare','Payment Reminders: Prepare previews and permission evidence','/crm/payment-reminders'),
+    ('payment_reminder.send','Payment Reminders: Send one approved reminder','/crm/payment-reminders'),
+    ('payment_reminder.bulk','Payment Reminders: Send approved bulk batches','/crm/payment-reminders'),
+    ('payment_reminder.drafts','Payment Reminders: Prepare reviewed canonical drafts','/crm/payment-reminders'),
+    ('payment_reminder.responses','Payment Reminders: View responses','/crm/payment-reminders'),
+    ('payment_reminder.history','Payment Reminders: View history','/crm/payment-reminders'),
+    ('payment_reminder.team','Payment Reminders: View assigned team history','/crm/payment-reminders'),
+    ('payment_reminder.retry','Payment Reminders: Start reviewed follow-up cycles','/crm/payment-reminders'),
+    ('payment_reminder.review','Payment Reminders: Review uncertain outcomes','/crm/payment-reminders'),
+    ('payment_reminder.settings','Payment Reminders: Administrator configuration','/crm/payment-reminders'),
+    ('payment_reminder.export','Payment Reminders: Export scoped reminder reports','/crm/payment-reminders'),
+
     ('external.access','External Sales: assigned workspace','/crm/external-sales'),
     ('external.create','External Sales: capture orders and opportunities','/crm/external-sales'),
     ('external.view_all','External Sales: assigned-channel team reporting','/crm/external-sales'),
@@ -64,6 +77,8 @@ KEYS={key for key,_,_ in SECTIONS}
 def allowed(user, section):
     if user is None or getattr(user,'is_active',True) is False:return False
     if user.role=='ADMIN':return True
+    if isinstance(section,str) and section.startswith('payment_reminder.'):
+        return isinstance(getattr(user,'section_access',None),list) and section in user.section_access
     if isinstance(section,str) and section.startswith('external.'):
         return isinstance(getattr(user,'section_access',None),list) and section in user.section_access
     if isinstance(section,str) and section.startswith('loyalty.'):
@@ -85,6 +100,7 @@ def managed_grant(user,section):
 
 
 def section_for(path):
+    if path=='/crm/payment-reminders' or path.startswith('/api/payment-reminders/'):return 'payment_reminder.view'
     if path=='/crm/external-sales' or path.startswith('/api/external-sales/'):return 'external.access'
     if path=='/crm/courier' or path.startswith('/crm/courier/'):return 'sales_orders'
     if path=='/crm/customer-lifecycle' or path.startswith('/api/customer-lifecycle/'):return 'customers'

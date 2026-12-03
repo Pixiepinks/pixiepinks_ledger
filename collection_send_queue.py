@@ -165,7 +165,12 @@ def dispatch_chunk(sessions, stop):
 
 def worker(sessions, stop):
     while not stop.is_set():
-        try:worked=dispatch_chunk(sessions,stop)
+        worked=False
+        try:
+            import payment_reminder_worker
+            worked=payment_reminder_worker.dispatch_one(sessions)
         except Exception:
-            log.error('COLLECTION_QUEUE_WORKER_FAILED');worked=False
+            log.error('PAYMENT_REMINDER_WORKER_FAILED')
+        try:worked=dispatch_chunk(sessions,stop) or worked
+        except Exception:log.error('COLLECTION_QUEUE_WORKER_FAILED')
         stop.wait(.5 if worked else 2)
