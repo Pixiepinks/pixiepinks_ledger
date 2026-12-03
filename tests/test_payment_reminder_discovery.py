@@ -202,6 +202,7 @@ def test_discovery_only_uses_existing_read_metadata_paths(discovered,monkeypatch
 
 @pytest.mark.parametrize('status,chunks',[ (302,[b'{}']), (200,[b'x'*200001]), (200,[b'not JSON']) ])
 def test_asset_redirect_size_and_parsing_fail_safely(monkeypatch,status,chunks):
+    monkeypatch.setattr(meta.socket,'getaddrinfo',lambda *a,**kw:[(2,1,6,'',('8.8.8.8',443))])
     from contextlib import contextmanager
     class Client:
         def __init__(self,**kw):assert kw['follow_redirects'] is False
@@ -227,10 +228,11 @@ def test_flow_contract_modification_invalidates_final_verification(discovered):
 
 @pytest.mark.parametrize('host',['lookaside.fbsbx.com','lookaside.facebook.com','scontent.xx.fbcdn.net'])
 def test_documented_meta_asset_hosts_use_get_without_credentials_or_redirects(monkeypatch,host):
+    monkeypatch.setattr(meta.socket,'getaddrinfo',lambda *a,**kw:[(2,1,6,'',('8.8.8.8',443))])
     from contextlib import contextmanager
     calls=[]
     class Client:
-        def __init__(self,**kw):assert kw=={'timeout':15,'follow_redirects':False}
+        def __init__(self,**kw):assert kw=={'timeout':15,'follow_redirects':False,'verify':True}
         def __enter__(self):return self
         def __exit__(self,*a):pass
         @contextmanager

@@ -1,5 +1,7 @@
 """Strict read-only contract verification. No inferred Sinhala matching or template fallback."""
-import hashlib,json,re,time
+import hashlib,json,re,time,ipaddress,socket,logging,threading
+from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timedelta
 from urllib.parse import urlsplit
 import httpx
@@ -91,11 +93,58 @@ def current(c,e,now=None):
     except (ValueError,KeyError,TypeError):return False
     return timedelta(0)<=age<timedelta(hours=c.get('verification_hours',24)) and all(e.get(k)==v for k,v in {'config_hash':fingerprint(c),'phone_id':settings.META_WHATSAPP_PHONE_NUMBER_ID,'template_id':TEMPLATE_ID,'name':NAME,'language':LANGUAGE,'waba_id':c.get('waba_id'),'flow_id':c.get('flow_id'),'category':'UTILITY','status':'APPROVED','flow_status':'PUBLISHED'}.items())
 
-def download_flow(url):
-    parsed=urlsplit(url)
-    if parsed.scheme!='https' or parsed.hostname not in {'lookaside.fbsbx.com','lookaside.facebook.com','scontent.xx.fbcdn.net'} or parsed.username or parsed.password:fail('Unrecognized Meta Flow asset host')
+# Exact reviewed hosts only. New entries require an evidence-backed reviewed PR;
+# provider-returned URLs and administrator-entered strings cannot extend this set.
+FLOW_ASSET_HOSTS=frozenset({'lookaside.fbsbx.com','lookaside.facebook.com','scontent.xx.fbcdn.net'})
+_ASSET_DNS=ThreadPoolExecutor(max_workers=2,thread_name_prefix='flow-asset-dns')
+_ASSET_LOG_CONTEXT=threading.local()
+class _AssetTransportPrivacy(logging.Filter):
+    def filter(self,record):return not getattr(_ASSET_LOG_CONTEXT,'active',False)
+# HTTPX INFO includes the full signed URL. Suppress only this thread's asset I/O;
+# leave ordinary Inbox/courier HTTP diagnostics on other requests unchanged.
+for _name in ('httpx','httpcore','httpcore.connection','httpcore.http11','httpcore.http2','httpcore.proxy','httpcore.socks'):
+    logging.getLogger(_name).addFilter(_AssetTransportPrivacy())
+
+@contextmanager
+def _private_asset_transport():
+    previous=getattr(_ASSET_LOG_CONTEXT,'active',False);_ASSET_LOG_CONTEXT.active=True
+    try:yield
+    finally:_ASSET_LOG_CONTEXT.active=previous
+
+
+def asset_hostname(url):
+    """Return a validated hostname, never a path, query, credential or parse error."""
+    invalid='Invalid Meta Flow asset URL. HTTPS, a DNS hostname and port 443 without credentials are required. Sending remains blocked.'
+    if not isinstance(url,str) or not 1<=len(url)<=8192 or any(ord(c)<33 or ord(c)==127 for c in url):fail(invalid)
     try:
-        with httpx.Client(timeout=15,follow_redirects=False) as client:
+        parsed=urlsplit(url);host=parsed.hostname;port=parsed.port
+        if parsed.scheme!='https' or not host or parsed.username is not None or parsed.password is not None or port not in {None,443} or '#' in url or parsed.netloc.endswith(':'):fail(invalid)
+        if len(host)>253 or not host.isascii() or len(host.split('.'))<2 or any(not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?',part) for part in host.split('.')):fail(invalid)
+        try:ipaddress.ip_address(host)
+        except ValueError:pass
+        else:fail(invalid)
+        if re.fullmatch(r'[0-9.]+',host):fail(invalid)
+    except (ValueError,TypeError,UnicodeError):fail(invalid)
+    if host not in FLOW_ASSET_HOSTS:
+        fail('Unrecognized Meta Flow asset host: '+host+'. Sending remains blocked. Ask an administrator to review this exact hostname before retrying; do not share the signed URL.')
+    return host
+
+def _public_asset_destination(host):
+    # Bounded preflight; never trust an allowlisted name resolving to private/local IPs.
+    # The actual TLS request still verifies the original exact Meta hostname.
+    future=_ASSET_DNS.submit(socket.getaddrinfo,host,443,type=socket.SOCK_STREAM)
+    try:
+        answers=future.result(timeout=5)
+        addresses=[ipaddress.ip_address(a[4][0]) for a in answers]
+        if not addresses or any(not a.is_global or a.is_multicast or a.is_reserved for a in addresses):raise ValueError()
+    except Exception:
+        future.cancel()
+        fail('Meta Flow asset host could not be confirmed on a public network: '+host+'. Sending remains blocked.')
+
+def download_flow(url):
+    host=asset_hostname(url);_public_asset_destination(host)
+    try:
+        with _private_asset_transport(),httpx.Client(timeout=15,follow_redirects=False,verify=True) as client:
             with client.stream('GET',url) as r:
                 if r.status_code!=200:raise ValueError()
                 raw=bytearray();deadline=time.monotonic()+20
@@ -103,7 +152,7 @@ def download_flow(url):
                     raw.extend(chunk)
                     if len(raw)>200000 or time.monotonic()>deadline:raise ValueError()
                 return json.loads(raw)
-    except Exception:fail('Published Flow asset unavailable; no credentials or asset URL retained')
+    except Exception:fail('Published Flow asset unavailable; no credentials or asset URL retained. Sending remains blocked.')
 
 def retrieve(waba,flow_id,get=None,asset=None):
     # Shared, read-only metadata retrieval for discovery and final verification.
