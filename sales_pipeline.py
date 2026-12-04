@@ -18,7 +18,7 @@ from staff_access import allowed
 TZ=ZoneInfo('Asia/Colombo')
 STAGES={'NEW':'NEW','REPLIED':'INTERESTED','AWAITING_CUSTOMER_REPLY':'INTERESTED','NOT_RESPONDING':'INTERESTED','INTERESTED':'INTERESTED','FOLLOW_UP':'INTERESTED','NEGOTIATING':'INTERESTED','OUT_OF_STOCK':'INTERESTED','PAYMENT_PENDING':'PAYMENT','FUTURE_BUYER':'FUTURE','PAID':'PAYMENT','ORDER_CONFIRMED':'CONFIRMED','DISPATCHED':'CONFIRMED','DELIVERED':'CONFIRMED','LOST':'CLOSED','NOT_INTERESTED':'CLOSED','INVALID_SPAM':'CLOSED'}
 CANONICAL={'NEW':'NEW','INTERESTED':'INTERESTED','PAYMENT':'PAYMENT_PENDING','FUTURE':'FUTURE_BUYER','CONFIRMED':'ORDER_CONFIRMED','CLOSED':'LOST'}
-LABELS={'NEW':'New WhatsApp Inquiries','INTERESTED':'Interested / Follow-up','PAYMENT':'Payment Pending','FUTURE':'Future Buyers','CONFIRMED':'Confirmed Orders','CLOSED':'Closed opportunities'}
+LABELS={'NEW':'New WhatsApp Inquiries','INTERESTED':'Interested / Follow-up','PAYMENT':'Payment Pending','FUTURE':'Future Buyers','CONFIRMED':'Confirmed Orders','COMPLETED':'Completed Orders','CLOSED':'Closed opportunities'}
 FIELDS={'stage','priority','product','note','estimated','agreed','payment_date','purchase_date','followup_date','precision','range_start','range_end','order_id','closed_reason'}
 DEFAULTS={'hour':9,'minute':0,'payment_offsets':[-1,0,1],'purchase_offsets':[-3,-1,0]}
 
@@ -110,7 +110,7 @@ def due_label(value,now=None):
     n=(date.fromisoformat(value)-(now or today())).days
     return f'Overdue by {-n} days' if n<0 else 'Due today' if n==0 else 'Due tomorrow' if n==1 else f'Due in {n} days'
 
-def batch(db,rows):
+def batch(db,rows,*,completion=False):
     standalone=[o for o in rows if o.conversation_id is None]
     rows=[o for o in rows if o.conversation_id is not None]
     cids={o.conversation_id for o in rows};lids={o.lead_id for o in rows}
@@ -150,6 +150,34 @@ def batch(db,rows):
     for value in result:
         if value['id'] in metadata:
             a,c=metadata[value['id']];value.update(channel=c.code,channel_account_id=c.id,channel_account_name=c.name,original_creator_id=a.creator_id)
+    # Completion is a read-only board outcome, never a writable lead status.
+    # Reuse canonical identity and financial/refund/reconciliation guards.
+    from opportunity_identity import resolve_many
+    candidates = {v['id'] for v in result if completion and v['stage'] == 'CONFIRMED'}
+    identities = resolve_many(db, [o for o in rows + standalone if o.id in candidates])
+    by_id = {o.id: o for o in rows + standalone}
+    from customer_lifecycle import purchase
+    for value in result:
+        if value['id'] not in candidates:
+            continue
+        opportunity = by_id[value['id']]
+        identity = identities[opportunity.id]
+        order = db.get(SalesOrder, opportunity.order_id) if opportunity.order_id else None
+        if (value['stage'] != 'CONFIRMED' or not order
+                or identity['identity_conflicts']
+                or opportunity.data.get('order_id') != order.id
+                or order.sales_channel == 'POS'
+                or order.order_status != 'DELIVERED'
+                or order.payment_status != 'PAID'
+                or order.shopify_financial_status in {'REFUNDED','PARTIALLY_REFUNDED'}):
+            continue
+        evidence, error = purchase(db, order)
+        if error or evidence['refunded'] != 0 or evidence['net'] < Decimal(str(order.grand_total)):
+            continue
+        value.update(stage='COMPLETED', label=LABELS['COMPLETED'],
+                     confirmation_label='Completed — Delivered and fully paid',
+                     verified=str(evidence['paid']), outstanding='0.00',
+                     completed_at=order.updated_at.isoformat())
     return result
 
 def filtered(items,p,u,*,include_closed=False):
@@ -164,7 +192,7 @@ def filtered(items,p,u,*,include_closed=False):
         if p.get('customer_type')=='returning' and v.get('lifecycle',{}).get('classification') not in {'PAID','REPEAT'}:return False
         if p.get('customer_type')=='new' and v.get('lifecycle',{}).get('classification')!='NEW':return False
         if p.get('channel') and v.get('channel')!=p['channel']:return False
-        if p.get('outcome')=='active' and v['stage'] in {'CLOSED','CONFIRMED'}:return False
+        if p.get('outcome')=='active' and v['stage'] in {'CLOSED','CONFIRMED','COMPLETED'}:return False
         if p.get('outcome')=='won' and not v.get('won'):return False
         if p.get('outcome')=='lost' and v['stage']!='CLOSED':return False
         if not include_closed and not p.get('stage') and p.get('outcome')!='lost' and v['stage']=='CLOSED':return False
@@ -218,7 +246,7 @@ def report(db,u,p,*,export=False):
         query=query.filter(O.id.in_(db.query(A.opportunity_id).filter(A.channel_id==account_id)))
     rows=query.order_by(O.id).limit(10001).all()
     if len(rows)>10000:raise HTTPException(422,'Narrow the dataset: more than 10,000 visible opportunities; use a scoped reporting export')
-    projected=batch(db,rows);items=filtered(projected,p,u);cohort=filtered(projected,p,u,include_closed=True);now=today();week=now-timedelta(days=now.weekday())
+    projected=batch(db,rows,completion=True);items=filtered(projected,p,u);cohort=filtered(projected,p,u,include_closed=True);now=today();week=now-timedelta(days=now.weekday())
     def total(vals,key):return str(sum((Decimal(v[key]) for v in vals if v.get(key) is not None),Decimal(0)))
     pending=[v for v in items if v['stage']=='PAYMENT'];future=[v for v in items if v['stage']=='FUTURE']
     kpi={'open':sum(v['stage'] in {'NEW','INTERESTED','PAYMENT','FUTURE'} for v in items),'pending':len(pending),'pending_value':total(pending,'outstanding'),'pending_unknown':sum(v.get('outstanding') is None for v in pending),'week':sum(bool(v.get('payment_date') and week<=date.fromisoformat(v['payment_date'])<=week+timedelta(days=6)) for v in pending),'week_start':str(week),'week_end':str(week+timedelta(days=6)),'future':len(future),'future_value':total(future,'estimated'),'future_unknown':sum(v.get('estimated') is None for v in future)}
@@ -278,7 +306,7 @@ def update(db,u,oid,p,key):
     if type(p.get('version')) is not int or p['version']!=o.version:raise HTTPException(409,'Opportunity changed. Refresh and review.')
     old=dict(o.data);d={**old,**{k:v for k,v in p.items() if k in FIELDS}}
     if old.get('order_id') is not None and d.get('order_id')!=old['order_id']:raise HTTPException(409,'Existing order associations require a separately approved correction workflow')
-    if not isinstance(d.get('stage'),str) or d.get('stage') not in LABELS:raise HTTPException(422,'Choose a pipeline stage')
+    if not isinstance(d.get('stage'),str) or d.get('stage') not in CANONICAL:raise HTTPException(422,'Choose a pipeline stage')
     if not isinstance(d.get('priority','MEDIUM'),str) or d.get('priority','MEDIUM') not in {'HIGH','MEDIUM','LOW'}:raise HTTPException(422,'Choose a priority')
     for k in ['product','note','closed_reason']:
         if d.get(k) is not None and (not isinstance(d[k],str) or len(d[k])>(2000 if k=='note' else 255)):raise HTTPException(422,'Text exceeds allowed size')
@@ -430,6 +458,7 @@ def sort_items(items,mode,now=None):
             earliest=min(dates) if dates else None
             return (not bool(earliest and earliest<str(now)),earliest or '9999-12-31',tie)
         field='payment_date' if v['stage']=='PAYMENT' else 'purchase_date' if v['stage']=='FUTURE' else None
+        if v['stage']=='COMPLETED':return (-datetime.fromisoformat(v['completed_at']).timestamp(),tie)
         if field:return (*dt(v,field),tie)
         return (-datetime.fromisoformat(v['activity_at']).timestamp(),tie)
     items.sort(key=key)

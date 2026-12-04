@@ -88,7 +88,7 @@ def update(db,u,o,p,key):
     db.refresh(o,with_for_update=True)
     if type(p.get('version')) is not int or p['version']!=o.version:raise HTTPException(409,'Opportunity changed; refresh')
     old=dict(o.data);d={**old,**{k:v for k,v in p.items() if k!='version'}}
-    if not isinstance(d.get('stage'),str) or d.get('stage') not in s.LABELS:raise HTTPException(422,'Invalid stage')
+    if not isinstance(d.get('stage'),str) or d.get('stage') not in s.CANONICAL:raise HTTPException(422,'Invalid stage')
     if d.get('order_id')!=old.get('order_id'):raise HTTPException(409,'Use existing reviewed order association')
     if old.get('closed_at') and d.get('stage')!=old.get('stage'):raise HTTPException(409,'Closed opportunity is historical; create a new opportunity')
     if not isinstance(d.get('priority'),str) or d.get('priority') not in {'LOW','MEDIUM','HIGH'}:raise HTTPException(422,'Invalid priority')

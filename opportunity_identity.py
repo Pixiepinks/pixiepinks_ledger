@@ -80,7 +80,7 @@ def resolve_many(db, rows):
         else:
             # Match the existing UI projection, not a legacy conversation label.
             stage = pipeline.projected_stage(o, lead, by_id.get(json_order) if type(json_order) is int else None)
-            if not isinstance(stage, str) or stage not in pipeline.LABELS:
+            if not isinstance(stage, str) or stage not in pipeline.CANONICAL:
                 stage = None
                 stage_issue = 'UNKNOWN_STAGE'
         if issues:
