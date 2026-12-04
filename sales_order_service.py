@@ -175,6 +175,10 @@ def create_draft(db: Session, payload: dict, actor: str, idempotency_key: str, *
     db.add(order)
     try:
         db.flush()
+        # The database allocates IDs safely across concurrent creators. Finalize
+        # before auditing, returning or committing; never renumber existing orders.
+        order.internal_order_number = f"PP-{order.id:06d}"
+        db.flush()
         from customer_registration import order_audit
         order_audit(db,order,actor)
         if payload.get('_loyalty_managed'):
