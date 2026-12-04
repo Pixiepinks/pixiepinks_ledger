@@ -2,6 +2,6 @@
     assert parsed.hostname in {'localhost','127.0.0.1'} and parsed.path=='/staff_access_test'
 E   AssertionError: assert ('127.0.0.1' in {'127.0.0.1', 'localhost'} and '/pixiepinks_test' == '/staff_access_test'
 E    +  where '127.0.0.1' = SplitResult(scheme='postgresql+psycopg2', netloc='agent@127.0.0.1:55429', path='/pixiepinks_test', query='', fragment='').hostname
-E     
+E
 E     - /staff_access_test
 E     + /pixiepinks_test)</failure></testcase></testsuite></testsuites>

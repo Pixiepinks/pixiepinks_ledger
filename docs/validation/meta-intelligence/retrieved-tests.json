@@ -4,20 +4,20 @@
   },
   "runs": [
     {
-      "tests": 226,
-      "failures": 1,
-      "errors": 0,
-      "skipped": 1,
-      "source": "extra.xml",
-      "started_at": "2026-12-04T16:56:11.029381+00:00"
-    },
-    {
       "tests": 603,
       "failures": 4,
       "errors": 0,
       "skipped": 0,
       "source": "core.xml",
       "started_at": "2026-12-04T16:55:40.601882+00:00"
+    },
+    {
+      "tests": 226,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 1,
+      "source": "extra.xml",
+      "started_at": "2026-12-04T16:56:11.029381+00:00"
     },
     {
       "tests": 101,
@@ -101,910 +101,6 @@
     }
   ],
   "cases": {
-    "tests.test_pos::test_walkin_completed_authority_cash_change_and_accounting": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_duplicate_checkout_changed_tender_and_price_injection": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_held_cart_shared_lookup_and_permissions": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_uncertain_create_never_retried_and_reconciles_once": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_unverified_bank_split_no_order_until_verification_and_finalize": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_refund_partial_payout_double_refund_and_no_manual_restock": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_receipt_dimensions_reprints[58-58]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_receipt_dimensions_reprints[80-80]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_receipt_dimensions_reprints[A4-210]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_register_opening_exclusivity_closing_difference_and_cash_movement": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_immutable_snapshots_tenders_and_journals": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_no_arbitrary_card_data_or_excess_tender": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_discount_cent_allocation_and_tax": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_customer_consent_existing_binding_and_no_profile_upsert": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_unavailable_stock_rejects_and_config_change_requires_reconfirmation": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_cashier_discount_limits_and_exact_supervisor_approval": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_refund_unknown_response_recovers_without_resend_and_checks_restock": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_source_flags_independent_and_csrf_required": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_sales_reports_only_pos_and_bounded_csv": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_duplicate_pos_webhook_ignored_and_legacy_workflows_blocked": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_unsent_void_returns_tender_without_deleting_history": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos::test_invoice_preserves_supplied_business_details": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_supported_schema_and_real_read_queries": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>0]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>1]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>2]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>3]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>4]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_api_errors_fail_closed_without_retry[kwargs0]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_api_errors_fail_closed_without_retry[kwargs1]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_api_errors_fail_closed_without_retry[kwargs2]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_flags_and_readonly_diagnostic_block_both_mutations": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_order_search_exhausts_pages_and_rejects_cursor_loops": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[view]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[sell]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[discount]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[hold]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[refund]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[void]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[register_open]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[register_close]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[reports]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[admin]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_adapter::test_diagnostic_queries_only_without_database_writes": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[CASH]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[CARD]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[BANK]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[MIXED]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[FLAG_OFF]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[POLICY_OFF]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[NO_SELL]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[VERSION]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[PAUSED]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[WRONG_SHOP]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[UNKNOWN]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[REVIEW]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[LOST_RESPONSE]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[READBACK]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[POSTING]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[OFFLINE]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[PAUSED]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[UNKNOWN]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[RENDER]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_scope_and_duplicate_recovery_require_admin": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_gate_default_and_staff_api_access": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_register_handover_float_count_and_variance": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_browser_cashier_checkout_refresh_status_and_next_sale": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_admin_browser_scope_and_gate_off": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_readonly_preflight_no_writes_or_remote_calls": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_switch_off_holds_existing_create_and_receipt_without_replay": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_pos_daily::test_daily_admin_policy_revision_rejects_pending_financial_binding": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_first_second_order_and_disabled_global": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DRAFT-True-0-0]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[AWAITING_PAYMENT-False-0-0]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-False-0-0]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[CANCELLED-True-0-0]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[RETURNED-True-0-0]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-True-4500-0]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-True-1000-1]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_test_data_cod_and_refund_retains_other_qualifying_order": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_phone_normalization[0771234567-+94771234567]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_phone_normalization[+94771234567-+94771234567]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_phone_normalization[94771234567-+94771234567]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_phone_normalization[+442079460123-+442079460123]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_phone_normalization[+14165550123-+14165550123]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_phone_normalization[not a phone-None]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_ambiguous_identity_never_merges_and_suspension": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[PERCENT-10-4050.00]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[AMOUNT-450-4050.00]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[PRICE-4050-4050.00]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change0]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change1]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change2]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change3]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change4]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change5]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change6]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_exception_audit_overlap_and_price_changes": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_lower_promotion_without_stacking[0-LOYALTY-450.00]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_lower_promotion_without_stacking[200-LOYALTY-450.00]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_lower_promotion_without_stacking[900-PROMOTION-0.00]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_lower_promotion_without_stacking[450-PROMOTION-0.00]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_boundary_and_bulk_rules": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_crm_create_confirm_freeze_redemption_and_refund": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_migration_preview_approval_idempotency_and_source_change": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_permissions_and_cost_redaction": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_rule_version_history_and_live_profit_revalidation": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_order_promotion_allocation_tax_shipping_and_no_stacking": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_compare_at_public_promotion_requires_unstacked_fixed_price": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_no_other_variants_or_channels_or_stale_prices": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_confirmation_revalidates_and_draft_customer_change": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_migration_missing_identity_never_auto_links_phone": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_migration_changed_source_is_review_and_approval_expires": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_settings_permissions_and_disabled_default": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_duplicate_customer_membership_and_shopify_identity": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_bulk_failure_is_atomic_and_preview_has_no_writes": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_dashboard_and_csv_actual_values_and_export_auth": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_immutable_pricing_and_audit_history": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_quantity_limit_is_per_order_not_per_duplicate_line": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_client_cannot_forge_loyalty_or_price_or_cost": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_management_test_exclusion_does_not_modify_commercial_order": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_readonly_coverage_probe_has_no_customer_or_mutation_fields": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_finalization_checks_saved_totals_and_full_snapshot": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_existing_crm_confirmation_service_cannot_bypass_freeze": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_legacy_staff_management_does_not_auto_grant_new_loyalty_permissions": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[missing_live_line]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[product_id]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[variant_id]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_refund_reporting_matches_ledger_half_up_rounding": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_independent_loyalty_view_and_action_grants": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty::test_revoked_payment_evidence_keeps_immutable_savings_under_review": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty_postgres::test_additive_migration_and_rollback_preserve_legacy": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty_postgres::test_concurrent_activation_one_membership_one_activation_audit": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty_postgres::test_concurrent_rule_overlap_and_immutable_versions": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty_postgres::test_restartable_batched_migration_concurrent_execution": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_loyalty_postgres::test_freeze_and_worker_no_duplicate_redemption": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales::test_prospective_order_and_exact_idempotency": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_flags_and_direct_permissions": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_cross_staff_order_and_generic_endpoint_protection": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_disabled_account_and_revoked_assignment": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_registration_and_international_recipient": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_pending_payment_private_evidence_and_reference_dedup": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_multiple_independent_opportunities_and_commitments": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_order_from_exact_opportunity_and_original_attribution": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_reporting_no_payment_fanout_and_dates": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_targets_flags_permissions_and_overlap": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_gets_are_readonly_and_flags_do_not_activate_loyalty": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_confirmed_order_uses_existing_transitions_and_no_inventory_write": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_forged_or_missing_identity_rejected[sales_channel-POS]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_forged_or_missing_identity_rejected[crm_conversation_id-1]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_forged_or_missing_identity_rejected[crm_lead_id-1]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_forged_or_missing_identity_rejected[customer_id-None]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_admin_reassignment_never_moves_sales_credit": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_channel_settings_preserve_identity_and_version": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_financial_permission_revocation_and_no_legacy_order_leak": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_transaction_rollback_leaves_no_draft_or_attribution": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_quote_server_prices_and_stale_opportunity_version": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_business_date_periods[today-extra0]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_business_date_periods[yesterday-extra1]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_business_date_periods[week-extra2]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_business_date_periods[previous_week-extra3]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_business_date_periods[month-extra4]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_business_date_periods[previous_month-extra5]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_business_date_periods[year-extra6]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_business_date_periods[custom-extra7]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_distinct_target_cadences_and_edit": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_external_edit_stale_version_and_purchaser_protection": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_exact_barcode_search_and_duplicate_rejection": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_pipeline_scope_channel_and_account_filter": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_duplicate_shopify_order_not_double_counted_and_unknown_source_preserved": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_existing_finance_verifies_external_partial_claims_once": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_permission_and_capture_flag_revalidated_after_catalog_resolution": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[None]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[value1]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[value2]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[bad]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_disabled_optional_feature_hides_and_blocks_configuration[SALES_TARGETS_ENABLED-targets]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_disabled_optional_feature_hides_and_blocks_configuration[MULTI_CHANNEL_REPORTING_ENABLED-reports]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_aggregate_export_permission_and_formula_safety": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_reporting_requires_narrowing_instead_of_truncating_many_accounts": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-quote]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-create]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-edit]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-quote]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-create]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-edit]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-quote]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-create]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-edit]": {
-      "outcome": "passed",
-      "run": "focused.xml"
-    },
-    "tests.test_external_sales_refinement::test_exact_350_draft_edit_preserves_identity_and_has_no_side_effects": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_refinement::test_drafts_are_not_confirmed_receivables_and_confirm_is_explicit": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_refinement::test_scoped_mobile_filters_sort_and_colombo_midnight": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_refinement::test_draft_fulfillment_hidden_and_canonical_rejects_but_cod_preserved": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_refinement::test_readiness_uses_assigned_staff_without_obsolete_names": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_refinement::test_order_list_query_count_is_bounded_and_pagination_is_scoped": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_refinement::test_saved_confirmation_rechecks_gates_permissions_and_rolls_back_failure": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_postgres::test_migration_upgrade_empty_rollback_and_immutable_history": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_postgres::test_concurrent_same_and_distinct_order_capture": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_postgres::test_pending_claims_serialize_against_same_order": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_postgres::test_concurrent_overlapping_targets_have_one_winner": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_postgres::test_enforced_readonly_reporting_and_diagnostic": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_postgres::test_api_pos_and_external_same_variant_do_not_double_deduct": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_external_sales_postgres::test_two_distinct_assigned_representatives_capture_concurrently": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_customer_registration_pos::test_registered_pos_completion_shared_registry_and_next_cart_walk_in": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_customer_registration_pos::test_pos_selected_customer_id_mismatch_is_rejected_and_walkin_stays_anonymous": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_order_recipient_postgres::test_additive_recipient_backfill_and_rollback": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_staff_access_postgres::test_postgres_migrates_legacy_users_and_fences_simultaneous_admin_updates": {
-      "outcome": "passed",
-      "run": "migrations-rerun.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_ineligible_review_identifies_exact_customer_opportunity_order_with_gates_off": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params0]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params1]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params2]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params3]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params4]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params5]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params6]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_new_stage_and_missing_order_are_reviewable_but_not_sendable": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_multiple_opportunities_require_exact_selected_pointer_and_order_is_not_latest": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_conflicting_identities_do_not_produce_context_links[conversation]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_conflicting_identities_do_not_produce_context_links[customer]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_conflicting_identities_do_not_produce_context_links[json_order]": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_explicit_view_and_inbox_grants_and_scope_remain_required": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_postgres_context_is_readonly_and_ambiguity_fails_closed": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_payment_reminder_frontend_access::test_navigation_requires_companion_grants_without_send_permission": {
-      "outcome": "passed",
-      "run": "extra.xml"
-    },
-    "tests.test_meta_intelligence_browser::test_dashboard_tabs_states_and_scoped_sources[1440-900]": {
-      "outcome": "passed",
-      "run": "publication.xml"
-    },
-    "tests.test_meta_intelligence_browser::test_dashboard_tabs_states_and_scoped_sources[768-1024]": {
-      "outcome": "passed",
-      "run": "publication.xml"
-    },
-    "tests.test_meta_intelligence_browser::test_dashboard_tabs_states_and_scoped_sources[390-844]": {
-      "outcome": "passed",
-      "run": "publication.xml"
-    },
     "tests.test_meta_intelligence::test_atomic_purchase_and_private_preview": {
       "outcome": "passed",
       "run": "startup.xml"
@@ -3416,6 +2512,910 @@
     "tests.test_courier_autofill::test_stale_tracking_edit_preserves_saved_slip_and_image": {
       "outcome": "passed",
       "run": "core.xml"
+    },
+    "tests.test_pos::test_walkin_completed_authority_cash_change_and_accounting": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_duplicate_checkout_changed_tender_and_price_injection": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_held_cart_shared_lookup_and_permissions": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_uncertain_create_never_retried_and_reconciles_once": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_unverified_bank_split_no_order_until_verification_and_finalize": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_refund_partial_payout_double_refund_and_no_manual_restock": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_receipt_dimensions_reprints[58-58]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_receipt_dimensions_reprints[80-80]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_receipt_dimensions_reprints[A4-210]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_register_opening_exclusivity_closing_difference_and_cash_movement": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_immutable_snapshots_tenders_and_journals": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_no_arbitrary_card_data_or_excess_tender": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_discount_cent_allocation_and_tax": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_customer_consent_existing_binding_and_no_profile_upsert": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_unavailable_stock_rejects_and_config_change_requires_reconfirmation": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_cashier_discount_limits_and_exact_supervisor_approval": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_refund_unknown_response_recovers_without_resend_and_checks_restock": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_source_flags_independent_and_csrf_required": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_sales_reports_only_pos_and_bounded_csv": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_duplicate_pos_webhook_ignored_and_legacy_workflows_blocked": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_unsent_void_returns_tender_without_deleting_history": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos::test_invoice_preserves_supplied_business_details": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_supported_schema_and_real_read_queries": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>0]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>1]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>2]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>3]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>4]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_api_errors_fail_closed_without_retry[kwargs0]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_api_errors_fail_closed_without_retry[kwargs1]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_api_errors_fail_closed_without_retry[kwargs2]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_flags_and_readonly_diagnostic_block_both_mutations": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_order_search_exhausts_pages_and_rejects_cursor_loops": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[view]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[sell]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[discount]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[hold]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[refund]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[void]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[register_open]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[register_close]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[reports]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[admin]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_adapter::test_diagnostic_queries_only_without_database_writes": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[CASH]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[CARD]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[BANK]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_cashier_checkout_without_per_cart_admin_one_atomic_receipt[MIXED]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[FLAG_OFF]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[POLICY_OFF]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[NO_SELL]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[VERSION]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[PAUSED]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[WRONG_SHOP]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[UNKNOWN]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_gates_before_accepting_payment[REVIEW]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[LOST_RESPONSE]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[READBACK]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_no_print_until_verified_and_no_resend_recovery[POSTING]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[OFFLINE]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[PAUSED]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[UNKNOWN]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_hardware_failure_never_duplicates_or_reverses_finance[RENDER]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_scope_and_duplicate_recovery_require_admin": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_gate_default_and_staff_api_access": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_register_handover_float_count_and_variance": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_browser_cashier_checkout_refresh_status_and_next_sale": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_admin_browser_scope_and_gate_off": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_readonly_preflight_no_writes_or_remote_calls": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_switch_off_holds_existing_create_and_receipt_without_replay": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_pos_daily::test_daily_admin_policy_revision_rejects_pending_financial_binding": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_first_second_order_and_disabled_global": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DRAFT-True-0-0]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[AWAITING_PAYMENT-False-0-0]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-False-0-0]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[CANCELLED-True-0-0]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[RETURNED-True-0-0]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-True-4500-0]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-True-1000-1]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_test_data_cod_and_refund_retains_other_qualifying_order": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[0771234567-+94771234567]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[+94771234567-+94771234567]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[94771234567-+94771234567]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[+442079460123-+442079460123]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[+14165550123-+14165550123]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[not a phone-None]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_ambiguous_identity_never_merges_and_suspension": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[PERCENT-10-4050.00]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[AMOUNT-450-4050.00]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[PRICE-4050-4050.00]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change0]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change1]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change2]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change3]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change4]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change5]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change6]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_exception_audit_overlap_and_price_changes": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[0-LOYALTY-450.00]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[200-LOYALTY-450.00]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[900-PROMOTION-0.00]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[450-PROMOTION-0.00]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_boundary_and_bulk_rules": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_crm_create_confirm_freeze_redemption_and_refund": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_migration_preview_approval_idempotency_and_source_change": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_permissions_and_cost_redaction": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_rule_version_history_and_live_profit_revalidation": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_order_promotion_allocation_tax_shipping_and_no_stacking": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_compare_at_public_promotion_requires_unstacked_fixed_price": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_no_other_variants_or_channels_or_stale_prices": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_confirmation_revalidates_and_draft_customer_change": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_migration_missing_identity_never_auto_links_phone": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_migration_changed_source_is_review_and_approval_expires": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_settings_permissions_and_disabled_default": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_duplicate_customer_membership_and_shopify_identity": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_bulk_failure_is_atomic_and_preview_has_no_writes": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_dashboard_and_csv_actual_values_and_export_auth": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_immutable_pricing_and_audit_history": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_quantity_limit_is_per_order_not_per_duplicate_line": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_client_cannot_forge_loyalty_or_price_or_cost": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_management_test_exclusion_does_not_modify_commercial_order": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_readonly_coverage_probe_has_no_customer_or_mutation_fields": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_finalization_checks_saved_totals_and_full_snapshot": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_existing_crm_confirmation_service_cannot_bypass_freeze": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_legacy_staff_management_does_not_auto_grant_new_loyalty_permissions": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[missing_live_line]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[product_id]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[variant_id]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_refund_reporting_matches_ledger_half_up_rounding": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_independent_loyalty_view_and_action_grants": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty::test_revoked_payment_evidence_keeps_immutable_savings_under_review": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty_postgres::test_additive_migration_and_rollback_preserve_legacy": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty_postgres::test_concurrent_activation_one_membership_one_activation_audit": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty_postgres::test_concurrent_rule_overlap_and_immutable_versions": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty_postgres::test_restartable_batched_migration_concurrent_execution": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_loyalty_postgres::test_freeze_and_worker_no_duplicate_redemption": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales::test_prospective_order_and_exact_idempotency": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_flags_and_direct_permissions": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_cross_staff_order_and_generic_endpoint_protection": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_disabled_account_and_revoked_assignment": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_registration_and_international_recipient": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_pending_payment_private_evidence_and_reference_dedup": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_multiple_independent_opportunities_and_commitments": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_order_from_exact_opportunity_and_original_attribution": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_reporting_no_payment_fanout_and_dates": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_targets_flags_permissions_and_overlap": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_gets_are_readonly_and_flags_do_not_activate_loyalty": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_confirmed_order_uses_existing_transitions_and_no_inventory_write": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[sales_channel-POS]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[crm_conversation_id-1]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[crm_lead_id-1]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[customer_id-None]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_admin_reassignment_never_moves_sales_credit": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_channel_settings_preserve_identity_and_version": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_financial_permission_revocation_and_no_legacy_order_leak": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_transaction_rollback_leaves_no_draft_or_attribution": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_quote_server_prices_and_stale_opportunity_version": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[today-extra0]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[yesterday-extra1]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[week-extra2]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[previous_week-extra3]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[month-extra4]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[previous_month-extra5]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[year-extra6]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[custom-extra7]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_distinct_target_cadences_and_edit": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_external_edit_stale_version_and_purchaser_protection": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_exact_barcode_search_and_duplicate_rejection": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_pipeline_scope_channel_and_account_filter": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_duplicate_shopify_order_not_double_counted_and_unknown_source_preserved": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_existing_finance_verifies_external_partial_claims_once": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_permission_and_capture_flag_revalidated_after_catalog_resolution": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[None]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[value1]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[value2]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[bad]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_disabled_optional_feature_hides_and_blocks_configuration[SALES_TARGETS_ENABLED-targets]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_disabled_optional_feature_hides_and_blocks_configuration[MULTI_CHANNEL_REPORTING_ENABLED-reports]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_aggregate_export_permission_and_formula_safety": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_reporting_requires_narrowing_instead_of_truncating_many_accounts": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-quote]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-create]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-edit]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-quote]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-create]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-edit]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-quote]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-create]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-edit]": {
+      "outcome": "passed",
+      "run": "focused.xml"
+    },
+    "tests.test_external_sales_refinement::test_exact_350_draft_edit_preserves_identity_and_has_no_side_effects": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_refinement::test_drafts_are_not_confirmed_receivables_and_confirm_is_explicit": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_refinement::test_scoped_mobile_filters_sort_and_colombo_midnight": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_refinement::test_draft_fulfillment_hidden_and_canonical_rejects_but_cod_preserved": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_refinement::test_readiness_uses_assigned_staff_without_obsolete_names": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_refinement::test_order_list_query_count_is_bounded_and_pagination_is_scoped": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_refinement::test_saved_confirmation_rechecks_gates_permissions_and_rolls_back_failure": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_postgres::test_migration_upgrade_empty_rollback_and_immutable_history": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_postgres::test_concurrent_same_and_distinct_order_capture": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_postgres::test_pending_claims_serialize_against_same_order": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_postgres::test_concurrent_overlapping_targets_have_one_winner": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_postgres::test_enforced_readonly_reporting_and_diagnostic": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_postgres::test_api_pos_and_external_same_variant_do_not_double_deduct": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_external_sales_postgres::test_two_distinct_assigned_representatives_capture_concurrently": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_customer_registration_pos::test_registered_pos_completion_shared_registry_and_next_cart_walk_in": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_customer_registration_pos::test_pos_selected_customer_id_mismatch_is_rejected_and_walkin_stays_anonymous": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_order_recipient_postgres::test_additive_recipient_backfill_and_rollback": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_staff_access_postgres::test_postgres_migrates_legacy_users_and_fences_simultaneous_admin_updates": {
+      "outcome": "passed",
+      "run": "migrations-rerun.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_ineligible_review_identifies_exact_customer_opportunity_order_with_gates_off": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params0]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params1]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params2]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params3]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params4]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params5]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_context_never_guesses_from_absent_or_invalid_selectors[params6]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_new_stage_and_missing_order_are_reviewable_but_not_sendable": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_multiple_opportunities_require_exact_selected_pointer_and_order_is_not_latest": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_conflicting_identities_do_not_produce_context_links[conversation]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_conflicting_identities_do_not_produce_context_links[customer]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_conflicting_identities_do_not_produce_context_links[json_order]": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_explicit_view_and_inbox_grants_and_scope_remain_required": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_postgres_context_is_readonly_and_ambiguity_fails_closed": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_payment_reminder_frontend_access::test_navigation_requires_companion_grants_without_send_permission": {
+      "outcome": "passed",
+      "run": "extra.xml"
+    },
+    "tests.test_meta_intelligence_browser::test_dashboard_tabs_states_and_scoped_sources[1440-900]": {
+      "outcome": "passed",
+      "run": "publication.xml"
+    },
+    "tests.test_meta_intelligence_browser::test_dashboard_tabs_states_and_scoped_sources[768-1024]": {
+      "outcome": "passed",
+      "run": "publication.xml"
+    },
+    "tests.test_meta_intelligence_browser::test_dashboard_tabs_states_and_scoped_sources[390-844]": {
+      "outcome": "passed",
+      "run": "publication.xml"
     },
     "tests.test_meta_intelligence::test_repeat_opportunity_without_new_click_does_not_reuse_first_touch": {
       "outcome": "passed",
