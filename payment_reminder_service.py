@@ -367,3 +367,36 @@ def overview(db,u,p=None):
     for row in rows:
         for reason in row['reasons']:reasons[reason]=reasons.get(reason,0)+1
     return {'counts':stats,'financial':{'confirmed_outstanding':str(sum(Decimal(r['outstanding']) for r in rows)),'unverified_claims':str(sum(Decimal(r['claims']) for r in rows)),'future_estimated':str(future)},'exclusion_reasons':reasons,'definitions':'Candidate counts are not eligible counts. Provider acceptance is not delivery. Claims and opportunity estimates are not collections or confirmed receivables.'}
+
+
+def inbox_template_previews(db, conversation, messages):
+    """Display-only projection of exact sent snapshots, never current policy or tokens."""
+    provider_ids = [m.whatsapp_message_id for m in messages
+                    if m.direction == 'outbound' and m.response_kind == 'payment_reminder'
+                    and m.whatsapp_message_id]
+    if not provider_ids:
+        return {}
+    result = {}
+    for op in db.query(Operation).filter(
+            Operation.conversation_id == conversation.id,
+            Operation.provider_id.in_(provider_ids)).all():
+        snapshot = op.snapshot or {}
+        if snapshot.get('recipient') != conversation.phone_number:
+            continue
+        config = snapshot.get('config') or {}
+        components = config.get('components') or []
+        header = [c['text'] for c in components if c.get('type') == 'HEADER'
+                  and isinstance(c.get('text'), str)]
+        footer = [c['text'] for c in components if c.get('type') == 'FOOTER'
+                  and isinstance(c.get('text'), str)]
+        buttons = []
+        index = config.get('button_index')
+        for component in components:
+            options = component.get('buttons') or []
+            if (component.get('type') == 'BUTTONS' and type(index) is int
+                    and 0 <= index < len(options)):
+                button = options[index]
+                if button.get('type') == 'FLOW' and isinstance(button.get('text'), str):
+                    buttons.append(button['text'])
+        result[op.provider_id] = {'header': header, 'footer': footer, 'buttons': buttons}
+    return result
