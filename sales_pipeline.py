@@ -150,6 +150,11 @@ def batch(db,rows,*,completion=False):
     for value in result:
         if value['id'] in metadata:
             a,c=metadata[value['id']];value.update(channel=c.code,channel_account_id=c.id,channel_account_name=c.name,original_creator_id=a.creator_id)
+    if settings.META_AD_ATTRIBUTION_ENABLED:
+        import meta_intelligence_service as ads
+        if ads.ready(db):
+            badges=ads.source_badges(db,[v['id'] for v in result])
+            for value in result:value['advertisement']=badges.get(value['id'])
     # Completion is a read-only board outcome, never a writable lead status.
     # Reuse canonical identity and financial/refund/reconciliation guards.
     from opportunity_identity import resolve_many
@@ -188,6 +193,8 @@ def filtered(items,p,u,*,include_closed=False):
     if p.get('date_type','created_at') not in {'created_at','payment_date','purchase_date','followup_date'}:raise HTTPException(422,'Choose a date type')
     def keep(v):
         if p.get('stage') and v['stage']!=p['stage']:return False
+        for key in ['ad_id','campaign_id','classification']:
+            if p.get(key) and (v.get('advertisement') or {}).get(key)!=p[key]:return False
         if p.get('lifecycle') and v.get('lifecycle',{}).get('classification')!=p['lifecycle']:return False
         if p.get('customer_type')=='returning' and v.get('lifecycle',{}).get('classification') not in {'PAID','REPEAT'}:return False
         if p.get('customer_type')=='new' and v.get('lifecycle',{}).get('classification')!='NEW':return False

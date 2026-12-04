@@ -151,6 +151,11 @@ def test_postgres_additive_migration_and_guarded_rollback(pg):
     with sessions() as db:assert db.query(SalesAttribution).count()==0
     with engine.begin() as conn:
         # Reconstruct the historical schema in dependency order; never CASCADE.
+        from meta_intelligence_models import Base as MetaBase
+        meta_tables=[MetaBase.metadata.tables[name] for name in ('meta_intelligence_audit','meta_intelligence_policy','meta_conversion_attempts','meta_purchase_intents','meta_opportunity_attribution','meta_referral_evidence')]
+        for table in meta_tables:
+            assert conn.execute(table.select().limit(1)).first() is None
+            table.drop(conn)
         from payment_reminder_models import Base
         reminder_tables=[Base.metadata.tables[name] for name in ('payment_reminder_events','payment_reminder_responses','payment_reminder_operations','payment_reminder_batches','payment_reminder_permissions','payment_reminder_policy')]
         for table in reminder_tables:
@@ -161,6 +166,7 @@ def test_postgres_additive_migration_and_guarded_rollback(pg):
             m.downgrade();m.upgrade();m.upgrade()
         SalesAttribution.__table__.create(conn)
         for table in reversed(reminder_tables):table.create(conn)
+        for table in reversed(meta_tables):table.create(conn)
     with sessions() as db:
         c=C(phone_number='94770000222');db.add(c);db.flush();l=Lead(customer_name='Synthetic migration',mobile=c.phone_number,whatsapp_conversation_id=c.id,status='NEW');db.add(l);db.flush();s.ensure(db,l,uid);db.commit()
     with engine.begin() as conn:

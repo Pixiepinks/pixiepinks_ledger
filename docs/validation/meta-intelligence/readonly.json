@@ -1,0 +1,61 @@
+{
+  "status": "READ_ONLY_CHECK_COMPLETE",
+  "migration": "20261204_68",
+  "schema_ready": true,
+  "tables": {
+    "meta_referral_evidence": true,
+    "meta_opportunity_attribution": true,
+    "meta_purchase_intents": true,
+    "meta_conversion_attempts": true,
+    "meta_intelligence_policy": true,
+    "meta_intelligence_audit": true
+  },
+  "flags": {
+    "META_AD_REFERRAL_CAPTURE_ENABLED": false,
+    "META_AD_ATTRIBUTION_ENABLED": false,
+    "META_CONVERSIONS_API_ENABLED": false,
+    "META_CONVERSIONS_LIVE_SEND_ENABLED": false,
+    "META_CONVERSIONS_AUTO_PURCHASE_ENABLED": false,
+    "META_MARKETING_API_ENABLED": false,
+    "META_AD_INSIGHTS_SYNC_ENABLED": false,
+    "META_AD_INTELLIGENCE_DASHBOARD_ENABLED": false,
+    "META_CONVERSIONS_HISTORICAL_BACKFILL_ENABLED": false
+  },
+  "database_write_count": 0,
+  "external_api_request_count": 0,
+  "live_ready": false,
+  "blockers": [
+    "OFFICIAL_API_CONTRACT_UNVERIFIED",
+    "DATASET_WABA_ASSOCIATION_UNVERIFIED",
+    "SHOPIFY_DUPLICATE_OWNERSHIP_UNVERIFIED"
+  ],
+  "captured_referrals": 0,
+  "valid_attributions": 0,
+  "event_delivery_status_counts": {},
+  "eligible_purchase_intents": 0,
+  "duplicate_risk": 0,
+  "missing_attribution": 0,
+  "marketing_configuration": {
+    "enabled": false,
+    "configured": false,
+    "errors": [
+      "MISSING_ACCOUNT_ID",
+      "MISSING_ACCESS_TOKEN"
+    ],
+    "account_id": null,
+    "token_present": false,
+    "graph_version": "v26.0"
+  },
+  "advertising_statistics_available": false,
+  "asset_configuration_presence": {
+    "app_id": false,
+    "business_id": false,
+    "waba_id": false,
+    "phone_id": false,
+    "account_id": false,
+    "dataset_id": false
+  },
+  "pending_conversions": 0,
+  "conversions_credentials_present": false,
+  "transaction_read_only": true
+}

@@ -1297,3 +1297,5 @@ from external_sales_models import SalesChannelAccount,SalesChannelStaff,SalesAtt
 
 # Additive prospective reminder metadata; no startup configuration or sends.
 from payment_reminder_models import (PaymentReminderPolicy,PaymentReminderPermission,PaymentReminderBatch,PaymentReminderOperation,PaymentReminderResponse,PaymentReminderEvent)
+
+from meta_intelligence_models import (MetaReferralEvidence,MetaOpportunityAttribution,MetaPurchaseIntent,MetaConversionAttempt,MetaIntelligencePolicy,MetaIntelligenceAudit)

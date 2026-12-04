@@ -47,7 +47,7 @@ def test_prospective_order_and_exact_idempotency(external):
     with v.sessions() as db:
         o=db.query(SalesOrder).one();a=db.query(A).filter_by(order_id=o.id).one()
         assert o.sales_channel=='EXTERNAL' and not o.crm_conversation_id and o.created_by=='quick-admin' and a.creator_id==v.uid
-        assert o.internal_order_number.startswith('SO-') and db.query(Customer).count()==1
+        assert o.internal_order_number==f'PP-{o.id:06d}' and db.query(Customer).count()==1
         assert db.query(SalesPayment).count()==db.query(JournalEntry).count()==db.query(SalesFulfillment).count()==0
     assert not v.sends
 
