@@ -1,0 +1,63 @@
+"""Durable local preparation and guarded delivery. No provider IO in business transactions."""
+from datetime import datetime,timedelta
+import secrets
+from sqlalchemy import or_
+from meta_intelligence_models import MetaPurchaseIntent as Intent,MetaConversionAttempt as Attempt
+from meta_intelligence_service import eligibility,ready
+from models import SalesOrder
+from settings import settings
+import meta_conversions_client as client
+
+RETRYABLE={'RATE_LIMIT','REJECTED_TEMPORARY'}
+def enabled():return settings.META_AD_ATTRIBUTION_ENABLED and settings.META_CONVERSIONS_API_ENABLED and settings.META_CONVERSIONS_AUTO_PURCHASE_ENABLED
+
+def verified_configuration(db,snapshot):
+    # Dataset/WABA permission evidence cannot yet be established. Neither saved
+    # identifiers nor an administrator checkbox may self-attest this readiness.
+    # A reviewed official verification adapter is required before this can pass.
+    return False
+
+def tick(sessions,sender=None):
+    if not enabled():return False
+    with sessions() as db:
+        if not ready(db):return False
+        stale=db.query(Intent).filter(Intent.status=='PROCESSING',Intent.processing_at<datetime.utcnow()-timedelta(minutes=10)).with_for_update(skip_locked=True).first()
+        if stale:
+            stale.status='REQUIRES_RECONCILIATION';stale.reason='PROCESS_CRASH_UNCERTAIN';db.add(Attempt(intent_id=stale.id,number=stale.attempts,outcome=stale.status,code=stale.reason));db.commit();return True
+        candidate=db.query(Intent.id).filter(Intent.status.in_(['PENDING','FAILED_RETRYABLE']),or_(Intent.next_at.is_(None),Intent.next_at<=datetime.utcnow())).order_by(Intent.created_at).first()
+        if not candidate:return False
+        # Commercial order -> outbox is the same order as payment transition hooks.
+        oid=db.query(Intent.order_id).filter_by(id=candidate[0]).scalar()
+        order=db.query(SalesOrder).filter_by(id=oid).with_for_update(skip_locked=True).first()
+        if not order:return False
+        row=db.query(Intent).filter_by(id=candidate[0]).with_for_update(skip_locked=True).first()
+        if not row or row.status not in {'PENDING','FAILED_RETRYABLE'}:return False
+        snapshot,error=eligibility(db,order)
+        if error:
+            row.status='BLOCKED_DUPLICATE_RISK' if error=='CROSS_CHANNEL_DUPLICATE_RISK' else 'BLOCKED_MISSING_ATTRIBUTION' if error=='MISSING_ATTRIBUTION' else 'SUPPRESSED'
+            row.reason=error;db.commit();return True
+        if not (settings.META_CONVERSIONS_LIVE_SEND_ENABLED and client.DOCUMENTATION_VERIFIED and client.SUBMISSION_WINDOW_SECONDS and verified_configuration(db,snapshot)):
+            row.status='BLOCKED_CONFIGURATION';row.reason='LIVE_GATE_OR_OFFICIAL_CONTRACT_UNVERIFIED';row.snapshot=snapshot;db.commit();return True
+        if datetime.utcnow()-row.event_time>timedelta(seconds=client.SUBMISSION_WINDOW_SECONDS and verified_configuration(db,snapshot)):row.status='EXPIRED';row.reason='SUBMISSION_WINDOW_EXPIRED';db.commit();return True
+        if row.attempts>=5:row.status='FAILED_PERMANENT';row.reason='RETRY_LIMIT';db.commit();return True
+        if row.attempts and row.snapshot and row.snapshot!=snapshot:
+            row.status='REQUIRES_RECONCILIATION';row.reason='FROZEN_PURCHASE_CHANGED';db.commit();return True
+        row.snapshot=snapshot;row.status='PROCESSING';row.processing_at=datetime.utcnow();row.attempts+=1
+        eid=row.id;attempt=row.attempts
+        # Claim is committed before IO. A kill-switch change still prevents sending.
+        db.commit()
+        if not settings.META_CONVERSIONS_LIVE_SEND_ENABLED:
+            outcome='REQUIRES_RECONCILIATION';code='KILL_SWITCH_AFTER_CLAIM'
+        else:
+            try:
+                result=(sender or client.send)(row,snapshot)
+                code=result if result in {'ACCEPTED','RATE_LIMIT','REJECTED_TEMPORARY','TOKEN_EXPIRED','PERMISSION_DENIED','INVALID_PAYLOAD'} else 'UNCERTAIN'
+            except Exception:code='UNCERTAIN'
+            outcome='ACCEPTED_BY_API' if code=='ACCEPTED' else 'FAILED_RETRYABLE' if code in RETRYABLE else 'BLOCKED_CONFIGURATION' if code in {'TOKEN_EXPIRED','PERMISSION_DENIED'} else 'FAILED_PERMANENT' if code=='INVALID_PAYLOAD' else 'REQUIRES_RECONCILIATION'
+    with sessions() as db:
+        row=db.query(Intent).filter_by(id=eid).with_for_update().one()
+        if row.status!='PROCESSING' or row.attempts!=attempt:return False
+        row.status=outcome;row.reason=code
+        row.next_at=datetime.utcnow()+timedelta(seconds=min(3600,30*2**attempt)+secrets.randbelow(30)) if outcome=='FAILED_RETRYABLE' else None
+        db.add(Attempt(intent_id=eid,number=attempt,outcome=outcome,code=code));db.commit()
+    return True

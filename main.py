@@ -376,6 +376,7 @@ def _store_conversation_message(
     created_at: datetime | None = None,
     attachment_metadata: dict | None = None,
     referral_metadata: dict | None = None,
+    referral_account: dict | None = None,
     reply_to_whatsapp_message_id: str | None = None,
     processed_record: ProcessedWhatsAppMessage | None = None,
     consent_button_id: str | None = None,
@@ -452,6 +453,14 @@ def _store_conversation_message(
                     question_text=False  # Customer control commands are never delivery-detail answers.
                 active_question=customer_questions.latest(db,conversation.id)
                 if active_question:ad_flow_service.guard_run(db,active_question,conversation)
+                if referral_metadata is not None and settings.META_AD_REFERRAL_CAPTURE_ENABLED:
+                    # Optional local evidence failure must not lose the inbound message.
+                    try:
+                        with db.begin_nested():
+                            import meta_intelligence_service
+                            meta_intelligence_service.capture(db,conversation,message,referral_metadata,referral_account,verified=bool(settings.META_APP_SECRET))
+                    except Exception:
+                        logging.getLogger(__name__).warning('Optional Meta referral evidence unavailable')
                 if referral_metadata is not None:
                     import ad_assignment_service
                     ad_assignment_service.inbound(db,conversation,message,referral_metadata,verified=bool(settings.META_APP_SECRET))
@@ -1571,6 +1580,8 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
             if not isinstance(value, dict):
                 continue
 
+            account_metadata=value.get('metadata') if isinstance(value.get('metadata'),dict) else {}
+            referral_account={'waba_id':entry.get('id'),'phone_id':account_metadata.get('phone_number_id')}
             contacts = value.get("contacts")
             profile_names = {
                 contact.get("wa_id"): contact.get("profile", {}).get("name")
@@ -1751,7 +1762,7 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
                             media_id=metadata["media_id"] if is_audio and metadata else None,
                             media_mime_type=metadata.get("mime_type") if is_audio and metadata else None,
                             created_at=received_at, attachment_metadata=metadata,
-                            referral_metadata=referral_metadata, reply_to_whatsapp_message_id=reply_id, processed_record=record,
+                            referral_metadata=referral_metadata, referral_account=referral_account, reply_to_whatsapp_message_id=reply_id, processed_record=record,
                         )
                     if result == "failed":
                         raise HTTPException(status_code=503, detail="Media metadata registration unavailable")
@@ -1775,7 +1786,7 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
                         result = _store_conversation_message(
                             sender, "inbound", cleaned_body or f"{message_type.title()} message",
                             customer_name=profile_name, whatsapp_message_id=message_id,
-                            created_at=received_at, referral_metadata=referral_metadata,
+                            created_at=received_at, referral_metadata=referral_metadata, referral_account=referral_account,
                             reply_to_whatsapp_message_id=reply_id, processed_record=record,
                         )
                     if result in {"duplicate", "stored_delivery"}:
@@ -4929,3 +4940,23 @@ app.include_router(external_sales_router(get_db,require_user,_require_csrf,_csrf
 
 from payment_reminder_routes import build_router as build_payment_reminder_router
 app.include_router(build_payment_reminder_router(get_db,require_user,_require_csrf,_csrf_token,templates))
+
+import meta_intelligence_events  # default-off local transactional hooks
+from meta_intelligence_routes import build_router as build_meta_intelligence_router
+app.include_router(build_meta_intelligence_router(get_db,require_user,_require_csrf,_csrf_token,templates))
+
+_meta_intelligence_stop=threading.Event()
+_meta_intelligence_thread=None
+@app.on_event('startup')
+def _start_meta_intelligence_worker():
+    global _meta_intelligence_thread
+    if not ((settings.META_AD_ATTRIBUTION_ENABLED and settings.META_CONVERSIONS_API_ENABLED and settings.META_CONVERSIONS_AUTO_PURCHASE_ENABLED)
+            or (settings.META_MARKETING_API_ENABLED and settings.META_AD_INSIGHTS_SYNC_ENABLED)):return
+    import meta_intelligence_worker
+    _meta_intelligence_stop.clear()
+    _meta_intelligence_thread=threading.Thread(target=meta_intelligence_worker.worker,args=(SessionLocal,_meta_intelligence_stop),daemon=True,name='meta-intelligence')
+    _meta_intelligence_thread.start()
+@app.on_event('shutdown')
+def _stop_meta_intelligence_worker():
+    _meta_intelligence_stop.set()
+    if _meta_intelligence_thread:_meta_intelligence_thread.join(timeout=2)

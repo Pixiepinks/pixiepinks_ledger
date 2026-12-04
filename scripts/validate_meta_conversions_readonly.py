@@ -1,0 +1,35 @@
+"""No startup import; production command enforces PostgreSQL read-only transactions."""
+import json
+from sqlalchemy import text,inspect,func
+from database import SessionLocal
+from meta_intelligence_models import MetaReferralEvidence as Evidence,MetaOpportunityAttribution as Attribution,MetaPurchaseIntent as Intent
+from meta_intelligence_service import flags
+
+def validate(db):
+    tables=inspect(db.connection()).get_table_names()
+    names=['meta_referral_evidence','meta_opportunity_attribution','meta_purchase_intents','meta_conversion_attempts','meta_intelligence_policy','meta_intelligence_audit']
+    schema=all(n in tables for n in names)
+    result={'status':'READ_ONLY_CHECK_COMPLETE','migration':db.execute(text('SELECT version_num FROM alembic_version')).scalar() if 'alembic_version' in tables else None,'schema_ready':schema,'tables':{n:n in tables for n in names},'flags':flags(),'database_write_count':0,'external_api_request_count':0,'live_ready':False,'blockers':['OFFICIAL_API_CONTRACT_UNVERIFIED','DATASET_WABA_ASSOCIATION_UNVERIFIED','SHOPIFY_DUPLICATE_OWNERSHIP_UNVERIFIED']}
+    if schema:
+        result.update(captured_referrals=db.query(Evidence).count(),valid_attributions=db.query(Attribution).filter_by(classification='PAID_META_CONFIRMED').count(),event_delivery_status_counts=dict(db.query(Intent.status,func.count()).group_by(Intent.status)),eligible_purchase_intents=db.query(Intent).count(),duplicate_risk=db.query(Intent).filter_by(status='BLOCKED_DUPLICATE_RISK').count(),missing_attribution=db.query(Intent).filter_by(status='BLOCKED_MISSING_ATTRIBUTION').count())
+    from meta_ads_client import configuration_status
+    result['marketing_configuration']=configuration_status()
+    if 'meta_ads_daily' in tables:
+        from meta_ads_models import MetaAdsDaily
+        result['advertising_statistics_available']=db.query(MetaAdsDaily.id).first() is not None
+    else:result['advertising_statistics_available']=False
+    if schema:
+        from meta_intelligence_models import MetaIntelligencePolicy
+        policy=db.get(MetaIntelligencePolicy,1)
+        result['asset_configuration_presence']={key:bool(policy and policy.data.get(key)) for key in ['app_id','business_id','waba_id','phone_id','account_id','dataset_id']}
+        result['pending_conversions']=db.query(Intent).filter(Intent.status.in_(['PENDING','FAILED_RETRYABLE'])).count()
+    result['conversions_credentials_present']=bool(__import__('settings').settings.META_WHATSAPP_ACCESS_TOKEN)
+    return result
+
+def main():
+    with SessionLocal() as db:
+        if db.bind.dialect.name!='postgresql':raise RuntimeError('PostgreSQL required for enforced read-only production diagnostic')
+        db.execute(text('SET TRANSACTION READ ONLY'));db.execute(text("SET LOCAL statement_timeout='15s'"))
+        result=validate(db);result['transaction_read_only']=db.execute(text('SHOW transaction_read_only')).scalar()=='on'
+        print(json.dumps(result,default=str,indent=2));db.rollback()
+if __name__=='__main__':main()

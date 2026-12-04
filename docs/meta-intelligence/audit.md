@@ -1,0 +1,19 @@
+# Preliminary audit — 4 December 2026
+
+Inspected main 53abed6 (merged PR243); GitHub reports no open PRs. Existing worktrees/branches were preserved. Actual latest Alembic head is 20261203_67. No production access or mutations were used.
+
+Existing reusable components:
+
+* Signed main.py webhook; provider-message idempotency and same-transaction referral storage. WhatsAppMessageReferral already retains allowlisted CTWA click IDs, numeric/source metadata, display text/media URLs and capture time. Existing Inbox cards and private preview routes protect media URLs; extend rather than duplicate these.
+* ad_assignment_service and ad_flow_service consume referrals for staff routing/flows; leave them unchanged. Capture lacks immutable WABA/phone/conversation context. Preserve WhatsApp message timestamps and window calculations.
+* opportunity_identity.resolve_many is canonical identity authority; explicit opportunity/order/conversation mappings and reviewed identity records, with conflicting identities quarantined. No phone/name/suggested-match ownership inference.
+* customer_lifecycle.purchase and loyalty_service.financial establish verified local or reconciled imported financial evidence, full-payment/refund/uncertain-operation guards. Payment status labels alone are insufficient. Payment changes and imported Shopify status changes enter SalesOrder/SalesPayment flush transactions. Reuse transaction hooks/outbox pattern in loyalty_events; no provider IO during flush.
+* POS and external sales have distinct canonical channels/financial workflows. Overseas purchaser and delivery recipient fields are independent; attribution must follow the original conversation/order, never recipient phone.
+* Existing meta_ads_client is GET-only, paginated/bounded, ads_read scoped, sanitized and rate-limit aware; MetaAdsDaily/MetaAdsSync and meta_ads_worker already cache account timezone/currency and daily metrics. Existing meta_ads_report uses a documented local 30-day reporting heuristic and verified receipts. That heuristic is NOT proof of Meta Business Messaging submission eligibility.
+* Existing staff_access roles/permissions, module routers, CSRF, default-off settings and in-process retail worker are available. Existing reporting dashboard must remain operational. New intelligence must distinguish cached Meta metrics and CRM calculations.
+
+Duplicate risks: Shopify Pixel/CAPI merchant configuration cannot be inspected from local source. An order mirrored into Shopify may already report Purchase; different datasets/sources cannot be assumed to deduplicate. Live CRM reporting for mirrored orders must stay blocked until explicit evidence of reporting ownership is reviewed. POS, organic web and external channels must not become WhatsApp conversions by customer similarity. Existing accepted submissions are never blindly retried after uncertain transport outcomes.
+
+Documentation verification limitation: direct official Business Messaging CAPI, WhatsApp referral webhook, Ads Insights and Business Tools Terms URLs were attempted on 4 December 2026; environment proxy denied access. Do not claim current event types, timestamp windows, dataset association or deduplication verified. Implement safe local capture/attribution/intents/reporting and mocked transport, with a code-level live documentation gate until verified evidence is available. This is a genuine activation blocker, not grounds to stop local implementation. No live verification, test event, asset creation or campaign modification is authorized.
+
+Publication review also compared the retained Meta/referral development refs: feature/meta-ads-analytics (8199027), fix/meta-ads-sync-diagnostics (4e10faf), feature/ad-staff-assignment (9541907), feature/ad-saved-flow-automation (f398cf2), and codex/whatsapp-leads-ad-attribution / ad-referral phases5a/5b/5c are all ancestors of inspected main. No relevant unmerged implementation was overwritten or duplicated.

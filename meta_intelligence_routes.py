@@ -1,0 +1,202 @@
+"""Authorized, no-store local reporting; explicit CSRF-protected administrative actions."""
+from datetime import datetime
+import json
+import re
+from fastapi import APIRouter,Depends,Request,HTTPException
+from fastapi.responses import JSONResponse,Response
+from sqlalchemy import inspect,func
+from settings import settings
+from staff_access import managed_grant
+from meta_intelligence_models import MetaPurchaseIntent as Intent,MetaReferralEvidence as Evidence,MetaOpportunityAttribution as Attribution,MetaIntelligencePolicy as Policy,MetaIntelligenceAudit as Audit,MetaConversionAttempt as Attempt
+import meta_intelligence_service as service
+import meta_intelligence_report as reporting
+import meta_conversions_client as contract
+
+
+def can_view(user):return bool(user.is_active and (user.role=='ADMIN' or user.role=='SALES_MANAGER' and managed_grant(user,'ad_analytics')))
+def readiness(db):
+    policy=db.get(Policy,1)
+    raw=policy.data if policy else {}
+    configuration={key:value for key,value in raw.items() if key in {'app_id','business_id','waba_id','phone_id','account_id','dataset_id'} and isinstance(value,str) and (not value or re.fullmatch('[0-9]{1,40}',value))}
+    thresholds=raw.get('thresholds') or {}
+    configuration['thresholds']={key:value for key,value in thresholds.items() if key in {'minimum_paid_orders','minimum_inquiries','strong_roas'} and isinstance(value,(int,str)) and re.fullmatch(r'[0-9]+(?:\.[0-9]+)?',str(value))} if isinstance(thresholds,dict) else {}
+    return {'flags':service.flags(),'configuration':configuration,'policy_version':policy.version if policy else 0,
+        'credentials_present':bool(settings.META_WHATSAPP_ACCESS_TOKEN),'graph_version':settings.META_GRAPH_API_VERSION,
+        'official_contract_verified':contract.DOCUMENTATION_VERIFIED,'live_ready':False,'events_manager_verification':'ADMINISTRATOR_VERIFICATION_REQUIRED',
+        'purchase_optimization':'UNCONFIRMED','blockers':['OFFICIAL_BUSINESS_MESSAGING_DOCUMENTATION_UNVERIFIED','DATASET_WABA_ASSOCIATION_UNVERIFIED','SHOPIFY_PURCHASE_OWNERSHIP_UNVERIFIED'],
+        'database_write_count':0,'external_api_requests':0}
+
+def public_event(db,row,detail=False,order=None):
+    from models import SalesOrder
+    order=order or db.get(SalesOrder,row.order_id)
+    result={'id':row.id,'reference':order.internal_order_number if order else None,'order_id':row.order_id,'event_time':row.event_time.isoformat()+'Z','status':row.status,'reason':row.reason,'attempts':row.attempts,'value':(row.snapshot or {}).get('value'),'currency':(row.snapshot or {}).get('currency')}
+    if detail:
+        result['attempt_history']=[{'number':v.number,'outcome':v.outcome,'code':v.code,'at':v.created_at.isoformat()+'Z'} for v in db.query(Attempt).filter_by(intent_id=row.id).order_by(Attempt.number)]
+        result['preview']=contract.payload(row,row.snapshot,masked=True) if row.snapshot and row.snapshot.get('ctwa_clid') else {'status':'NO_ELIGIBLE_PAYLOAD'}
+    return result
+
+def build_router(get_db,require_user,csrf,csrf_token,templates):
+    r=APIRouter()
+    def viewer(user=Depends(require_user)):
+        if not settings.META_AD_INTELLIGENCE_DASHBOARD_ENABLED:raise HTTPException(404,'Advertisement Intelligence disabled')
+        if not can_view(user):raise HTTPException(403,'Management advertising report permission required')
+        return user
+    def admin(user=Depends(viewer)):
+        if user.role!='ADMIN':raise HTTPException(403,'Administrator required')
+        return user
+    def schema(db):
+        if not service.ready(db):raise HTTPException(409,'Meta Intelligence migration required')
+    async def body(request):
+        raw=await request.body()
+        if len(raw)>16000:raise HTTPException(413,'Request too large')
+        try:return json.loads(raw)
+        except (ValueError,UnicodeDecodeError):raise HTTPException(422,'JSON object required') from None
+    def response(value):return JSONResponse(value,headers={'Cache-Control':'private, no-store'})
+    @r.get('/crm/advertisement-intelligence')
+    def page(request:Request,user=Depends(viewer)):
+        return templates.TemplateResponse('meta_intelligence.html',{'request':request,'user':user,'page_title':'Advertisement Intelligence','csrf_token':csrf_token(request),'meta_admin':user.role=='ADMIN'},headers={'Cache-Control':'private, no-store'})
+    @r.get('/api/meta-intelligence/report')
+    def report(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',db=Depends(get_db),user=Depends(viewer)):
+        schema(db);return response(reporting.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort))
+    @r.get('/api/meta-intelligence/export')
+    def export(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',db=Depends(get_db),user=Depends(viewer)):
+        import csv,io
+        from meta_ads_routes import csv_cell
+        schema(db);data=reporting.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort)
+        output=io.StringIO();writer=csv.writer(output)
+        fields=['id','name','campaign','spend','inquiries','paid_orders','revenue','cost_per_sale','roas','performance']
+        writer.writerow(fields)
+        for row in data['rows']:writer.writerow([csv_cell(row.get(k)) for k in fields])
+        return Response(output.getvalue(),media_type='text/csv',headers={'Cache-Control':'private, no-store','Content-Disposition':'attachment; filename="advertisement-intelligence-page.csv"'})
+    @r.get('/api/meta-intelligence/events-export')
+    def event_export(db=Depends(get_db),user=Depends(admin)):
+        schema(db)
+        return response({'scope':'Most recent 50 local events; no raw identifiers or provider responses','rows':[{'id':r.id,'order_id':r.order_id,'event_time':r.event_time.isoformat()+'Z','status':r.status,'attempts':r.attempts,'reason':r.reason} for r in db.query(Intent).order_by(Intent.event_time.desc()).limit(50)]})
+    @r.get('/api/meta-intelligence/settings')
+    def configuration(db=Depends(get_db),user=Depends(admin)):
+        schema(db);return response(readiness(db))
+    @r.post('/api/meta-intelligence/settings')
+    async def save(request:Request,db=Depends(get_db),user=Depends(admin)):
+        schema(db);csrf(request);p=await body(request)
+        if not isinstance(p,dict) or set(p)!={'version','configuration'} or type(p['version']) is not int or not isinstance(p['configuration'],dict):raise HTTPException(422,'Version and configuration required')
+        config=p['configuration'];allowed={'app_id','business_id','waba_id','phone_id','account_id','dataset_id','thresholds'}
+        thresholds=config.get('thresholds',{})
+        if not isinstance(thresholds,dict) or set(thresholds)-{'minimum_paid_orders','minimum_inquiries','strong_roas'}:raise HTTPException(422,'Invalid performance thresholds')
+        try:
+            if not 30<=int(thresholds.get('minimum_paid_orders',30))<=1000 or not 100<=int(thresholds.get('minimum_inquiries',100))<=10000 or not 1<=float(thresholds.get('strong_roas',3))<=100:raise ValueError()
+        except (ValueError,TypeError,OverflowError):raise HTTPException(422,'Performance sample/ROAS thresholds outside supported bounds') from None
+        if set(config)-allowed or any(not isinstance(v,str) or not re.fullmatch('[0-9]{1,40}',v) for k,v in config.items() if k!='thresholds' and v!=''):raise HTTPException(422,'Only numeric Meta asset identifiers are accepted; credentials belong in secret storage')
+        row=db.query(Policy).filter_by(id=1).with_for_update().first()
+        if (row.version if row else 0)!=p['version']:raise HTTPException(409,'Configuration changed; reload')
+        if not row:row=Policy(id=1,version=0);db.add(row)
+        row.data=config;row.version+=1;service.audit(db,user,'CONFIGURATION_SAVED',version=row.version,keys=sorted(config))
+        from sqlalchemy.exc import IntegrityError
+        try:db.commit()
+        except IntegrityError:
+            db.rollback();raise HTTPException(409,'Concurrent configuration update; reload') from None
+        return response(readiness(db))
+    @r.get('/api/meta-intelligence/events')
+    def events(q:str='',offset:int=0,db=Depends(get_db),user=Depends(admin)):
+        schema(db)
+        if len(q)>100 or not 0<=offset<=100000:raise HTTPException(422,'Invalid search/page')
+        query=db.query(Intent)
+        if q:
+            from models import SalesOrder
+            from sqlalchemy import or_
+            query=query.join(SalesOrder,SalesOrder.id==Intent.order_id).filter(or_(Intent.id.contains(q),SalesOrder.internal_order_number.contains(q)))
+        from models import SalesOrder
+        rows=query.order_by(Intent.event_time.desc()).offset(offset).limit(50).all()
+        orders={o.id:o for o in db.query(SalesOrder).filter(SalesOrder.id.in_([v.order_id for v in rows] or [-1]))}
+        return response({'total':query.count(),'rows':[public_event(db,v,order=orders.get(v.order_id)) for v in rows]})
+    @r.get('/api/meta-intelligence/events/{eid}')
+    def event(eid:str,db=Depends(get_db),user=Depends(admin)):
+        schema(db);row=db.get(Intent,eid)
+        if not row:raise HTTPException(404,'Event not found')
+        return response(public_event(db,row,True))
+    @r.post('/api/meta-intelligence/events/{eid}/{action}')
+    async def action(eid:str,action:str,request:Request,db=Depends(get_db),user=Depends(admin)):
+        schema(db);csrf(request);p=await body(request);reason=p.get('reason') if isinstance(p,dict) else None
+        if not isinstance(reason,str) or not 10<=len(reason.strip())<=500:raise HTTPException(422,'Document the actual review reason (10–500 characters)')
+        row=db.query(Intent).filter_by(id=eid).with_for_update().first()
+        if not row:raise HTTPException(404,'Event not found')
+        if action=='suppress' and row.status not in {'PROCESSING','ACCEPTED_BY_API'}:row.status='SUPPRESSED';row.reason='ADMINISTRATOR_SUPPRESSED'
+        elif action=='recheck' and row.attempts==0 and row.status in {'BLOCKED_CONFIGURATION','BLOCKED_MISSING_ATTRIBUTION','BLOCKED_DUPLICATE_RISK'}:row.status='PENDING';row.reason='ADMINISTRATOR_RECHECK'
+        elif action=='retry' and row.status=='FAILED_RETRYABLE' and row.attempts<5:row.next_at=datetime.utcnow()
+        else:raise HTTPException(409,'No safe action available; accepted or uncertain events cannot be replayed')
+        service.audit(db,user,'EVENT_'+action.upper(),event_id=eid,reason=reason.strip());db.commit();return response(public_event(db,row))
+    @r.get('/api/meta-intelligence/backfill-preview')
+    def backfill(db=Depends(get_db),user=Depends(admin)):
+        from models import WhatsAppMessageReferral,SalesOrder
+        schema(db);return response({'mode':'PREVIEW_ONLY','historical_referrals':db.query(WhatsAppMessageReferral).count(),'retained_signed_contexts':db.query(Evidence).count(),'referrals_missing_click':db.query(WhatsAppMessageReferral).filter(WhatsAppMessageReferral.ctwa_clid.is_(None)).count(),'orders_mirrored_to_shopify':db.query(SalesOrder).filter(SalesOrder.shopify_order_id.is_not(None)).count(),'existing_intents':db.query(Intent).count(),'submission_window':'UNVERIFIED_NO_HISTORICAL_SUBMISSION','database_write_count':0,'external_api_requests':0})
+    @r.get('/api/meta-intelligence/orders/{order_id}/attribution')
+    def attribution_review(order_id:int,db=Depends(get_db),user=Depends(admin)):
+        schema(db)
+        from sales_pipeline_models import SalesOpportunity
+        from opportunity_identity import resolve_many
+        rows=db.query(SalesOpportunity).filter_by(order_id=order_id).limit(2).all()
+        if len(rows)!=1:raise HTTPException(409,'An exact unique opportunity is required')
+        o=rows[0];identity=resolve_many(db,[o])[o.id]
+        if identity['identity_conflicts']:raise HTTPException(409,'Canonical identity requires reconciliation')
+        row=db.get(Attribution,o.id);intent=db.query(Intent).filter_by(order_id=order_id).first()
+        candidates=db.query(Evidence).filter(Evidence.conversation_id==o.conversation_id,Evidence.occurred_at<=o.created_at,Evidence.occurred_at>=o.created_at-service.WINDOW).order_by(Evidence.occurred_at.desc()).limit(50).all()
+        consumed={v for v, in db.query(Attribution.last_referral_id).filter(Attribution.opportunity_id!=o.id,Attribution.last_referral_id.is_not(None))}
+        return response({'opportunity_id':o.id,'version':row.version if row else 0,'frozen':bool(intent and intent.attempts),
+            'classification':row.classification if row else 'UNKNOWN_SOURCE','candidates':[{'id':v.id,'ad_id':v.data.get('source_id'),'headline':v.data.get('headline'),'occurred_at':v.occurred_at.isoformat()+'Z'} for v in candidates if v.id not in consumed and v.data.get('ctwa_clid') and v.data.get('source_type')=='ad']})
+    @r.post('/api/meta-intelligence/attribution/{oid}')
+    async def reconcile(oid:int,request:Request,db=Depends(get_db),user=Depends(admin)):
+        schema(db);csrf(request);p=await body(request)
+        if not isinstance(p,dict) or set(p)!={'referral_id','version','reason'} or type(p['referral_id']) is not int or type(p['version']) is not int or not isinstance(p['reason'],str) or not 10<=len(p['reason'].strip())<=500:raise HTTPException(422,'Reviewed evidence, version and actual audit reason required')
+        from sales_pipeline_models import SalesOpportunity
+        from opportunity_identity import resolve_many
+        o=db.query(SalesOpportunity).filter_by(id=oid).with_for_update().first()
+        if not o:raise HTTPException(404,'Opportunity not found')
+        identity=resolve_many(db,[o])[oid]
+        click=db.get(Evidence,p['referral_id'])
+        if identity['identity_conflicts'] or not click or click.conversation_id!=o.conversation_id or click.data.get('source_type')!='ad' or not re.fullmatch('[0-9]{1,40}',click.data.get('source_id','')) or not click.data.get('ctwa_clid'):raise HTTPException(409,'Exact signed conversation/click evidence required')
+        if click.occurred_at>o.created_at or click.occurred_at<o.created_at-service.WINDOW:raise HTTPException(409,'Evidence outside local attribution window')
+        intent=db.query(Intent).filter_by(order_id=o.order_id).first() if o.order_id else None
+        if intent and intent.attempts:raise HTTPException(409,'Submitted or uncertain attribution is frozen')
+        row=db.get(Attribution,oid)
+        if (row.version if row else 0)!=p['version']:raise HTTPException(409,'Attribution changed; reload')
+        if db.query(Attribution).filter(Attribution.last_referral_id==click.id,Attribution.opportunity_id!=oid).first():raise HTTPException(409,'Click already belongs to another opportunity')
+        before={'first':row.first_referral_id,'last':row.last_referral_id,'classification':row.classification} if row else {}
+        if not row:row=Attribution(opportunity_id=oid,order_id=o.order_id,version=0);db.add(row)
+        row.first_referral_id=row.first_referral_id or click.id;row.last_referral_id=click.id;row.classification='PAID_META_CONFIRMED';row.reason='ADMINISTRATOR_REVIEWED_EXACT_EVIDENCE';row.version+=1
+        service.audit(db,user,'ATTRIBUTION_RECONCILED',opportunity_id=oid,before=before,referral_id=click.id,reason=p['reason'].strip());db.commit()
+        return response({'opportunity_id':oid,'version':row.version,'classification':row.classification})
+    @r.get('/api/meta-intelligence/conversations/{cid}/source')
+    def source(cid:int,opportunity:int|None=None,db=Depends(get_db),user=Depends(require_user)):
+        if not settings.META_AD_ATTRIBUTION_ENABLED:raise HTTPException(404,'Attribution disabled')
+        import conversation_access as access
+        from sales_pipeline_models import SalesOpportunity
+        from staff_access import allowed
+        if not user.is_active or not allowed(user,'whatsapp'):raise HTTPException(403,'Inbox permission required')
+        schema(db);access.require_visible(db,user,cid)
+        query=db.query(SalesOpportunity).filter_by(conversation_id=cid)
+        row=query.filter_by(id=opportunity).first() if opportunity else query.filter_by(active_conversation_id=cid).first()
+        if opportunity and not row:raise HTTPException(404,'Opportunity does not belong to conversation')
+        history=db.query(Evidence).filter_by(conversation_id=cid).order_by(Evidence.occurred_at.desc()).limit(20).all()
+        return response({'conversation_id':cid,'opportunity_id':row.id if row else None,'source':service.source_badges(db,[row.id]).get(row.id) if row else None,
+            'history':[{'headline':v.data.get('headline'),'ad_id':v.data.get('source_id'),'received_at':v.occurred_at.isoformat()+'Z'} for v in history]})
+    @r.post('/api/meta-intelligence/verify-ads-read')
+    async def verify_ads(request:Request,db=Depends(get_db),user=Depends(admin)):
+        csrf(request)
+        if not settings.META_MARKETING_API_ENABLED:raise HTTPException(409,'Marketing API gate is off')
+        from meta_ads_client import Client,AdsError
+        c=None
+        try:
+            c=Client();account=c.verify()
+            service.audit(db,user,'ADS_READ_PERMISSION_CHECK',api_requests=c.diagnostics.get('api_requests',0));db.commit()
+            return response({'ads_read_verified':True,'account':account,'dataset_association_verified':False,'live_ready':False})
+        except AdsError as e:raise HTTPException(409,e.code) from None
+        finally:
+            if c:c.close()
+    @r.post('/api/meta-intelligence/ads-refresh')
+    async def refresh(request:Request,db=Depends(get_db),user=Depends(admin)):
+        csrf(request)
+        if not settings.META_MARKETING_API_ENABLED or not settings.META_AD_INSIGHTS_SYNC_ENABLED:raise HTTPException(409,'Marketing synchronization gates are off')
+        from meta_ads_worker import request_sync
+        from meta_ads_client import AdsError
+        try:return response({'status':request_sync(db)})
+        except AdsError as error:raise HTTPException(409,error.code) from None
+    return r

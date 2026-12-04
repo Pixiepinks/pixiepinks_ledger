@@ -106,7 +106,8 @@ def test_alembic_head_upgrade_and_empty_downgrade(pg):
         with Operations.context(MigrationContext.configure(conn)):m.downgrade()
     cfg=Config('alembic.ini');command.stamp(cfg,'20261202_66');command.upgrade(cfg,'head');command.downgrade(cfg,'20261202_66');command.upgrade(cfg,'head')
     with sessions() as db:
-        assert db.execute(text('SELECT version_num FROM alembic_version')).scalar()=='20261203_67'
+        from alembic.script import ScriptDirectory
+        assert db.execute(text('SELECT version_num FROM alembic_version')).scalar()==ScriptDirectory.from_config(cfg).get_current_head()
         assert db.get(User,uid) and db.query(Operation).count()==0
 
 

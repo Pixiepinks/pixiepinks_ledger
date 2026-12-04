@@ -1,0 +1,12 @@
+# Explicit remaining release blockers
+
+* Official current Meta Business Messaging, Terms, timestamp window, field names, Test Events and deduplication documentation could not be retrieved. The real client intentionally performs no HTTP; mocked state-machine tests are not provider compatibility evidence.
+* Dataset/WABA/phone association and cross-channel Purchase ownership cannot be established from local source. No live event can be sent, even with all environment gates on. Existing Shopify Pixel/server-side state is unknown and remains unchanged.
+* Live provider acceptance, Events Manager attribution and Ads Manager purchase optimization are unverified. No advertiser budgets/objectives/targeting were changed. Permission-only Ads diagnostics reuse an existing GET-only client and are not dataset verification.
+* This draft has no automatic retention purge/redaction across existing private referral storage and immutable audit history. A retention policy and compatible maintenance design are required before production collection, independently of the live-send blocker.
+* Event retry/recheck/suppression is available only for permitted server states; uncertain/accepted events cannot be replayed. The administrator attribution picker never accepts invented click IDs.
+* Historical backfill is a read-only count/reason inventory, not a per-order historical submission tool. No historical event creation path exists. Imported payment timestamps that cannot be established remain audit-only.
+* The existing Ads cache does not establish all requested objective/reach/frequency/Meta-purchase/ROAS metrics with verified semantics. They remain unavailable; no unsupported fields or website CAPI assumptions were added. Current report supports campaign/adset/ad grouping, cached costs, exact Decimal derived metrics, prospective attribution and bounded cohorts. Complete Meta metric coverage requires official review and a follow-up cache schema change.
+* Source panel is text-only; the pre-existing authorized private referral thumbnail/message cards remain intact. Physical Android/PWA testing is outstanding; automated Chromium covers desktop/tablet/Android-sized viewports.
+
+These are substantive limitations. Do not describe this draft as live-ready or a completed provider integration. Default-off migration/local functionality is reviewable; production activation must wait for the documented acceptance stages.

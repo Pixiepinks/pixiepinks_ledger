@@ -5,6 +5,16 @@ from pydantic_settings import BaseSettings
 from pydantic import Field
 
 class Settings(BaseSettings):
+    META_AD_REFERRAL_CAPTURE_ENABLED: bool = False
+    META_AD_ATTRIBUTION_ENABLED: bool = False
+    META_CONVERSIONS_API_ENABLED: bool = False
+    META_CONVERSIONS_LIVE_SEND_ENABLED: bool = False
+    META_CONVERSIONS_AUTO_PURCHASE_ENABLED: bool = False
+    META_MARKETING_API_ENABLED: bool = False
+    META_AD_INSIGHTS_SYNC_ENABLED: bool = False
+    META_AD_INTELLIGENCE_DASHBOARD_ENABLED: bool = False
+    META_CONVERSIONS_HISTORICAL_BACKFILL_ENABLED: bool = False
+
     COURIER_DISPATCH_ENABLED: bool = False
     COURIER_WHATSAPP_SEND_ENABLED: bool = False
     COURIER_SHOPIFY_TRACKING_SYNC_ENABLED: bool = False

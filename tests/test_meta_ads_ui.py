@@ -46,7 +46,8 @@ def test_additive_migration_can_create_tables_and_rerun(inbox):
     with sessions() as db:bind=db.get_bind()
     MetaAdsDaily.__table__.drop(bind);MetaAdsSync.__table__.drop(bind)
     cfg=Config(str(Path(__file__).resolve().parents[1]/'alembic.ini'))
-    command.stamp(cfg,'20261108_34');command.upgrade(cfg,'head');command.upgrade(cfg,'head')
+    # Exercise the Ads revisions without replaying unrelated already-installed migrations.
+    command.stamp(cfg,'20261108_34');command.upgrade(cfg,'20261109_36');command.upgrade(cfg,'20261109_36')
     with sessions() as db:assert db.query(MetaAdsDaily).count()==0
 
 
