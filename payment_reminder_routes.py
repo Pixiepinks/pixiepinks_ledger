@@ -46,12 +46,12 @@ def build_router(get_db,require_user,csrf,token,templates):
             from sales_pipeline_models import SalesOpportunity
             try: conversation_id=int(p['conversation'])
             except (ValueError,TypeError):raise HTTPException(422,'Conversation ID must be an integer') from None
-            selected=db.query(SalesOpportunity.id).filter_by(active_conversation_id=conversation_id).scalar()
-            if not selected:return response({'eligible':False})
-            p['opportunity']=str(selected)
+            matches=db.query(SalesOpportunity.id).filter_by(active_conversation_id=conversation_id).limit(2).all()
+            if len(matches)!=1:return response({'eligible':False})
+            p['opportunity']=str(matches[0][0])
         rows=service.project(db,service.base(db,u,p).limit(2).all(),u=u)
-        if len(rows)!=1 or not rows[0]['eligible']:return response({'eligible':False})
-        return response({'eligible':True,'opportunity_id':rows[0]['id'],'url':'/crm/payment-reminders?opportunity='+str(rows[0]['id'])})
+        if len(rows)!=1:return response({'eligible':False})
+        return response({'eligible':bool(rows[0]['eligible']),'review_available':True,'opportunity_id':rows[0]['id'],'url':'/crm/payment-reminders?opportunity='+str(rows[0]['id'])})
     @r.get('/api/payment-reminders/overview')
     def overview(request:Request,db=Depends(get_db),u=Depends(require_user)):
         ready(db);return response(service.overview(db,u,dict(request.query_params)))
