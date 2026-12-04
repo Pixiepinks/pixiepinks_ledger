@@ -169,7 +169,7 @@ def test_draft_creation_is_idempotent_and_persists_decimal_totals(monkeypatch):
     with SessionLocal() as db:
         assert db.query(SalesOrder).count() == 1
         order = db.query(SalesOrder).one()
-        assert order.internal_order_number.startswith("SO-")
+        assert order.internal_order_number == f"PP-{order.id:06d}"
         assert order.whatsapp_phone == "94771234567"
 
 
