@@ -17,8 +17,8 @@
     dialog.addEventListener('close',()=>button.setAttribute('aria-expanded','false'));
     // Close the action sheet before an existing control opens its own dialog/panel.
     dialog.addEventListener('click',event=>{
-      const control=event.target.closest('button');
-      if(!control || control.hasAttribute('data-mobile-close'))return;
+      const control=event.target.closest('button,a');
+      if(!control || control.hasAttribute('data-mobile-close') || control.getAttribute('aria-disabled')==='true')return;
       if(dialog===actions || ['mode-action','team-notes-open','details-action'].includes(control.id))close(dialog);
     },true);
   }
@@ -45,7 +45,7 @@
       const text=byId('text-composer');move(byId('attachment-button'),text,input);
       move(byId('record-button'),text,byId('send-button'));
       move(byId('attachment-menu'),byId('composer'),byId('recording-controls'));
-      for(const id of ['monara-open','saved-voices-open','customer-question-button','quick-messages-button','catalog-button','calculator-open','create-order-button'])move(byId(id),byId('mobile-actions-content'));
+      for(const id of ['monara-open','saved-voices-open','customer-question-button','quick-messages-button','catalog-button','calculator-open','create-order-button','payment-reminder-context'])move(byId(id),byId('mobile-actions-content'));
       input.rows=1;
     }else{
       for(const [node,marker] of homes)marker.after(node);
