@@ -37,21 +37,7 @@ def build_router(get_db,require_user,csrf,token,templates):
         ready(db);return response(service.listing(db,u,dict(request.query_params)))
     @r.get('/api/payment-reminders/context')
     def context(request:Request,db=Depends(get_db),u=Depends(require_user)):
-        service.authorize(u);ready(db)
-        if not settings.PAYMENT_REMINDER_FLOW_ENABLED or not settings.SALES_PIPELINE_ENABLED or not settings.SALES_ORDERS_ENABLED or not service.staff_access.allowed(u,'payment_reminder.send') or not service.staff_access.allowed(u,'payment_reminder.prepare'):return response({'eligible':False})
-        c=service.policy(db);row=db.get(Policy,1)
-        if not c['enabled'] or not row or not meta.current(c,row.verification):return response({'eligible':False})
-        p=dict(request.query_params)
-        if p.get('conversation') and not p.get('opportunity'):
-            from sales_pipeline_models import SalesOpportunity
-            try: conversation_id=int(p['conversation'])
-            except (ValueError,TypeError):raise HTTPException(422,'Conversation ID must be an integer') from None
-            selected=db.query(SalesOpportunity.id).filter_by(active_conversation_id=conversation_id).scalar()
-            if not selected:return response({'eligible':False})
-            p['opportunity']=str(selected)
-        rows=service.project(db,service.base(db,u,p).limit(2).all(),u=u)
-        if len(rows)!=1 or not rows[0]['eligible']:return response({'eligible':False})
-        return response({'eligible':True,'opportunity_id':rows[0]['id'],'url':'/crm/payment-reminders?opportunity='+str(rows[0]['id'])})
+        ready(db);return response(service.access_context(db,u,dict(request.query_params)))
     @r.get('/api/payment-reminders/overview')
     def overview(request:Request,db=Depends(get_db),u=Depends(require_user)):
         ready(db);return response(service.overview(db,u,dict(request.query_params)))

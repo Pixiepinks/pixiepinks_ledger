@@ -141,9 +141,29 @@ def project(db,tuples,c=None,u=None):
         rows.append({'id':o.id,'version':o.version,'conversation_id':conv.id,'customer_id':identity['customer_id'],'customer':customer.name if customer else conv.customer_name or 'Review required','recipient':conv.phone_number,'product':o.data.get('product',''),'stage':identity['stage'],'order_id':o.order_id,'reference':reference,'order_status':order.order_status if order else None,'confirmed_value':str(order.grand_total) if order and order.order_status in CONFIRMED else '0','verified':str(verified),'claims':str(claims),'outstanding':str(money_balance) if order and order.order_status in CONFIRMED else '0','estimate':str(o.estimated) if o.estimated is not None else None,'payment_date':o.payment_date.isoformat() if o.payment_date else None,'overdue_days':max(0,(__import__('sales_pipeline').today()-o.payment_date).days) if o.payment_date else 0,'window':window,'last_reminder':previous.sent_at.isoformat()+'Z' if previous and previous.sent_at else None,'response':previous.response_status if previous else 'NO_RESPONSE','owner':staff.get(conv.assigned_to_user_id,'Unassigned'),'eligible':not errors,'reasons':list(dict.fromkeys(errors)),'permission_version':permission.version if permission else 0,'permission_evidence':permission.evidence if permission else None,'fingerprint':meta.digest(invariant),'invariant':invariant})
     return rows
 
+def access_context(db,u,p):
+    """Read-only exact selection for review; sending retains all separate gates."""
+    authorize(u)
+    if not isinstance(p,dict) or not p or set(p)-{'conversation','opportunity','order'}:raise HTTPException(422,'Provide an exact conversation, opportunity or order context')
+    filters={'include_other_stages':True}
+    for key,value in p.items():
+        try:parsed=int(value);assert parsed>0 and str(parsed)==str(value)
+        except (TypeError,ValueError,AssertionError):raise HTTPException(422,'Context IDs must be positive integers') from None
+        filters[key]=str(parsed)
+    if 'conversation' in filters and 'opportunity' not in filters and 'order' not in filters:
+        matches=base(db,u,filters).filter(O.active_conversation_id==int(filters['conversation'])).limit(2).all()
+    else:matches=base(db,u,filters).limit(2).all()
+    if len(matches)!=1:return {'eligible':False,'review_available':False,'reason':'SELECT_EXACT_OPPORTUNITY'}
+    row=project(db,matches,u=u)[0]
+    if {'IDENTITY_OR_STAGE_CONFLICT','ORDER_ASSOCIATION_CONFLICT'} & set(row['reasons']):return {'eligible':False,'review_available':False,'reason':'IDENTITY_REVIEW_REQUIRED'}
+    c=policy(db);pol=db.get(Policy,1)
+    send_ready=bool(row['eligible'] and settings.PAYMENT_REMINDER_FLOW_ENABLED and settings.SALES_PIPELINE_ENABLED and settings.SALES_ORDERS_ENABLED and staff_access.allowed(u,'payment_reminder.prepare') and staff_access.allowed(u,'payment_reminder.send') and c['enabled'] and pol and meta.current(c,pol.verification))
+    return {'eligible':send_ready,'review_available':True,'opportunity_id':row['id'],'conversation_id':row['conversation_id'],'customer_id':row['customer_id'],'order_id':row['order_id'],'reasons':row['reasons'],'url':'/crm/payment-reminders?opportunity='+str(row['id'])}
+
 def listing(db,u,p):
     try:page=int(p.get('page',1));assert 1<=page<=10000
     except Exception:raise HTTPException(422,'Invalid page') from None
+    if p.get('opportunity'):p={**p,'include_other_stages':True}
     q=base(db,u,p);total=q.order_by(None).count();rows=project(db,q.offset((page-1)*25).limit(25).all(),u=u)
     return {'rows':[{k:v for k,v in row.items() if k!='invariant'} for row in rows],'total':total,'page':page,'page_size':25,'candidate_count_is_not_eligible_count':True}
 

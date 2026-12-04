@@ -36,7 +36,7 @@ def test_inbox_requires_authentication_and_renders_for_staff():
     response = authenticated_client().get("/crm/whatsapp")
     assert response.status_code == 200
     assert 'class="app-body whatsapp-page"' in response.text
-    assert '/static/crm.css?v=work-resolution-1' in response.text
+    assert '/static/crm.css?v=reminder-access-3' in response.text
     assert '/static/whatsapp_inbox.js?v=' in response.text  # Cache version may change independently of rendering.
     assert 'id="send-button">Send</button>' in response.text
     assert response.text.index('id="message-input"') < response.text.index('id="send-button"')
