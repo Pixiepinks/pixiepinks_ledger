@@ -360,6 +360,18 @@
     } else if (message.message_type === "audio" && message.media_url) { bubble.classList.add("audio-bubble"); const label = document.createElement("span"), audio = document.createElement("audio"); text(label, `Voice message${message.duration_seconds ? ` · ${clock(message.duration_seconds)}` : ""}`); audio.controls = true; audio.preload = "metadata"; audio.src = message.media_url; bubble.append(label, audio); if (["staff_saved_voice","question_voice","payment_voice","monara_voice"].includes(message.source)) { const transcript = document.createElement("p"); transcript.textContent = message.text; bubble.append(transcript); } }
     else if (message.attachments?.length) { bubble.classList.add("attachment-bubble"); bubble.append(...message.attachments.map(renderAttachment)); }
     else appendMessageText(bubble, message.text);
+    if(message.template_preview){
+      const preview=message.template_preview;
+      for(const value of [...(preview.header||[])].reverse()){
+        const header=document.createElement('strong');header.textContent=value;header.style.display='block';bubble.prepend(header);
+      }
+      for(const value of preview.footer||[]){const footer=document.createElement('small');footer.textContent=value;footer.style.display='block';bubble.append(footer);}
+      if(preview.buttons?.length){
+        const options=document.createElement('div');options.className='message-button-options';options.setAttribute('aria-label','Customer Flow button preview');
+        for(const value of preview.buttons){const label=document.createElement('span');label.textContent=value;options.append(label);}
+        const note=document.createElement('small');note.textContent='Flow button sent to customer · preview only';options.append(note);bubble.append(options);
+      }
+    }
     if(message.interactive_buttons?.length){
       const options=document.createElement('div');options.className='message-button-options';options.setAttribute('aria-label','Customer reply buttons');
       for(const title of message.interactive_buttons){const label=document.createElement('span');label.textContent=title;options.append(label);}
@@ -377,8 +389,8 @@
     }
     return wrapper;
   }
-  const messageContentKey = message => JSON.stringify([message.direction, message.text, message.source, message.timestamp, message.message_type, message.duration_seconds, message.media_url, message.product, message.attachments, message.referral, message.reply_context, message.can_reply, message.interactive_buttons, message.delivery_failure]);
-  const messageMetadata = message => `${message.direction === "inbound" ? "Customer" : ["customer_question","question_product","question_voice","payment_voice","payment_image"].includes(message.source) ? "Customer questions" : (message.source.startsWith("staff") || message.source==="courier_dispatch") ? "Staff" : "AI"} · ${inboxTime(message.timestamp)} · ${message.status}${message.delivery_failure ? ` · ${message.delivery_failure.code ? `Meta ${message.delivery_failure.code}: ` : ""}${message.delivery_failure.message}` : ""}`;
+  const messageContentKey = message => JSON.stringify([message.direction, message.text, message.source, message.timestamp, message.message_type, message.duration_seconds, message.media_url, message.product, message.attachments, message.referral, message.reply_context, message.can_reply, message.interactive_buttons, message.template_preview, message.delivery_failure]);
+  const messageMetadata = message => `${message.direction === "inbound" ? "Customer" : ["customer_question","question_product","question_voice","payment_voice","payment_image"].includes(message.source) ? "Customer questions" : (message.source.startsWith("staff") || ["courier_dispatch","payment_reminder"].includes(message.source)) ? "Staff" : "AI"} · ${inboxTime(message.timestamp)} · ${message.status}${message.delivery_failure ? ` · ${message.delivery_failure.code ? `Meta ${message.delivery_failure.code}: ` : ""}${message.delivery_failure.message}` : ""}`;
   function reconcileMessages(incoming) {
     const wasNearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 80;
     const containerTop = messages.getBoundingClientRect().top;
