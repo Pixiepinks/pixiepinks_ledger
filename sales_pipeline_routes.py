@@ -66,12 +66,12 @@ def build_router(get_db,require_user,csrf,token,templates):
             can_edit=multi.enabled()
         else:
             c=access.require_visible(db,user,o.conversation_id);can_edit=access.permissions(db,user,c)['can_manage']
-        return {'opportunity':s.batch(db,[o])[0],'can_edit':can_edit and (o.active_conversation_id is not None or bool(o.independent and s.settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED)),'history':[{'previous':{k:x for k,x in v.previous.items() if user.role=='ADMIN' or k!='investigation'},'current':{k:x for k,x in v.current.items() if user.role=='ADMIN' or k!='investigation'},'actor_id':v.actor_id,'at':s.stamp(v.created_at)} for v in db.query(E).filter_by(opportunity_id=oid).order_by(E.id.desc()).limit(50) if user.role=='ADMIN' or v.current.get('source')!='ADMIN_ORDER_RECONCILIATION']}
+        return {'opportunity':s.batch(db,[o],completion=True)[0],'can_edit':can_edit and (o.active_conversation_id is not None or bool(o.independent and s.settings.MULTIPLE_SALES_OPPORTUNITIES_ENABLED)),'history':[{'previous':{k:x for k,x in v.previous.items() if user.role=='ADMIN' or k!='investigation'},'current':{k:x for k,x in v.current.items() if user.role=='ADMIN' or k!='investigation'},'actor_id':v.actor_id,'at':s.stamp(v.created_at)} for v in db.query(E).filter_by(opportunity_id=oid).order_by(E.id.desc()).limit(50) if user.role=='ADMIN' or v.current.get('source')!='ADMIN_ORDER_RECONCILIATION']}
     @r.post('/crm/sales-pipeline/api/{oid:int}')
     async def edit(oid:int,request:Request,db=Depends(get_db),user=Depends(require_user)):
         s.authorize(user);csrf(request);p=await read_body(request)
         try:
-            o=s.update(db,user,oid,p,request.headers.get('Idempotency-Key',''));db.commit();return {'opportunity':s.batch(db,[o])[0]}
+            o=s.update(db,user,oid,p,request.headers.get('Idempotency-Key',''));db.commit();return {'opportunity':s.batch(db,[o],completion=True)[0]}
         except (HTTPException,IntegrityError) as error:
             db.rollback()
             if isinstance(error,HTTPException):raise
@@ -84,19 +84,19 @@ def build_router(get_db,require_user,csrf,token,templates):
         import multiple_opportunities as multi
         if multi.enabled():
             try:
-                o=multi.create(db,user,cid,p,request.headers.get('Idempotency-Key',''));db.commit();return {'opportunity':s.batch(db,[o])[0]}
+                o=multi.create(db,user,cid,p,request.headers.get('Idempotency-Key',''));db.commit();return {'opportunity':s.batch(db,[o],completion=True)[0]}
             except (IntegrityError,OperationalError):
                 db.rollback();raise HTTPException(409,'Concurrent opportunity request; recover using the same key') from None
         current=db.query(O).filter_by(active_conversation_id=cid).one_or_none()
         if current:
-            if s.stage(current,db.get(Lead,current.lead_id)) not in {'CLOSED','CONFIRMED'}:return {'opportunity':s.batch(db,[current])[0]}
-            if not p.get('new_intent'):return {'opportunity':s.batch(db,[current])[0]}
+            if s.stage(current,db.get(Lead,current.lead_id)) not in {'CLOSED','CONFIRMED'}:return {'opportunity':s.batch(db,[current],completion=True)[0]}
+            if not p.get('new_intent'):return {'opportunity':s.batch(db,[current],completion=True)[0]}
             previous=dict(current.data);current.data={**previous,'archived_lead_status':db.get(Lead,current.lead_id).status}
             db.add(E(opportunity_id=current.id,actor_id=user.id,previous=previous,current={**current.data,'archived_for_new_intent':True},key='archive:'+str(uuid4())))
             current.active_conversation_id=None;db.flush()
         lead=db.query(Lead).filter_by(whatsapp_conversation_id=cid).one_or_none()
         if not lead:raise HTTPException(409,'Classify/link the inquiry in the existing Inbox first; no customer registration required')
-        lead.status='NEW';o=s.ensure(db,lead,user.id,new_intent=True);db.commit();return {'opportunity':s.batch(db,[o])[0]}
+        lead.status='NEW';o=s.ensure(db,lead,user.id,new_intent=True);db.commit();return {'opportunity':s.batch(db,[o],completion=True)[0]}
     @r.get('/crm/sales-pipeline/backfill')
     def backfill(db=Depends(get_db),user=Depends(require_user)):
         s.authorize(user)
