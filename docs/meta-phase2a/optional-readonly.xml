@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="4.923" timestamp="2026-12-05T09:15:00.570551+00:00" hostname="e2e55de3e3c4"><testcase classname="tests.test_meta_phase2a_postgres" name="test_optional_metadata_evidence_readonly_then_explicit_import" time="1.387" /></testsuite></testsuites>

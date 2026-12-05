@@ -7,10 +7,12 @@ import httpx
 from settings import settings
 from meta_capi_verification import private_io,configuration,VerificationError
 
-# The operator guide is not present. These cannot be overridden by env/UI input.
+# Supplied onboarding guide reviewed; submission age and first-party optional fields remain unverified.
+# These cannot be overridden by env/UI input.
 DOCUMENTATION_VERIFIED=False
 SUBMISSION_WINDOW_SECONDS=None
-OFFICIAL_CONTRACT_SHA256=None
+OFFICIAL_CONTRACT_SHA256='be04399b75ac0bcf4913753cd225a4a2f9645728b32159a7f6505082c8251eae'
+ONBOARDING_GUIDE_REVIEWED=True
 @dataclass(frozen=True)
 class Contract:
     source_sha256:str

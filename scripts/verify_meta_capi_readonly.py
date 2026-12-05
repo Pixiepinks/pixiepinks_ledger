@@ -15,6 +15,6 @@ def main():
         row=db.get(MetaIntelligencePolicy,1);configuration=dict(row.data) if row else {}
         db.rollback()
     try:result=verify(configuration)
-    except VerificationError as e:result={'status':'UNVERIFIED','code':str(e),'database_write_count':0,'external_api_requests':e.requests}
+    except VerificationError as e:result={'status':'UNVERIFIED','code':str(e),'database_write_count':0,'external_api_requests':e.requests,'stages':e.stages}
     print(json.dumps(result,indent=2))
 if __name__=='__main__':main()
