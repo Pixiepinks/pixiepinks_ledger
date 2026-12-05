@@ -10,6 +10,11 @@ def tick(sessions):
     except Exception:
         import logging
         logging.getLogger(__name__).error('Scheduled CAPI verification unavailable; inspect local health and evidence')
+    import meta_fx_sync
+    try:meta_fx_sync.scheduled_tick(sessions)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).error('FX synchronization unavailable; inspect sanitized source history')
     import meta_conversions_worker
     meta_conversions_worker.tick(sessions)
     if not (settings.META_MARKETING_API_ENABLED and settings.META_AD_INSIGHTS_SYNC_ENABLED):return

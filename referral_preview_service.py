@@ -74,6 +74,17 @@ def preview_candidate(referral):
     return None
 
 
+def preview_candidates(referral):
+    """Same protected referral, bounded validated image/thumbnail alternatives."""
+    first=preview_candidate(referral)
+    if not first:return []
+    result=[first]
+    if (referral.get('media_type') or '').lower()!='video':
+        thumb=validated_creative_url(referral.get('thumbnail_url'))
+        if thumb and thumb!=first[0]:result.append((thumb,'image'))
+    return result
+
+
 def _public_address(host):
     answers = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
     addresses = []

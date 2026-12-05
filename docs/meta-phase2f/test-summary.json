@@ -1,0 +1,12 @@
+{
+  "distinct_tests": 757,
+  "passed": 757,
+  "failed": 0,
+  "skipped": 0,
+  "sources": [
+    "regression.xml",
+    "tests.xml",
+    "browser.xml"
+  ],
+  "production_tests": false
+}
