@@ -1,0 +1,11 @@
+{
+  "distinct_tests": 748,
+  "passed": 748,
+  "failed": 0,
+  "skipped": 0,
+  "sources": [
+    "regression.xml",
+    "release.xml"
+  ],
+  "production_tests": false
+}

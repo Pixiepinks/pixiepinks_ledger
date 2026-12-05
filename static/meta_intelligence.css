@@ -5,3 +5,7 @@
 
 #mi-notification{position:fixed;bottom:18px;right:18px;z-index:1000;max-width:min(520px,90vw);padding:12px 18px;background:#f8e9f1;border:1px solid #c82278;border-radius:10px;box-shadow:0 3px 14px #0002}.mi-operations{padding:18px;background:#fff;border-radius:12px}.mi-card form{max-width:100%}
 .mi-settings{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}.mi-settings label,.mi-card,.mi-operations{min-width:0;overflow-wrap:anywhere}.mi-settings input,.mi-settings select,.mi-settings textarea{width:100%;min-width:0}.mi-settings input[type=checkbox]{width:auto}.mi-card .mi-table{max-width:100%}@media(max-width:600px){.mi-settings{grid-template-columns:minmax(0,1fr);padding:12px}.mi-card{padding:10px}.mi-operations{padding:12px}}
+
+.mi-previews{display:flex;gap:10px;flex-wrap:wrap}.mi-previews figure{width:160px;margin:8px;background:white;border:1px solid #ead4e1;border-radius:8px;padding:8px}.mi-previews img{width:100%;height:110px;object-fit:contain}.mi-previews figcaption{font-size:13px;overflow-wrap:anywhere}
+#meta-intelligence{min-width:0;width:100%;box-sizing:border-box}#mi-content{min-width:0;max-width:100%;overflow-wrap:anywhere}#mi-content>details{min-width:0;max-width:100%}.mi-table{max-width:100%;box-sizing:border-box}.mi-table table{table-layout:auto}#mi-content pre{max-width:100%;box-sizing:border-box}
+#meta-intelligence .mi-table th,#meta-intelligence .mi-table td{min-width:110px;overflow-wrap:normal;word-break:normal}#meta-intelligence .mi-table th{white-space:normal}
