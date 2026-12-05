@@ -64,7 +64,7 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
     def response(value):return JSONResponse(value,headers={'Cache-Control':'private, no-store'})
     @r.get('/crm/advertisement-intelligence')
     def page(request:Request,user=Depends(viewer)):
-        return templates.TemplateResponse('meta_intelligence.html',{'request':request,'user':user,'page_title':'Advertisement Intelligence','csrf_token':csrf_token(request),'meta_admin':user.role=='ADMIN'},headers={'Cache-Control':'private, no-store'})
+        return templates.TemplateResponse('meta_intelligence.html',{'request':request,'user':user,'page_title':'Advertisement Intelligence','csrf_token':csrf_token(request),'meta_admin':user.role=='ADMIN','meta_unified':settings.META_UNIFIED_REPORTING_ENABLED},headers={'Cache-Control':'private, no-store'})
     @r.get('/api/meta-intelligence/report')
     def report(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',channel:str='',tracking:str='',q:str='',db=Depends(get_db),user=Depends(viewer)):
         schema(db);return response(reporting.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort,channel=channel,tracking=tracking,q=q))
@@ -208,6 +208,86 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         except AdsError as e:raise HTTPException(409,e.code) from None
         finally:
             if c:c.close()
+    @r.get('/api/meta-intelligence/unified-report')
+    def unified_report(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',channel:str='',tracking:str='',q:str='',date_basis:str='order',db=Depends(get_db),user=Depends(viewer)):
+        schema(db)
+        if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
+        import unified_advertisement_report as unified
+        data=unified.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort,channel=channel,tracking=tracking,q=q,date_basis=date_basis)
+        data.pop('orders',None)
+        return response(data)
+    @r.get('/api/meta-intelligence/historical-review-context')
+    def historical_review_context(referral_id:int,opportunity_id:int,db=Depends(get_db),user=Depends(admin)):
+        schema(db)
+        if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
+        import historical_advertisement_review as review
+        from meta_phase2_models import MetaReadinessEvidence
+        digest=review.snapshot(db,referral_id,opportunity_id)
+        history=db.query(MetaReadinessEvidence).filter(MetaReadinessEvidence.kind=='HISTORICAL_REVIEW_NOTE',MetaReadinessEvidence.data['referral_id'].as_integer()==referral_id,MetaReadinessEvidence.data['opportunity_id'].as_integer()==opportunity_id).order_by(MetaReadinessEvidence.created_at).all()
+        return response({'digest':digest,'history':[{'reference':r.data.get('reference'),'reviewer_id':r.actor_id,'reviewed_at':r.created_at.isoformat()+'Z','purpose':r.data.get('purpose'),'current_context':r.binding==digest} for r in history],'writes_change_attribution':False})
+    @r.post('/api/meta-intelligence/historical-review-note')
+    async def historical_review_note(request:Request,db=Depends(get_db),user=Depends(admin)):
+        schema(db);csrf(request)
+        if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
+        import historical_advertisement_review as review
+        row=review.save(db,user,await body(request))
+        if row in db.new:service.audit(db,user,'HISTORICAL_ANALYTICS_NOTE',referral_id=row.data['referral_id'],opportunity_id=row.data['opportunity_id'])
+        db.commit()
+        return response({'saved':True,'id':row.id,'attribution_changed':False,'capi_authorized':False})
+    @r.post('/api/meta-intelligence/historical-fx-import')
+    async def historical_fx_import(request:Request,db=Depends(get_db),user=Depends(admin)):
+        schema(db);csrf(request)
+        if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
+        p=await body(request)
+        if not isinstance(p,dict) or set(p)-{'csv','confirmation'}:raise HTTPException(422,'CSV and optional explicit confirmation required')
+        import unified_fx_import
+        rows=unified_fx_import.parse(db,p.get('csv'))
+        if p.get('confirmation') is None:return response({'preview':rows,'database_write_count':0,'external_api_requests':0,'confirmation_required':'SAVE_REVIEWED_HISTORICAL_FX'})
+        if p['confirmation']!='SAVE_REVIEWED_HISTORICAL_FX':raise HTTPException(422,'Explicit reviewed FX confirmation required')
+        from sqlalchemy.exc import IntegrityError
+        try:
+            for row in rows:__import__('meta_phase2_service').save_fx(db,user,row)
+            service.audit(db,user,'HISTORICAL_FX_IMPORT',dates=[row['date'] for row in rows]);db.commit()
+        except IntegrityError:
+            db.rollback();raise HTTPException(409,'FX history changed; re-preview all rows') from None
+        return response({'saved':len(rows),'external_api_requests':0})
+    @r.get('/api/meta-intelligence/unified-export')
+    def unified_export(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',channel:str='',tracking:str='',q:str='',date_basis:str='order',db=Depends(get_db),user=Depends(admin)):
+        schema(db)
+        if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
+        import csv,io,unified_advertisement_report as unified
+        from meta_ads_routes import csv_cell
+        data=unified.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort,channel=channel,tracking=tracking,q=q,date_basis=date_basis)
+        fields=['id','name','spend_usd','spend','historical_leads','inquiries','opportunities','confirmed_orders','paid_orders','historical_verified_revenue','strict_verified_revenue','revenue','roas']
+        stream=io.StringIO();writer=csv.writer(stream);writer.writerow(['Current page only','financial basis',date_basis,'Historical/strict layers overlap; do not add'])
+        writer.writerow(fields)
+        for row in data['rows']:writer.writerow([csv_cell(row.get(key)) for key in fields])
+        return Response(stream.getvalue(),media_type='text/csv',headers={'Cache-Control':'private, no-store','Content-Disposition':'attachment; filename="unified-advertisement-page.csv"'})
+    @r.get('/api/meta-intelligence/sales-attribution')
+    def sales_attribution(date_from:str='',date_to:str='',ad:str='',opportunity:int|None=None,order:int|None=None,evidence_type:str='',classification:str='',payment:str='',conflict:bool=False,order_reference:str='',campaign:str='',capi_status:str='',offset:int=0,db=Depends(get_db),user=Depends(admin)):
+        schema(db)
+        if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
+        if not 0<=offset<=100000:raise HTTPException(422,'Invalid page')
+        import unified_advertisement_report as unified
+        data=unified.collect(db,date_from,date_to);refs=data['referrals'];orders=data['orders']
+        if ad:refs=[r for r in refs if r['advertisement_id']==ad];orders=[r for r in orders if ad in [r['historical_advertisement_id'],r['strict_advertisement_id']]]
+        if opportunity:refs=[r for r in refs if opportunity in r['opportunity_ids']];orders=[r for r in orders if opportunity in r['opportunity_ids']]
+        if order:orders=[r for r in orders if r['order_id']==order]
+        if evidence_type:refs=[r for r in refs if r['evidence_type']==evidence_type]
+        if classification:refs=[r for r in refs if classification in r['classifications']]
+        if payment:orders=[r for r in orders if r['payment_status']==payment]
+        if order_reference:orders=[r for r in orders if r['reference']==order_reference]
+        if capi_status:orders=[r for r in orders if r['capi_review_status']==capi_status]
+        if campaign:
+            aids={f.ad_id for f in data['facts'] if f.campaign_id==campaign}
+            refs=[r for r in refs if r['advertisement_id'] in aids];orders=[r for r in orders if r['historical_advertisement_id'] in aids or r['strict_advertisement_id'] in aids]
+        if conflict:refs=[r for r in refs if 'CONFLICTING_ATTRIBUTION' in r['classifications']];orders=[r for r in orders if r['attribution_blockers']]
+        from collections import Counter
+        result={'read_only':True,'summary':{'referrals':len(refs),'retained_clicks':sum(r['has_retained_click'] for r in refs),'new_signed_evidence':sum(r['evidence_type']=='SIGNED_CAPTURE' for r in refs),'distinct_conversations':len({r['conversation_id'] for r in refs if r['conversation_id']}),'distinct_opportunities':len({v for r in refs for v in r['opportunity_ids']}),'orders':len(orders),'unlinked_orders':sum(not row['opportunity_ids'] for row in orders),'unlinked_opportunities':sum(not op.order_id and data['dates'][2]<=op.created_at<data['dates'][3] and op.channel in {None,'WHATSAPP'} for op in data['opportunities']),'verified_attribution_records':sum('VERIFIED_CURRENT_ATTRIBUTION' in row['classifications'] for row in refs),'conflicting_referrals':sum('CONFLICTING_ATTRIBUTION' in row['classifications'] for row in refs),'canonical_qualifying_orders':sum(row['canonical_qualifying'] for row in orders),'classifications':dict(Counter(tag for r in refs for tag in r['classifications']))},'referrals':refs[offset:offset+50],'orders':orders[offset:offset+50],'total':max(len(refs),len(orders)),'offset':offset,'reconciliation_writes_enabled':False,'capi_eligibility':'NOT_GRANTED_BY_REPORTING','external_api_requests':0,'database_write_count':0}
+        if opportunity:
+            from scripts.diagnose_ad_intelligence_reconciliation_readonly import investigate
+            result['opportunity_preview']=investigate(db,date_from,date_to,opportunity,ad)['target_opportunity']
+        return response(result)
     @r.get('/api/meta-intelligence/cached-choices')
     def cached_choices(db=Depends(get_db),user=Depends(viewer)):
         from meta_ads_models import MetaAdsDaily
