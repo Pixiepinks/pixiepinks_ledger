@@ -137,3 +137,26 @@ def test_chromium_image_thumbnail_fallback_and_polling(inbox,monkeypatch):
             assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
             assert errors==[]
         finally:browser.close()
+
+
+def test_expired_image_falls_back_only_to_same_validated_referral_thumbnail(inbox,monkeypatch):
+    client,sessions,ids,add,_=inbox
+    mid=add({'media_type':'image','image_url':IMAGE,'thumbnail_url':THUMB,'headline':'SYNTHETIC retained alternatives'})
+    payload=preview(client,ids[0],mid);calls=[]
+    def get(url,scope):
+        calls.append((url,scope))
+        if url==IMAGE:raise PreviewError(410)
+        return image_bytes()
+    monkeypatch.setattr(main,'get_preview',get)
+    response=client.get(payload['preview_url'])
+    assert response.status_code==200 and [url for url,scope in calls]==[IMAGE,THUMB]
+    assert calls[0][1]==calls[1][1] and 'fbcdn.net' not in str(response.headers)
+
+
+def test_busy_preview_never_amplifies_alternative_requests(inbox,monkeypatch):
+    client,sessions,ids,add,_=inbox
+    mid=add({'media_type':'image','image_url':IMAGE,'thumbnail_url':THUMB})
+    payload=preview(client,ids[0],mid);calls=[]
+    def get(url,scope):calls.append(url);raise PreviewError(429)
+    monkeypatch.setattr(main,'get_preview',get)
+    assert client.get(payload['preview_url']).status_code==429 and calls==[IMAGE]

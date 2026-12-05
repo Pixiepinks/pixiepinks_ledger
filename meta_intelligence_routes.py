@@ -208,6 +208,39 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         except AdsError as e:raise HTTPException(409,e.code) from None
         finally:
             if c:c.close()
+    @r.get('/api/meta-intelligence/fx-sync')
+    def fx_sync_status(date_from:str='',date_to:str='',db=Depends(get_db),user=Depends(admin)):
+        schema(db)
+        if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
+        import meta_fx_sync as fx
+        from datetime import timedelta
+        end=fx.today();start=end-timedelta(days=30)
+        selected=fx.days(date_from or str(start),date_to or str(end));needed=fx.required(db,selected[0],selected[-1]);existing=fx.phase2.rate_map(db,selected[0],selected[-1])
+        return response({**fx.status(db),'required_dates':[str(d) for d in needed],'missing_dates':[str(d) for d in needed if d not in existing],'from':str(selected[0]),'to':str(selected[-1])})
+    @r.post('/api/meta-intelligence/fx-sync/{action}')
+    async def fx_sync_action(action:str,request:Request,db=Depends(get_db),user=Depends(admin)):
+        schema(db);csrf(request)
+        if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
+        import meta_fx_sync as fx
+        from sqlalchemy.exc import IntegrityError
+        p=await body(request)
+        if not isinstance(p,dict):raise HTTPException(422,'Explicit FX request required')
+        try:
+            if action=='verify':
+                if p:raise HTTPException(422,'No external URL or credentials accepted')
+                data=fx.check(db,user);db.commit();return response(data)
+            if action=='settings':
+                data=fx.save_configuration(db,user,p);db.commit();return response(data)
+            if action not in {'preview','record'}:raise HTTPException(404,'Unknown FX action')
+            if set(p)!=({'from','to'} if action=='preview' else {'from','to','digest','confirmation'}):raise HTTPException(422,'Exact date range and reviewed confirmation required')
+            if action=='record' and p['confirmation']!='RECORD_REVIEWED_EXACT_FX':raise HTTPException(422,'Explicit historical batch approval required')
+            data=fx.preview(db,p['from'],p['to'])
+            if action=='preview':return response(data)
+            data=fx.record(db,user,data,p['digest']);db.commit();return response(data)
+        except IntegrityError:
+            db.rollback();raise HTTPException(409,'FX history changed; re-preview the complete batch') from None
+        except HTTPException:
+            db.rollback();raise
     @r.get('/api/meta-intelligence/unified-report')
     def unified_report(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',channel:str='',tracking:str='',q:str='',date_basis:str='order',db=Depends(get_db),user=Depends(viewer)):
         schema(db)
@@ -296,8 +329,19 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         campaigns={};ads={}
         for row in rows[:10000]:
             if row.campaign_id:campaigns.setdefault(row.campaign_id,row.campaign_name)
-            if row.ad_id:ads.setdefault(row.ad_id,row.ad_name)
-        return response({'campaigns':[{'id':k,'name':v} for k,v in campaigns.items()], 'ads':[{'id':k,'name':v} for k,v in ads.items()],'truncated':len(rows)>10000})
+            if row.ad_id:ads.setdefault(row.ad_id,{'id':row.ad_id,'name':row.ad_name or row.ad_id,'campaign_id':row.campaign_id,'status':row.delivery_status})
+        # Reuse retained references only for advertisements in this account's cache.
+        from models import WhatsAppMessageReferral as R,WhatsAppConversationMessage as M,WhatsAppConversation as C
+        from referral_preview_service import preview_candidate
+        candidates=db.query(R,M).join(M,M.id==R.message_id).filter(R.source_id.in_(list(ads) or ['']),R.source_type=='ad',M.direction=='inbound').order_by(M.created_at.desc(),M.id.desc()).limit(300).all()
+        conversations={}
+        for c in db.query(C).filter(C.phone_number.in_([m.phone_number for ref,m in candidates] or [''])).order_by(C.id).limit(1000):conversations.setdefault(c.phone_number,c.id)
+        for ref,msg in candidates:
+            aid=ref.source_id;cid=conversations.get(msg.phone_number)
+            if cid and preview_candidate({'media_type':ref.media_type,'image_url':ref.image_url,'thumbnail_url':ref.thumbnail_url}):
+                choices=ads[aid].setdefault('preview_candidates',[])
+                if len(choices)<3:choices.append({'conversation_id':cid,'message_id':msg.id,'referral_id':ref.id})
+        return response({'campaigns':[{'id':k,'name':v} for k,v in campaigns.items()], 'ads':list(ads.values()),'truncated':len(rows)>10000})
     @r.get('/api/meta-intelligence/operations')
     def operations(q:str='',offset:int=0,channel:str='',payment:str='',owner:str='',classification:str='',date_from:str='',date_to:str='',attribution:str='',db=Depends(get_db),user=Depends(admin)):
         schema(db)

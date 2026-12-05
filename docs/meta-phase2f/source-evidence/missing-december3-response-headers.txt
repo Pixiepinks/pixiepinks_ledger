@@ -1,0 +1,24 @@
+HTTP/1.1 200 OK
+date: Sat, 05 Dec 2026 17:46:33 GMT
+server: envoy
+
+HTTP/2 404
+access-control-allow-origin: *
+access-control-expose-headers: *
+timing-allow-origin: *
+cache-control: public, max-age=30, s-maxage=30
+cross-origin-resource-policy: cross-origin
+x-content-type-options: nosniff
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+content-type: text/plain; charset=utf-8
+etag: W/"37-cb1cc84c29f965f8"
+accept-ranges: bytes
+age: 0
+date: Sat, 05 Dec 2026 17:46:34 GMT
+x-served-by: cache-fra-eddf8230064-FRA, cache-bur-kbur8200164-BUR
+x-cache: MISS, MISS
+vary: Accept-Encoding
+alt-svc: h3=":443";ma=86400,h3-29=":443";ma=86400,h3-27=":443";ma=86400
+content-length: 55
+x-envoy-upstream-service-time: 931
+server: envoy

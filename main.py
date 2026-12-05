@@ -77,7 +77,7 @@ from models import (
 from ai_service import FALLBACK_REPLY, generate_customer_reply
 from image_understanding_service import inspect_customer_image, image_language, private_image_processing
 from whatsapp_referral_service import extract_referral, public_referral
-from referral_preview_service import preview_candidate, get_preview, PreviewError
+from referral_preview_service import preview_candidate, preview_candidates, get_preview, PreviewError
 from seed import init_db
 from utils_auth import hash_password, verify_password
 from whatsapp_service import (
@@ -2610,10 +2610,19 @@ def whatsapp_referral_preview(conversation_id: int, message_id: int, referral_id
     candidate = preview_candidate(row._mapping) if row else None
     if not candidate or (v is not None and v != _referral_preview_tag(candidate[0])):
         return JSONResponse({'detail': 'Advertisement preview unavailable'}, status_code=404, headers=headers)
-    try:
-        content = get_preview(candidate[0], (user.id, conversation_id, message_id, referral_id))
-    except PreviewError as error:
-        return JSONResponse({'detail': 'Advertisement preview unavailable'}, status_code=error.status_code, headers=headers)
+    last_status = 410
+    for alternative in preview_candidates(row._mapping):
+        try:
+            content = get_preview(alternative[0], (user.id, conversation_id, message_id, referral_id))
+            break
+        except PreviewError as error:
+            last_status = error.status_code
+            # Do not amplify busy/rate-limited requests. Both URLs pass the same
+            # host, address, byte, MIME and scoped authorization controls.
+            if error.status_code == 429:
+                return JSONResponse({'detail': 'Advertisement preview unavailable'}, status_code=429, headers=headers)
+    else:
+        return JSONResponse({'detail': 'Advertisement preview unavailable'}, status_code=last_status, headers=headers)
     headers['Content-Disposition'] = 'inline; filename="advertisement-preview.png"'
     return Response(content, media_type='image/png', headers=headers)
 
