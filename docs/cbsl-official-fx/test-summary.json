@@ -1,0 +1,13 @@
+{
+  "distinct_tests": 154,
+  "passed": 154,
+  "failed": 0,
+  "skipped": 0,
+  "sources": [
+    "tests.xml",
+    "capi-regression.xml",
+    "browser.xml"
+  ],
+  "production_tests": false,
+  "live_cbsl_rate_contract_verified": false
+}

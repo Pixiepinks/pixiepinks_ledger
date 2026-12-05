@@ -267,6 +267,18 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         if row in db.new:service.audit(db,user,'HISTORICAL_ANALYTICS_NOTE',referral_id=row.data['referral_id'],opportunity_id=row.data['opportunity_id'])
         db.commit()
         return response({'saved':True,'id':row.id,'attribution_changed':False,'capi_authorized':False})
+    @r.post('/api/meta-intelligence/cbsl-csv-columns')
+    async def cbsl_csv_columns(request:Request,db=Depends(get_db),user=Depends(admin)):
+        schema(db);csrf(request)
+        if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
+        import cbsl_csv_adapter
+        return response(cbsl_csv_adapter.columns(await body(request)))
+    @r.post('/api/meta-intelligence/cbsl-csv-preview')
+    async def cbsl_csv_preview(request:Request,db=Depends(get_db),user=Depends(admin)):
+        schema(db);csrf(request)
+        if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
+        import cbsl_csv_adapter
+        return response(cbsl_csv_adapter.convert(db,await body(request)))
     @r.post('/api/meta-intelligence/historical-fx-import')
     async def historical_fx_import(request:Request,db=Depends(get_db),user=Depends(admin)):
         schema(db);csrf(request)

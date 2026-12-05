@@ -1,0 +1,51 @@
+{
+  "origin": "USER_SUPPLIED_WORKBOOKS_NOT_SERVER_AUTHENTICATED",
+  "assessments": [
+    {
+      "file": "IF_Buying_Selling_Exchange_Rates.xlsx",
+      "sha256": "8de443c7821ec7494ab3388b544d7f0d9a613db10f94e0db85cfe4e198471f12",
+      "sheet_names": [
+        "2005-2026"
+      ],
+      "classification": "Commercial-bank TT buying/selling quotes, not indicative spot midpoint",
+      "accepted_for_spot_mid_import": false,
+      "original_file_published_to_repository": false,
+      "latest_dated_entry": "2026-11-30",
+      "requested_window_dated_rows": 16,
+      "december_1_to_5_rows": 0
+    },
+    {
+      "file": "IF_REER.xlsx",
+      "sha256": "f5303f14af922643998db664061b05c567be9b10301979da504f1cc98b43733a",
+      "sheet_names": [
+        "Monthly Average"
+      ],
+      "classification": "Nominal/real effective exchange-rate indices, not USD/LKR spot quotations",
+      "accepted_for_spot_mid_import": false,
+      "original_file_published_to_repository": false
+    },
+    {
+      "file": "IF_End_of_the_Month_Exchange_Rates.xlsx",
+      "sha256": "da9b848c284a5abd385b0db2963515371cb7e6b02492726b67f1f2657e300caf",
+      "sheet_names": [
+        "Month-End ExRate"
+      ],
+      "classification": "Month-end observations, not daily spot-mid series",
+      "accepted_for_spot_mid_import": false,
+      "original_file_published_to_repository": false
+    },
+    {
+      "file": "IF_Monthly_Average_Exchange_Rates.xlsx",
+      "sha256": "7282b019e7cb6644fa8a3050672f914aa9b1b87144906ecee0fbecc206cb575a",
+      "sheet_names": [
+        "Avg ExRate"
+      ],
+      "classification": "Monthly averages, not daily spot-mid series",
+      "accepted_for_spot_mid_import": false,
+      "original_file_published_to_repository": false
+    }
+  ],
+  "imports": 0,
+  "rates_averaged": false,
+  "private_workbook_metadata_disclosed": false
+}

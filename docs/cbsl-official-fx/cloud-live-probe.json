@@ -1,0 +1,97 @@
+{
+  "checked_at_utc": "2026-12-05T18:33:38.328386+00:00",
+  "results": [
+    {
+      "url": "https://cbsl.gov.lk/cbsl_custom/exrates/exrates_spot_mid.php",
+      "method": "GET",
+      "forms": [],
+      "export_links": [],
+      "form_submissions": 0,
+      "http_status": 503,
+      "content_type": "text/plain",
+      "response_sha256": "2f85832e31ca57711e6107af6b142363351ae516adb71c69afc643fac26be7f6",
+      "response_bytes": 91,
+      "classification": "ACCESS_OR_CONNECTIVITY_UNAVAILABLE"
+    },
+    {
+      "url": "https://cbsl.gov.lk/cbsl_custom/exrates/exrates_results_spot_mid.php",
+      "method": "GET",
+      "forms": [],
+      "export_links": [],
+      "form_submissions": 0,
+      "http_status": 503,
+      "content_type": "text/plain",
+      "response_sha256": "2f85832e31ca57711e6107af6b142363351ae516adb71c69afc643fac26be7f6",
+      "response_bytes": 91,
+      "classification": "ACCESS_OR_CONNECTIVITY_UNAVAILABLE"
+    },
+    {
+      "url": "https://cbsl.gov.lk/en/node/146",
+      "method": "GET",
+      "forms": [],
+      "export_links": [],
+      "form_submissions": 0,
+      "http_status": 503,
+      "content_type": "text/plain",
+      "response_sha256": "2f85832e31ca57711e6107af6b142363351ae516adb71c69afc643fac26be7f6",
+      "response_bytes": 91,
+      "classification": "ACCESS_OR_CONNECTIVITY_UNAVAILABLE"
+    },
+    {
+      "url": "https://www.cbsl.gov.lk/cbsl_custom/exrates/exrates_spot_mid.php",
+      "method": "GET",
+      "forms": [],
+      "export_links": [],
+      "form_submissions": 0,
+      "http_status": 403,
+      "content_type": "text/plain; charset=utf-8",
+      "response_sha256": "131355ce815a4020c1c03af405cb848bbfa2adb0e6298de2963df7bd3864522c",
+      "response_bytes": 11,
+      "classification": "ACCESS_OR_CONNECTIVITY_UNAVAILABLE"
+    },
+    {
+      "url": "https://www.cbsl.gov.lk/cbsl_custom/exrates/exrates_results_spot_mid.php",
+      "method": "GET",
+      "forms": [],
+      "export_links": [],
+      "form_submissions": 0,
+      "http_status": 403,
+      "content_type": "text/plain; charset=utf-8",
+      "response_sha256": "131355ce815a4020c1c03af405cb848bbfa2adb0e6298de2963df7bd3864522c",
+      "response_bytes": 11,
+      "classification": "ACCESS_OR_CONNECTIVITY_UNAVAILABLE"
+    },
+    {
+      "url": "https://www.cbsl.gov.lk/en/node/146",
+      "method": "GET",
+      "forms": [],
+      "export_links": [],
+      "form_submissions": 0,
+      "http_status": 403,
+      "content_type": "text/plain; charset=utf-8",
+      "response_sha256": "131355ce815a4020c1c03af405cb848bbfa2adb0e6298de2963df7bd3864522c",
+      "response_bytes": 11,
+      "classification": "ACCESS_OR_CONNECTIVITY_UNAVAILABLE"
+    },
+    {
+      "url": "https://cbsl.gov.lk/",
+      "method": "GET",
+      "forms": [],
+      "export_links": [],
+      "form_submissions": 0,
+      "http_status": 503,
+      "content_type": "text/plain",
+      "response_sha256": "2f85832e31ca57711e6107af6b142363351ae516adb71c69afc643fac26be7f6",
+      "response_bytes": 91,
+      "classification": "ACCESS_OR_CONNECTIVITY_UNAVAILABLE"
+    }
+  ],
+  "database_connections": 0,
+  "database_write_count": 0,
+  "public_get_attempts": 7,
+  "form_submissions": 0,
+  "historical_rates_verified": false,
+  "cookies_or_tokens_disclosed": false,
+  "provider_activation": false,
+  "note": "GET-only connectivity/form discovery. Search method, fields and export contract are unknown unless returned by actual public HTML. No 403 bypass or guessed POST is performed."
+}
