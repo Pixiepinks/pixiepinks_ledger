@@ -1,0 +1,13 @@
+{
+  "results": {
+    "passed": 107,
+    "failed": 0,
+    "skipped": 0
+  },
+  "production_access": false,
+  "runtime_modules_changed": false,
+  "diagnostic_deployed": false,
+  "postgres_read_only_command_test": "PASS",
+  "external_http_blocked_in_cli": true,
+  "migration_required": false
+}

@@ -1,0 +1,193 @@
+{
+  "runtime_flags_observed_not_modified": {
+    "META_CONVERSIONS_LIVE_SEND_ENABLED": false,
+    "META_CONVERSIONS_HISTORICAL_BACKFILL_ENABLED": false,
+    "META_CAPI_AUTO_VERIFY_ENABLED": false,
+    "META_CAPI_AUTO_VERIFY_INTERVAL_HOURS": 12,
+    "META_FX_AUTO_SYNC_ENABLED": false
+  },
+  "verified_revenue_by_original_currency": {},
+  "capi_intent_revenue_dependency": {
+    "period_intent_count": 0,
+    "intents_with_snapshots": 0,
+    "intents_with_financial_value_snapshots": 0,
+    "legacy_verified_orders_with_no_intent": 0,
+    "conclusion": "New revenue query requires intents and usable snapshots; no intents is not proof of no verified CRM revenue. Do not enable sending or historical backfill to fill reporting gaps."
+  },
+  "status": "READ_ONLY_INVESTIGATION_COMPLETE",
+  "period": {
+    "from": "2026-11-06",
+    "to": "2026-12-05",
+    "timezone": "Asia/Colombo"
+  },
+  "advertisement_filter": null,
+  "thumbnail_selection": [],
+  "legacy_summary": {
+    "spend": null,
+    "meta_messaging": null,
+    "leads": 0,
+    "confirmed_orders": 0,
+    "verified_orders": 0,
+    "revenue": null,
+    "currency": null,
+    "unattributed_orders": 1,
+    "unresolved_referral_events": 0,
+    "cpl": null,
+    "cpo": null,
+    "conversion": null,
+    "roas": null
+  },
+  "legacy_verified_revenue_in_other_currencies": {},
+  "legacy_order_reconciliation": [
+    {
+      "canonical_financial_blocker": "PAYMENT_NOT_VERIFIED",
+      "canonical_verified_net_lkr": null,
+      "receipt_evidence": [],
+      "reporting_owner": "UNVERIFIED",
+      "capi_intent_status": null,
+      "capi_actual_event_time": null,
+      "capi_intent_present": false,
+      "capi_snapshot_present": false,
+      "capi_attempt_count": 0,
+      "order_id": 1,
+      "reference": "SYNTHETIC-PG-REMINDER",
+      "currency": "LKR",
+      "order_total": "3500.00",
+      "order_status": "CONFIRMED",
+      "payment_status": "UNPAID",
+      "receipt_count": 0,
+      "verified_receipt_count": 0,
+      "legacy_qualifying_verified_amount": "0",
+      "legacy_financial_blockers": [
+        "LEGACY_QUALIFYING_PAYMENTS_BELOW_ORDER_TOTAL"
+      ],
+      "shopify_order_reference": null,
+      "shopify_draft_reference": null,
+      "opportunities_linked_to_order": 1,
+      "shopify_payment_reconciliation_status": "NOT_CHECKED",
+      "shopify_reporting_ownership": "NOT_PROVEN_BY_MIRRORING",
+      "legacy_ad_association": null,
+      "legacy_verified_revenue": null,
+      "excluded_from_account_currency_revenue": false
+    }
+  ],
+  "historical_evidence": {
+    "ad_referral_records_in_period": 0,
+    "distinct_normalized_phone_identities": 0,
+    "associated_conversations_using_legacy_normalization": 0,
+    "retained_formatted_ctwa_clid_count": 0,
+    "missing_or_unusable_ctwa_clid_count": 0,
+    "new_signed_capture_records_in_same_legacy_time_bounds": 0,
+    "thumbnail_candidate_records": 0,
+    "image_urls_disclosed": false
+  },
+  "intelligence_summary": {
+    "spend_usd": null,
+    "spend": null,
+    "inquiries": 0,
+    "verified_paid_orders": 0,
+    "attributed_paid_orders": 0,
+    "attributed_revenue": "0",
+    "unattributed_revenue": "0",
+    "refunds": "0",
+    "tracked_spend_lkr": null,
+    "cost_per_qualified_opportunity": null,
+    "cost_per_inquiry": null,
+    "cost_per_sale": null,
+    "roas": null,
+    "qualified_opportunities": 0,
+    "payment_pending": 0,
+    "gross_attributed_revenue": "0",
+    "net_attributed_revenue": "0",
+    "conversion_rate": null,
+    "accepted": 0,
+    "attention": 0
+  },
+  "intelligence_period": {
+    "from": "2026-11-06",
+    "to": "2026-12-05",
+    "crm_timezone": "Asia/Colombo",
+    "meta_timezone": null
+  },
+  "fx_coverage": {
+    "missing_dates": [],
+    "method": "Daily Meta account reporting date; exact reviewed USD/LKR rate; each daily fact rounded HALF_UP to cents"
+  },
+  "target_opportunity": {
+    "canonical_registered_customer_resolved": true,
+    "canonical_identity_conflict": false,
+    "retained_referral_timing": [],
+    "candidate_association_warning": "Same customer, conversation, lead or legacy JSON reference is a review candidate, not proof of this purchase. Multiple orders are not automatically duplicates.",
+    "requested_opportunity_id": 1,
+    "status": "LOCAL_RECORD_FOUND",
+    "created_at": "2026-12-05T13:25:31.180539",
+    "pipeline_stage": "PAYMENT",
+    "channel": "WHATSAPP",
+    "agreed_amount_lkr": null,
+    "payment_commitment_date": null,
+    "explicit_linked_order_id": 1,
+    "legacy_order_id_in_json": 1,
+    "exact_conversation_ad_referral_count": 0,
+    "retained_formatted_click_count": 0,
+    "click_signature_provenance": "HISTORICAL_ROW_ALONE_DOES_NOT_PROVE_SIGNED_CAPTURE",
+    "new_attribution": null,
+    "flow_associations": [],
+    "order_candidates": [
+      {
+        "canonical_financial_blocker": "PAYMENT_NOT_VERIFIED",
+        "canonical_verified_net_lkr": null,
+        "receipt_evidence": [],
+        "reporting_owner": "UNVERIFIED",
+        "capi_intent_status": null,
+        "capi_actual_event_time": null,
+        "capi_intent_present": false,
+        "capi_snapshot_present": false,
+        "capi_attempt_count": 0,
+        "order_id": 1,
+        "reference": "SYNTHETIC-PG-REMINDER",
+        "currency": "LKR",
+        "order_total": "3500.00",
+        "order_status": "CONFIRMED",
+        "payment_status": "UNPAID",
+        "receipt_count": 0,
+        "verified_receipt_count": 0,
+        "legacy_qualifying_verified_amount": "0",
+        "legacy_financial_blockers": [
+          "LEGACY_QUALIFYING_PAYMENTS_BELOW_ORDER_TOTAL"
+        ],
+        "shopify_order_reference": null,
+        "shopify_draft_reference": null,
+        "opportunities_linked_to_order": 1,
+        "shopify_payment_reconciliation_status": "NOT_CHECKED",
+        "shopify_reporting_ownership": "NOT_PROVEN_BY_MIRRORING",
+        "association_basis": [
+          "EXPLICIT_OPPORTUNITY_ORDER",
+          "LEGACY_JSON_ORDER_HINT",
+          "SAME_CONVERSATION",
+          "SAME_LEAD",
+          "SAME_CANONICAL_REGISTERED_CUSTOMER"
+        ]
+      }
+    ],
+    "multiple_candidate_orders_require_review": false,
+    "current_local_eligibility": false,
+    "eligibility_blocker": "PAYMENT_NOT_VERIFIED",
+    "diagnostic_authorizes_submission": false,
+    "future_candidate_conclusion": "CAPI_CANDIDACY_NOT_ESTABLISHED_NO_RETAINED_MATCHING_CLICK_SHOWN"
+  },
+  "shared_cache": {
+    "statistics_table": "meta_ads_daily",
+    "synchronization_table": "meta_ads_sync",
+    "both_reports_use_same_cache": true
+  },
+  "database_write_count": 0,
+  "external_api_requests": 0,
+  "limitations": [
+    "Historical phone-normalized ad associations are not verified customer ownership or CAPI click proof.",
+    "New metrics depend on separate captured evidence, explicit opportunity attribution and transactional intents.",
+    "Order creation dates, referral dates, purchase event dates and reporting timezones differ.",
+    "Possible duplicate associations require review, not automatic order creation or linking."
+  ],
+  "transaction_read_only": true,
+  "provenance": "SYNTHETIC LOCAL POSTGRESQL ONLY; NOT OP-923 OR PRODUCTION EVIDENCE"
+}
