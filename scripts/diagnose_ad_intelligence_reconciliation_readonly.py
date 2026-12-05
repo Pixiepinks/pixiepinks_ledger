@@ -146,7 +146,7 @@ class SafeParser(argparse.ArgumentParser):
         self.exit(2,json.dumps({'status':'INVALID_ARGUMENTS','database_write_count':0,'external_api_requests':0})+'\n')
 
 def main():
-    parser=SafeParser();parser.add_argument('--date-from',default='');parser.add_argument('--date-to',default='');parser.add_argument('--opportunity-id',type=int);parser.add_argument('--ad-id',default='');args=parser.parse_args()
+    parser=SafeParser();parser.add_argument('--date-from',default='');parser.add_argument('--date-to',default='');parser.add_argument('--opportunity-id',type=int);parser.add_argument('--ad-id',default='');parser.add_argument('--unified-preview',action='store_true');args=parser.parse_args()
     if args.ad_id and not re.fullmatch('[0-9]{1,40}',args.ad_id):parser.error('Numeric advertisement ID required')
     try:
         from database import SessionLocal
@@ -155,6 +155,11 @@ def main():
             db.execute(text('SET TRANSACTION READ ONLY'));db.execute(text("SET LOCAL statement_timeout='30s'"))
             with patch('httpx.Client.send',side_effect=RuntimeError('External HTTP disabled for diagnostic')),patch('httpx.AsyncClient.send',side_effect=RuntimeError('External HTTP disabled for diagnostic')):
                 result=investigate(db,args.date_from,args.date_to,args.opportunity_id,args.ad_id)
+                if args.unified_preview:
+                    import unified_advertisement_report as unified
+                    preview=unified.report(db,args.date_from,args.date_to,ad=args.ad_id)
+                    result['unified_reporting_preview']={key:preview[key] for key in ['period','kpis','reconciliation','fx']}
+                    result['unified_reporting_preview']['orders']=[{**row,'reference':safe_reference(row['reference'])} for row in preview['orders']]
             result['transaction_read_only']=db.execute(text('SHOW transaction_read_only')).scalar()=='on'
             db.rollback();print(json.dumps(result,default=str,indent=2))
     except Exception as e:
