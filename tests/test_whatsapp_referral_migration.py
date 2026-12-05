@@ -85,7 +85,7 @@ def test_postgresql_alembic_upgrade_and_atomic_capture(monkeypatch, orm_first):
         monkeypatch.setattr(database, 'engine', engine)
         monkeypatch.setattr(main, 'SessionLocal', sessions)
         # Reconstruct the pre-referral schema, excluding later dependent intelligence metadata.
-        later={'meta_referral_evidence','meta_opportunity_attribution','meta_purchase_intents','meta_conversion_attempts','meta_intelligence_policy','meta_intelligence_audit'}
+        later={'meta_readiness_evidence','meta_fx_rates','meta_ad_destinations','meta_purchase_ownership','meta_event_verifications','meta_capi_receipts','meta_ads_metric_evidence','meta_referral_evidence','meta_opportunity_attribution','meta_purchase_intents','meta_conversion_attempts','meta_intelligence_policy','meta_intelligence_audit'}
         tables = list(Base.metadata.sorted_tables) if orm_first else [t for t in Base.metadata.sorted_tables if t.name != 'whatsapp_message_referrals' and t.name not in later]
         Base.metadata.create_all(engine, tables=tables)
         with sessions() as db:

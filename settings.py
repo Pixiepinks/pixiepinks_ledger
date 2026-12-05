@@ -5,6 +5,9 @@ from pydantic_settings import BaseSettings
 from pydantic import Field
 
 class Settings(BaseSettings):
+    META_CONVERSIONS_ACCESS_TOKEN: str = Field("", repr=False)
+    META_CONVERSIONS_GRAPH_API_VERSION: str = "v27.0"
+
     META_AD_REFERRAL_CAPTURE_ENABLED: bool = False
     META_AD_ATTRIBUTION_ENABLED: bool = False
     META_CONVERSIONS_API_ENABLED: bool = False

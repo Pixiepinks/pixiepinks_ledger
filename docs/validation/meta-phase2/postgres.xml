@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="8" time="10.491" timestamp="2026-12-05T08:40:54.287772+00:00" hostname="e2e55de3e3c4"><testcase classname="tests.test_meta_phase2_postgres" name="test_empty_upgrade_rollback_and_immutable_history" time="1.068" /><testcase classname="tests.test_meta_phase2_postgres" name="test_readonly_evidence_diagnostics_and_config_invalidation" time="0.747" /><testcase classname="tests.test_meta_phase2_postgres" name="test_concurrent_rate_versions_cannot_overwrite" time="0.775" /><testcase classname="tests.test_meta_intelligence_postgres" name="test_atomic_intent_rolls_back_with_payment" time="1.134" /><testcase classname="tests.test_meta_intelligence_postgres" name="test_concurrent_same_order_only_one_intent" time="0.795" /><testcase classname="tests.test_meta_intelligence_postgres" name="test_concurrent_delivery_only_one_mock_submission" time="0.937" /><testcase classname="tests.test_meta_intelligence_postgres" name="test_evidence_immutable_and_readonly_validator" time="0.787" /><testcase classname="tests.test_meta_intelligence_postgres" name="test_empty_upgrade_rollback_and_populated_guard" time="0.622"><failure message="sqlalchemy.exc.InternalError: (psycopg2.errors.DependentObjectsStillExist) cannot drop table meta_purchase_intents because other objects depend on it&#10;DETAIL:  constraint meta_event_verifications_intent_id_fkey on table meta_event_verifications depends on table meta_purchase_intents&#10;constraint meta_capi_receipts_intent_id_fkey on table meta_capi_receipts depends on table meta_purchase_intents&#10;HINT:  Use DROP ... CASCADE to drop the dependent objects too.&#10;&#10;[SQL: &#10;DROP TABLE meta_purchase_intents]&#10;(Background on this error at: https://sqlalche.me/e/20/2j85)">../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1967: in _exec_single_context
+    self.dialect.do_execute(
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/sqlalchemy/engine/default.py:941: in do_execute
+    cursor.execute(statement, parameters)
+E   psycopg2.errors.DependentObjectsStillExist: cannot drop table meta_purchase_intents because other objects depend on it
+E   DETAIL:  constraint meta_event_verifications_intent_id_fkey on table meta_event_verifications depends on table meta_purchase_intents
+E   constraint meta_capi_receipts_intent_id_fkey on table meta_capi_receipts depends on table meta_purchase_intents
+E   HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+
+The above exception was the direct cause of the following exception:
+tests/test_meta_intelligence_postgres.py:78: in test_empty_upgrade_rollback_and_populated_guard
+    m.upgrade();m.downgrade();m.upgrade()
+                ^^^^^^^^^^^^^
+alembic/versions/20261204_68_meta_intelligence.py:29: in downgrade
+    for name in reversed(TABLES):op.drop_table(name)
+                                 ^^^^^^^^^^^^^^^^^^^
+&lt;string&gt;:8: in drop_table
+    ???
+&lt;string&gt;:3: in drop_table
+    ???
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/alembic/operations/ops.py:1427: in drop_table
+    operations.invoke(op)
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/alembic/operations/base.py:448: in invoke
+    return fn(self, operation)
+           ^^^^^^^^^^^^^^^^^^^
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/alembic/operations/toimpl.py:89: in drop_table
+    operations.impl.drop_table(
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/alembic/ddl/impl.py:457: in drop_table
+    self._exec(schema.DropTable(table, **kw))
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/alembic/ddl/impl.py:252: in _exec
+    return conn.execute(construct, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1418: in execute
+    return meth(
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/sqlalchemy/sql/ddl.py:180: in _execute_on_connection
+    return connection._execute_ddl(
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1529: in _execute_ddl
+    ret = self._execute_context(
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1846: in _execute_context
+    return self._exec_single_context(
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1986: in _exec_single_context
+    self._handle_dbapi_exception(
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2355: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1967: in _exec_single_context
+    self.dialect.do_execute(
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/sqlalchemy/engine/default.py:941: in do_execute
+    cursor.execute(statement, parameters)
+E   sqlalchemy.exc.InternalError: (psycopg2.errors.DependentObjectsStillExist) cannot drop table meta_purchase_intents because other objects depend on it
+E   DETAIL:  constraint meta_event_verifications_intent_id_fkey on table meta_event_verifications depends on table meta_purchase_intents
+E   constraint meta_capi_receipts_intent_id_fkey on table meta_capi_receipts depends on table meta_purchase_intents
+E   HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+E
+E   [SQL:
+E   DROP TABLE meta_purchase_intents]
+E   (Background on this error at: https://sqlalche.me/e/20/2j85)</failure></testcase></testsuite></testsuites>
