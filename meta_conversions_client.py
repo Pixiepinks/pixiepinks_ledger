@@ -1,16 +1,95 @@
-"""Provisional Business Messaging contract. Live IO is blocked pending official review."""
-# Not an environment setting: changing this requires a reviewed code change with
-# current official documentation, supported windows and contract tests.
+"""Dedicated WhatsApp CAPI HTTP adapter. Missing official source keeps runtime blocked."""
+from dataclasses import dataclass
+from datetime import datetime,timezone
+from decimal import Decimal,InvalidOperation
+import json,re
+import httpx
+from settings import settings
+from meta_capi_verification import private_io,configuration,VerificationError
+
+# The operator guide is not present. These cannot be overridden by env/UI input.
 DOCUMENTATION_VERIFIED=False
 SUBMISSION_WINDOW_SECONDS=None
+OFFICIAL_CONTRACT_SHA256=None
+@dataclass(frozen=True)
+class Contract:
+    source_sha256:str
+    submission_window_seconds:int
+    supports_event_id:bool=False
+    supports_order_id:bool=False
+    supports_test_code:bool=False
 
-def payload(intent,snapshot,*,masked=False):
-    return {'data':[{'event_name':'Purchase','event_time':int(intent.event_time.replace(tzinfo=__import__('datetime').timezone.utc).timestamp()),
-        'event_id':intent.id,'action_source':'business_messaging','messaging_channel':'whatsapp',
-        'user_data':{'whatsapp_business_account_id':snapshot['waba_id'],'ctwa_clid':'[masked]' if masked else snapshot['ctwa_clid']},
-        'custom_data':{'currency':snapshot['currency'],'value':snapshot['value']}}],
-        '_contract_status':'PROVISIONAL_NOT_FOR_SUBMISSION'}
+def reviewed_contract():
+    if not DOCUMENTATION_VERIFIED or not SUBMISSION_WINDOW_SECONDS or not OFFICIAL_CONTRACT_SHA256:return None
+    return Contract(OFFICIAL_CONTRACT_SHA256,SUBMISSION_WINDOW_SECONDS)
 
-def send(intent,snapshot):
-    # No token is loaded, URL constructed or transport opened until verified.
-    raise RuntimeError('OFFICIAL_BUSINESS_MESSAGING_CONTRACT_NOT_VERIFIED')
+class CapiError(Exception):pass
+@dataclass(frozen=True)
+class Outcome:
+    code:str
+    http_status:int|None=None
+    provider_code:int|None=None
+    trace_id:str|None=None
+
+def amount(value):
+    try:n=Decimal(str(value))
+    except (InvalidOperation,TypeError,ValueError):raise CapiError('INVALID_PURCHASE_VALUE') from None
+    if not n.is_finite() or n<=0 or n>Decimal('999999999999.99') or n!=n.quantize(Decimal('.01')):raise CapiError('INVALID_PURCHASE_VALUE')
+    return n.quantize(Decimal('.01'))
+
+def payload(intent,snapshot,*,masked=False,contract=None,now=None,test_code=None):
+    if snapshot.get('currency')!='LKR':raise CapiError('PURCHASE_CURRENCY_MUST_BE_LKR')
+    if not re.fullmatch('[0-9]{1,40}',str(snapshot.get('waba_id',''))):raise CapiError('INVALID_WABA')
+    click=snapshot.get('ctwa_clid')
+    if not isinstance(click,str) or not re.fullmatch(r'[A-Za-z0-9_+/=.-]{1,1024}',click):raise CapiError('MISSING_OR_INVALID_CLICK')
+    when=intent.event_time.replace(tzinfo=timezone.utc) if intent.event_time.tzinfo is None else intent.event_time.astimezone(timezone.utc)
+    age=((now or datetime.now(timezone.utc))-when).total_seconds()
+    if age<0:raise CapiError('FUTURE_PURCHASE_EVENT')
+    if contract and age>contract.submission_window_seconds:raise CapiError('EXPIRED_PURCHASE_EVENT')
+    event={'event_name':'Purchase','event_time':int(when.timestamp()),'action_source':'business_messaging','messaging_channel':'whatsapp',
+        'user_data':{'whatsapp_business_account_id':snapshot['waba_id'],'ctwa_clid':'[masked]' if masked else click},
+        'custom_data':{'currency':'LKR','value':str(amount(snapshot.get('value'))) if masked else amount(snapshot.get('value'))}}
+    if contract and contract.supports_event_id:event['event_id']=intent.id
+    if contract and contract.supports_order_id:event['custom_data']['order_id']=snapshot['reference']
+    result={'data':[event]}
+    if test_code:
+        if not contract or not contract.supports_test_code:raise CapiError('MESSAGING_TEST_CODE_NOT_VERIFIED')
+        if not isinstance(test_code,str) or not re.fullmatch('[A-Za-z0-9_-]{1,100}',test_code):raise CapiError('INVALID_TEST_CODE')
+        result['test_event_code']=test_code
+    if not contract:result['_contract_status']='PROVISIONAL_NOT_FOR_SUBMISSION'
+    return result
+
+def encode_json(value):
+    if isinstance(value,Decimal):return format(value,'f')
+    if isinstance(value,dict):return '{'+','.join(json.dumps(k)+':'+encode_json(v) for k,v in value.items())+'}'
+    if isinstance(value,list):return '['+','.join(encode_json(v) for v in value)+']'
+    return json.dumps(value,allow_nan=False,separators=(',',':'))
+
+class Client:
+    def __init__(self,config,*,transport=None,contract=None):self.config=config;self.transport=transport;self.contract=contract or reviewed_contract()
+    def submit(self,intent,snapshot):
+        # Enforced here as well as at the worker/API boundary.
+        if not all([settings.META_CONVERSIONS_LIVE_SEND_ENABLED,settings.META_CONVERSIONS_API_ENABLED,settings.META_CONVERSIONS_AUTO_PURCHASE_ENABLED,settings.META_AD_ATTRIBUTION_ENABLED]):return Outcome('LIVE_SEND_DISABLED')
+        if not self.contract:raise CapiError('OFFICIAL_WHATSAPP_CONTRACT_UNVERIFIED')
+        ids=configuration(self.config)
+        if snapshot.get('waba_id')!=ids['waba_id'] or snapshot.get('phone_id')!=ids['phone_id']:raise CapiError('PURCHASE_INTEGRATION_MISMATCH')
+        body=encode_json(payload(intent,snapshot,contract=self.contract)).encode()
+        try:
+            with private_io(),httpx.Client(transport=self.transport,timeout=httpx.Timeout(20,connect=5,write=10,pool=5),follow_redirects=False) as client:
+                if not all([settings.META_CONVERSIONS_LIVE_SEND_ENABLED,settings.META_CONVERSIONS_API_ENABLED,settings.META_CONVERSIONS_AUTO_PURCHASE_ENABLED,settings.META_AD_ATTRIBUTION_ENABLED]):return Outcome('LIVE_SEND_DISABLED')
+                response=client.post('https://graph.facebook.com/'+settings.META_CONVERSIONS_GRAPH_API_VERSION+'/'+ids['dataset_id']+'/events',content=body,
+                    headers={'Authorization':'Bearer '+settings.META_CONVERSIONS_ACCESS_TOKEN,'Content-Type':'application/json'})
+                data=response.json()
+        except (httpx.HTTPError,ValueError):return Outcome('UNCERTAIN')
+        if not isinstance(data,dict):return Outcome('UNCERTAIN',response.status_code)
+        trace=data.get('fbtrace_id') or (data.get('error') or {}).get('fbtrace_id') if isinstance(data.get('error') or {},dict) else None
+        if not isinstance(trace,str) or not re.fullmatch('[A-Za-z0-9_-]{1,200}',trace) or any(value and value in trace for value in [settings.META_CONVERSIONS_ACCESS_TOKEN,snapshot.get('ctwa_clid')]):trace=None
+        error=data.get('error');code=error.get('code') if isinstance(error,dict) and type(error.get('code')) is int else None
+        if response.status_code==200 and not error and type(data.get('events_received')) is int and data.get('events_received')==1:return Outcome('ACCEPTED',200,None,trace)
+        if code==190:return Outcome('TOKEN_EXPIRED',response.status_code,code,trace)
+        if response.status_code in {401,403} or code in {10,200}:return Outcome('PERMISSION_DENIED',response.status_code,code,trace)
+        if response.status_code==429 and error:return Outcome('RATE_LIMIT',429,code,trace)
+        if response.status_code in {400,422} and error:return Outcome('INVALID_PAYLOAD',response.status_code,code,trace)
+        return Outcome('UNCERTAIN',response.status_code,code,trace)
+
+def send(intent,snapshot,*,configuration=None):return Client(configuration or {}).submit(intent,snapshot)

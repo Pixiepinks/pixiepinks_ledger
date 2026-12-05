@@ -119,6 +119,8 @@ def tick(sessions, force=False, client_factory=Client):
                 db.query(MetaAdsDaily).filter(MetaAdsDaily.account_id == account,
                     MetaAdsDaily.report_date >= start, MetaAdsDaily.report_date <= end).delete(synchronize_session=False)
                 if values: db.bulk_insert_mappings(MetaAdsDaily, values)
+                import meta_phase2_metrics
+                meta_phase2_metrics.preserve(db,values,info['timezone_name'])
                 row.currency = info['currency']; row.timezone_name = info['timezone_name']
                 row.status = 'SUCCESS'; row.last_success_at = datetime.utcnow(); row.error_code = None
                 row.date_from = start; row.date_to = end; row.requested_at = None

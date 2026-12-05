@@ -3,7 +3,14 @@ import argparse,json
 from meta_ads_client import Client,AdsError
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--verify-ads-read',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--verify-ads-read',action='store_true');parser.add_argument('--verify-capi-read',action='store_true');args=parser.parse_args()
+    if args.verify_capi_read:
+        import sys
+        from scripts.verify_meta_capi_readonly import main as verify
+        previous=sys.argv;sys.argv=[sys.argv[0],'--verify-capi-read']
+        try:verify()
+        finally:sys.argv=previous
+        return
     if not args.verify_ads_read:
         print(json.dumps({'status':'NO_EXTERNAL_REQUEST_AUTHORIZED','external_api_requests':0,'database_write_count':0}));return
     client=None

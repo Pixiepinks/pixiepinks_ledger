@@ -73,9 +73,13 @@ def test_evidence_immutable_and_readonly_validator(system):
 
 def test_empty_upgrade_rollback_and_populated_guard(pg):
     engine,sessions,_=pg;m=migration()
+    newer_spec=importlib.util.spec_from_file_location('meta69_fixture','alembic/versions/20261205_69_meta_phase2.py');newer=importlib.util.module_from_spec(newer_spec);newer_spec.loader.exec_module(newer)
     with engine.begin() as c:
         with Operations.context(MigrationContext.configure(c)):
+            # Reconstruct this older revision only after dropping empty later children.
+            newer.downgrade()
             m.upgrade();m.downgrade();m.upgrade()
+            newer.upgrade()
     # Schema-only rollback is permitted; production evidence is retained.
 
 

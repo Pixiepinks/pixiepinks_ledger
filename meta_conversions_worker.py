@@ -12,10 +12,11 @@ RETRYABLE={'RATE_LIMIT','REJECTED_TEMPORARY'}
 def enabled():return settings.META_AD_ATTRIBUTION_ENABLED and settings.META_CONVERSIONS_API_ENABLED and settings.META_CONVERSIONS_AUTO_PURCHASE_ENABLED
 
 def verified_configuration(db,snapshot):
-    # Dataset/WABA permission evidence cannot yet be established. Neither saved
-    # identifiers nor an administrator checkbox may self-attest this readiness.
-    # A reviewed official verification adapter is required before this can pass.
-    return False
+    import meta_phase2_service as phase2
+    state=phase2.readiness(db)
+    config=phase2.config(db)
+    order=db.get(SalesOrder,snapshot['order_id'])
+    return bool(state['prerequisites_ready'] and config.get('waba_id')==snapshot['waba_id'] and config.get('phone_id')==snapshot['phone_id'] and order and phase2.ownership(db,order)=='CRM_WHATSAPP')
 
 def tick(sessions,sender=None):
     if not enabled():return False
@@ -38,19 +39,24 @@ def tick(sessions,sender=None):
             row.reason=error;db.commit();return True
         if not (settings.META_CONVERSIONS_LIVE_SEND_ENABLED and client.DOCUMENTATION_VERIFIED and client.SUBMISSION_WINDOW_SECONDS and verified_configuration(db,snapshot)):
             row.status='BLOCKED_CONFIGURATION';row.reason='LIVE_GATE_OR_OFFICIAL_CONTRACT_UNVERIFIED';row.snapshot=snapshot;db.commit();return True
-        if datetime.utcnow()-row.event_time>timedelta(seconds=client.SUBMISSION_WINDOW_SECONDS and verified_configuration(db,snapshot)):row.status='EXPIRED';row.reason='SUBMISSION_WINDOW_EXPIRED';db.commit();return True
+        if datetime.utcnow()-row.event_time>timedelta(seconds=client.SUBMISSION_WINDOW_SECONDS):row.status='EXPIRED';row.reason='SUBMISSION_WINDOW_EXPIRED';db.commit();return True
+        if row.event_time>datetime.utcnow():row.status='FAILED_PERMANENT';row.reason='FUTURE_PURCHASE_EVENT';db.commit();return True
         if row.attempts>=5:row.status='FAILED_PERMANENT';row.reason='RETRY_LIMIT';db.commit();return True
         if row.attempts and row.snapshot and row.snapshot!=snapshot:
             row.status='REQUIRES_RECONCILIATION';row.reason='FROZEN_PURCHASE_CHANGED';db.commit();return True
         row.snapshot=snapshot;row.status='PROCESSING';row.processing_at=datetime.utcnow();row.attempts+=1
         eid=row.id;attempt=row.attempts
         # Claim is committed before IO. A kill-switch change still prevents sending.
+        import meta_phase2_service
+        current_config=meta_phase2_service.config(db)
         db.commit()
+        response_details=None
         if not settings.META_CONVERSIONS_LIVE_SEND_ENABLED:
             outcome='REQUIRES_RECONCILIATION';code='KILL_SWITCH_AFTER_CLAIM'
         else:
             try:
-                result=(sender or client.send)(row,snapshot)
+                result=sender(row,snapshot) if sender else client.send(row,snapshot,configuration=current_config)
+                if isinstance(result,client.Outcome):response_details=result;result=result.code
                 code=result if result in {'ACCEPTED','RATE_LIMIT','REJECTED_TEMPORARY','TOKEN_EXPIRED','PERMISSION_DENIED','INVALID_PAYLOAD'} else 'UNCERTAIN'
             except Exception:code='UNCERTAIN'
             outcome='ACCEPTED_BY_API' if code=='ACCEPTED' else 'FAILED_RETRYABLE' if code in RETRYABLE else 'BLOCKED_CONFIGURATION' if code in {'TOKEN_EXPIRED','PERMISSION_DENIED'} else 'FAILED_PERMANENT' if code=='INVALID_PAYLOAD' else 'REQUIRES_RECONCILIATION'
@@ -59,5 +65,14 @@ def tick(sessions,sender=None):
         if row.status!='PROCESSING' or row.attempts!=attempt:return False
         row.status=outcome;row.reason=code
         row.next_at=datetime.utcnow()+timedelta(seconds=min(3600,30*2**attempt)+secrets.randbelow(30)) if outcome=='FAILED_RETRYABLE' else None
-        db.add(Attempt(intent_id=eid,number=attempt,outcome=outcome,code=code));db.commit()
+        db.add(Attempt(intent_id=eid,number=attempt,outcome=outcome,code=code))
+        if code in {'TOKEN_EXPIRED','PERMISSION_DENIED'}:
+            from meta_phase2_models import MetaReadinessEvidence
+            import meta_capi_verification
+            db.add(MetaReadinessEvidence(kind='CREDENTIAL_REJECTED',binding=meta_capi_verification.binding(current_config),data={'code':code}))
+        import meta_phase2_service
+        if meta_phase2_service.ready(db):
+            from meta_phase2_models import MetaCapiReceipt
+            db.add(MetaCapiReceipt(intent_id=eid,attempt=attempt,outcome=code,trace_id=response_details.trace_id if response_details else None,http_status=response_details.http_status if response_details else None,provider_code=response_details.provider_code if response_details else None,context={'dataset_id':current_config.get('dataset_id'),'waba_id':snapshot.get('waba_id'),'graph_version':settings.META_CONVERSIONS_GRAPH_API_VERSION,'mode':'LIVE'}))
+        db.commit()
     return True

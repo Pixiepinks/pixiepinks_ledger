@@ -21,8 +21,8 @@ from shopify_catalog_service import ShopifyCatalogClient, ShopifyCatalogError
 
 ORDER_GID = re.compile(r"^gid://shopify/Order/([0-9]+)$")
 DRAFT_GID = re.compile(r"^gid://shopify/DraftOrder/([0-9]+)$")
-LEDGER_NUMBER = re.compile(r"^SO-[0-9]{8}-[A-F0-9]{8}$")
-LEDGER_TAG = re.compile(r"^ledger-(SO-[0-9]{8}-[A-F0-9]{8})$", re.I)
+LEDGER_NUMBER = re.compile(r"^(?:SO-[0-9]{8}-[A-F0-9]{8}|PP-[0-9]{6,})$")
+LEDGER_TAG = re.compile(r"^ledger-((?:SO-[0-9]{8}-[A-F0-9]{8}|PP-[0-9]{6,}))$", re.I)
 
 RECONCILE_QUERY = """
 query LedgerDraftLifecycle($id: ID!) {
@@ -74,7 +74,7 @@ def _ledger_references(payload: dict) -> set[str]:
                 references.add(match.group(1).upper())
     note = payload.get("note")
     if isinstance(note, str):
-        match = re.search(r"PixiePinks Ledger order (SO-[0-9]{8}-[A-F0-9]{8})", note, re.I)
+        match = re.search(r"PixiePinks Ledger order ((?:SO-[0-9]{8}-[A-F0-9]{8}|PP-[0-9]{6,}))(?![A-Za-z0-9-])", note, re.I)
         if match:
             references.add(match.group(1).upper())
     for attribute in payload.get("note_attributes") or []:

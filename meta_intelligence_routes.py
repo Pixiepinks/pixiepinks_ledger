@@ -17,14 +17,17 @@ def can_view(user):return bool(user.is_active and (user.role=='ADMIN' or user.ro
 def readiness(db):
     policy=db.get(Policy,1)
     raw=policy.data if policy else {}
-    configuration={key:value for key,value in raw.items() if key in {'app_id','business_id','waba_id','phone_id','account_id','dataset_id'} and isinstance(value,str) and (not value or re.fullmatch('[0-9]{1,40}',value))}
+    configuration={key:value for key,value in raw.items() if key in {'app_id','business_id','waba_id','phone_id','account_id','dataset_id','page_id','api_number'} and isinstance(value,str) and (not value or re.fullmatch('[0-9]{1,40}',value))}
     thresholds=raw.get('thresholds') or {}
+    if isinstance(raw.get('api_number'),str) and re.fullmatch(r'\+[1-9][0-9]{7,14}',raw['api_number']):configuration['api_number']=raw['api_number']
     configuration['thresholds']={key:value for key,value in thresholds.items() if key in {'minimum_paid_orders','minimum_inquiries','strong_roas'} and isinstance(value,(int,str)) and re.fullmatch(r'[0-9]+(?:\.[0-9]+)?',str(value))} if isinstance(thresholds,dict) else {}
+    from meta_phase2_service import readiness as phase2_readiness
+    verified=phase2_readiness(db)
     return {'flags':service.flags(),'configuration':configuration,'policy_version':policy.version if policy else 0,
-        'credentials_present':bool(settings.META_WHATSAPP_ACCESS_TOKEN),'graph_version':settings.META_GRAPH_API_VERSION,
+        'credentials_present':bool(settings.META_CONVERSIONS_ACCESS_TOKEN),'graph_version':settings.META_CONVERSIONS_GRAPH_API_VERSION,
         'official_contract_verified':contract.DOCUMENTATION_VERIFIED,'live_ready':False,'events_manager_verification':'ADMINISTRATOR_VERIFICATION_REQUIRED',
         'purchase_optimization':'UNCONFIRMED','blockers':['OFFICIAL_BUSINESS_MESSAGING_DOCUMENTATION_UNVERIFIED','DATASET_WABA_ASSOCIATION_UNVERIFIED','SHOPIFY_PURCHASE_OWNERSHIP_UNVERIFIED'],
-        'database_write_count':0,'external_api_requests':0}
+        'database_write_count':0,'external_api_requests':0,**verified}
 
 def public_event(db,row,detail=False,order=None):
     from models import SalesOrder
@@ -32,7 +35,14 @@ def public_event(db,row,detail=False,order=None):
     result={'id':row.id,'reference':order.internal_order_number if order else None,'order_id':row.order_id,'event_time':row.event_time.isoformat()+'Z','status':row.status,'reason':row.reason,'attempts':row.attempts,'value':(row.snapshot or {}).get('value'),'currency':(row.snapshot or {}).get('currency')}
     if detail:
         result['attempt_history']=[{'number':v.number,'outcome':v.outcome,'code':v.code,'at':v.created_at.isoformat()+'Z'} for v in db.query(Attempt).filter_by(intent_id=row.id).order_by(Attempt.number)]
-        result['preview']=contract.payload(row,row.snapshot,masked=True) if row.snapshot and row.snapshot.get('ctwa_clid') else {'status':'NO_ELIGIBLE_PAYLOAD'}
+        try:result['preview']=contract.payload(row,row.snapshot,masked=True) if row.snapshot and row.snapshot.get('ctwa_clid') else {'status':'NO_ELIGIBLE_PAYLOAD'}
+        except contract.CapiError as e:result['preview']={'status':'BLOCKED','reason':str(e)}
+        import meta_phase2_service
+        if meta_phase2_service.ready(db):
+            from meta_phase2_models import MetaCapiReceipt,MetaEventVerification
+            result['provider_receipts']=[{'attempt':v.attempt,'http_status':v.http_status,'provider_code':v.provider_code,'trace_id':v.trace_id,'outcome':v.outcome,'context':v.context} for v in db.query(MetaCapiReceipt).filter_by(intent_id=row.id).order_by(MetaCapiReceipt.attempt)]
+            result['events_manager']='ADMINISTRATOR_VERIFIED' if db.query(MetaEventVerification.id).filter_by(intent_id=row.id).first() else 'UNVERIFIED'
+            result['ownership']=meta_phase2_service.ownership(db,order) if order else 'UNVERIFIED'
     return result
 
 def build_router(get_db,require_user,csrf,csrf_token,templates):
@@ -56,15 +66,15 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
     def page(request:Request,user=Depends(viewer)):
         return templates.TemplateResponse('meta_intelligence.html',{'request':request,'user':user,'page_title':'Advertisement Intelligence','csrf_token':csrf_token(request),'meta_admin':user.role=='ADMIN'},headers={'Cache-Control':'private, no-store'})
     @r.get('/api/meta-intelligence/report')
-    def report(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',db=Depends(get_db),user=Depends(viewer)):
-        schema(db);return response(reporting.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort))
+    def report(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',channel:str='',tracking:str='',q:str='',db=Depends(get_db),user=Depends(viewer)):
+        schema(db);return response(reporting.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort,channel=channel,tracking=tracking,q=q))
     @r.get('/api/meta-intelligence/export')
-    def export(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',db=Depends(get_db),user=Depends(viewer)):
+    def export(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',channel:str='',tracking:str='',q:str='',db=Depends(get_db),user=Depends(viewer)):
         import csv,io
         from meta_ads_routes import csv_cell
-        schema(db);data=reporting.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort)
+        schema(db);data=reporting.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort,channel=channel,tracking=tracking,q=q)
         output=io.StringIO();writer=csv.writer(output)
-        fields=['id','name','campaign','spend','inquiries','paid_orders','revenue','cost_per_sale','roas','performance']
+        fields=['id','name','campaign','destination_channel','crm_tracking','spend_usd','spend','impressions','reach','ctr','cpc','cpm','inquiries','opportunities','payment_pending','paid_orders','revenue','cost_per_sale','roas','performance']
         writer.writerow(fields)
         for row in data['rows']:writer.writerow([csv_cell(row.get(k)) for k in fields])
         return Response(output.getvalue(),media_type='text/csv',headers={'Cache-Control':'private, no-store','Content-Disposition':'attachment; filename="advertisement-intelligence-page.csv"'})
@@ -85,7 +95,8 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         try:
             if not 30<=int(thresholds.get('minimum_paid_orders',30))<=1000 or not 100<=int(thresholds.get('minimum_inquiries',100))<=10000 or not 1<=float(thresholds.get('strong_roas',3))<=100:raise ValueError()
         except (ValueError,TypeError,OverflowError):raise HTTPException(422,'Performance sample/ROAS thresholds outside supported bounds') from None
-        if set(config)-allowed or any(not isinstance(v,str) or not re.fullmatch('[0-9]{1,40}',v) for k,v in config.items() if k!='thresholds' and v!=''):raise HTTPException(422,'Only numeric Meta asset identifiers are accepted; credentials belong in secret storage')
+        if set(config)-allowed or any(not isinstance(v,str) or not re.fullmatch('[0-9]{1,40}',v) for k,v in config.items() if k not in {'thresholds','api_number'} and v!=''):raise HTTPException(422,'Only numeric Meta asset identifiers are accepted; credentials belong in secret storage')
+        if config.get('api_number') and not re.fullmatch(r'\+[1-9][0-9]{7,14}',str(config['api_number'])):raise HTTPException(422,'API number must be E.164')
         row=db.query(Policy).filter_by(id=1).with_for_update().first()
         if (row.version if row else 0)!=p['version']:raise HTTPException(409,'Configuration changed; reload')
         if not row:row=Policy(id=1,version=0);db.add(row)
@@ -107,7 +118,9 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         from models import SalesOrder
         rows=query.order_by(Intent.event_time.desc()).offset(offset).limit(50).all()
         orders={o.id:o for o in db.query(SalesOrder).filter(SalesOrder.id.in_([v.order_id for v in rows] or [-1]))}
-        return response({'total':query.count(),'rows':[public_event(db,v,order=orders.get(v.order_id)) for v in rows]})
+        import meta_phase2_service
+        metadata=meta_phase2_service.event_metadata(db,rows,orders) if meta_phase2_service.ready(db) else {}
+        return response({'total':query.count(),'rows':[{**public_event(db,v,order=orders.get(v.order_id)),**metadata.get(v.id,{})} for v in rows]})
     @r.get('/api/meta-intelligence/events/{eid}')
     def event(eid:str,db=Depends(get_db),user=Depends(admin)):
         schema(db);row=db.get(Intent,eid)
@@ -119,6 +132,7 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         if not isinstance(reason,str) or not 10<=len(reason.strip())<=500:raise HTTPException(422,'Document the actual review reason (10–500 characters)')
         row=db.query(Intent).filter_by(id=eid).with_for_update().first()
         if not row:raise HTTPException(404,'Event not found')
+        if action in {'retry','recheck'} and p.get('confirmation')!='QUEUE_VERIFIED_PURCHASE':raise HTTPException(422,'Explicit queue approval required')
         if action=='suppress' and row.status not in {'PROCESSING','ACCEPTED_BY_API'}:row.status='SUPPRESSED';row.reason='ADMINISTRATOR_SUPPRESSED'
         elif action=='recheck' and row.attempts==0 and row.status in {'BLOCKED_CONFIGURATION','BLOCKED_MISSING_ATTRIBUTION','BLOCKED_DUPLICATE_RISK'}:row.status='PENDING';row.reason='ADMINISTRATOR_RECHECK'
         elif action=='retry' and row.status=='FAILED_RETRYABLE' and row.attempts<5:row.next_at=datetime.utcnow()
@@ -191,6 +205,48 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         except AdsError as e:raise HTTPException(409,e.code) from None
         finally:
             if c:c.close()
+    @r.get('/api/meta-intelligence/phase2')
+    def phase2_info(db=Depends(get_db),user=Depends(admin)):
+        import meta_phase2_service as phase2
+        from meta_phase2_models import MetaFxRate,MetaAdDestination
+        if not phase2.ready(db):raise HTTPException(409,'Phase 2 migration required')
+        rates=db.query(MetaFxRate).order_by(MetaFxRate.effective_date.desc(),MetaFxRate.version.desc()).limit(90).all()
+        destinations=db.query(MetaAdDestination).order_by(MetaAdDestination.created_at.desc()).limit(100).all()
+        return response({'readiness':phase2.readiness(db),'fx_rates':[{'id':v.id,'date':str(v.effective_date),'rate':str(v.rate),'source':v.source,'version':v.version,'retrieved_at':v.retrieved_at.isoformat()+'Z'} for v in rates],
+            'destinations':[{'account_id':v.account_id,'ad_id':v.ad_id,'channel':v.channel,'version':v.version,'reason':v.reason} for v in destinations]})
+    @r.post('/api/meta-intelligence/phase2/{action}')
+    async def phase2_action(action:str,request:Request,db=Depends(get_db),user=Depends(admin)):
+        import meta_phase2_service as phase2
+        from sqlalchemy.exc import IntegrityError
+        if not phase2.ready(db):raise HTTPException(409,'Phase 2 migration required')
+        csrf(request);p=await body(request)
+        if not isinstance(p,dict):raise HTTPException(422,'Object required')
+        handlers={'fx':phase2.save_fx,'destination':phase2.save_destination,'ownership':phase2.save_ownership,'api-evidence':phase2.import_api_evidence,'review':phase2.review}
+        if action not in handlers:raise HTTPException(404,'Unsupported action')
+        try:
+            row=handlers[action](db,user,p)
+            service.audit(db,user,'PHASE2_'+action.upper(),record_type=type(row).__name__)
+            db.commit()
+        except IntegrityError:
+            db.rollback();raise HTTPException(409,'Evidence changed concurrently; reload') from None
+        return response({'saved':True,'id':row.id,'readiness':phase2.readiness(db)})
+    @r.post('/api/meta-intelligence/events-manager/{eid}')
+    async def events_manager(eid:str,request:Request,db=Depends(get_db),user=Depends(admin)):
+        import meta_phase2_service as phase2
+        from meta_phase2_models import MetaEventVerification
+        csrf(request);p=await body(request)
+        row=db.get(Intent,eid)
+        if not row or not row.attempts or row.status not in {'ACCEPTED_BY_API','REQUIRES_RECONCILIATION'}:raise HTTPException(409,'An attempted accepted/uncertain event is required')
+        from meta_phase2_models import MetaCapiReceipt
+        receipt=db.query(MetaCapiReceipt).filter_by(intent_id=eid).order_by(MetaCapiReceipt.attempt.desc()).first()
+        if not receipt or not receipt.context.get('dataset_id') or p.get('dataset_id')!=receipt.context['dataset_id']:raise HTTPException(409,'Exact submitted dataset evidence is required')
+        evidence=phase2.reason(p.get('reference'),30)
+        db.add(MetaEventVerification(intent_id=eid,evidence=evidence,actor_id=user.id));service.audit(db,user,'EVENTS_MANAGER_REVIEWED',event_id=eid);db.commit()
+        return response({'events_manager':'ADMINISTRATOR_VERIFIED','advertisement_attribution':'NOT_ESTABLISHED'})
+    @r.post('/api/meta-intelligence/test-preview/{eid}')
+    async def test_preview(eid:str,request:Request,db=Depends(get_db),user=Depends(admin)):
+        csrf(request)
+        raise HTTPException(409,'Official WhatsApp test-event mechanism unverified; no submission performed')
     @r.post('/api/meta-intelligence/ads-refresh')
     async def refresh(request:Request,db=Depends(get_db),user=Depends(admin)):
         csrf(request)

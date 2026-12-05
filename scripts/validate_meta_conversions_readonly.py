@@ -23,7 +23,14 @@ def validate(db):
         policy=db.get(MetaIntelligencePolicy,1)
         result['asset_configuration_presence']={key:bool(policy and policy.data.get(key)) for key in ['app_id','business_id','waba_id','phone_id','account_id','dataset_id']}
         result['pending_conversions']=db.query(Intent).filter(Intent.status.in_(['PENDING','FAILED_RETRYABLE'])).count()
-    result['conversions_credentials_present']=bool(__import__('settings').settings.META_WHATSAPP_ACCESS_TOKEN)
+    result['conversions_credentials_present']=bool(__import__('settings').settings.META_CONVERSIONS_ACCESS_TOKEN)
+    import meta_phase2_service
+    result['phase2_schema_ready']=meta_phase2_service.ready(db)
+    if result['phase2_schema_ready']:
+        state=meta_phase2_service.readiness(db)
+        result['readiness']=state;result['blockers']=state['blockers'];result['live_ready']=state['live_ready'];result['live_enabled']=state['live_enabled']
+        result['captured_purchase_intents']=result.pop('eligible_purchase_intents',0)
+        result['eligible_live_purchases']=None if state['live_ready'] else 0
     return result
 
 def main():
