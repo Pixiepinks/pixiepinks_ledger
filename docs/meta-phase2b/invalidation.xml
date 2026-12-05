@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="2" time="4.942" timestamp="2026-12-05T09:38:26.211963+00:00" hostname="e2e55de3e3c4"><testcase classname="tests.test_meta_phase2b" name="test_each_optional_field_invalidates_existing_readiness[page_id-999]" time="1.301" /><testcase classname="tests.test_meta_phase2b" name="test_each_optional_field_invalidates_existing_readiness[api_number-+94700000000]" time="0.756" /></testsuite></testsuites>

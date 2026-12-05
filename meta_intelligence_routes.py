@@ -89,18 +89,21 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
     async def save(request:Request,db=Depends(get_db),user=Depends(admin)):
         schema(db);csrf(request);p=await body(request)
         if not isinstance(p,dict) or set(p)!={'version','configuration'} or type(p['version']) is not int or not isinstance(p['configuration'],dict):raise HTTPException(422,'Version and configuration required')
-        config=p['configuration'];allowed={'app_id','business_id','waba_id','phone_id','account_id','dataset_id','thresholds'}
+        config=p['configuration'];allowed={'app_id','business_id','waba_id','phone_id','account_id','dataset_id','page_id','api_number','thresholds'}
         thresholds=config.get('thresholds',{})
         if not isinstance(thresholds,dict) or set(thresholds)-{'minimum_paid_orders','minimum_inquiries','strong_roas'}:raise HTTPException(422,'Invalid performance thresholds')
         try:
             if not 30<=int(thresholds.get('minimum_paid_orders',30))<=1000 or not 100<=int(thresholds.get('minimum_inquiries',100))<=10000 or not 1<=float(thresholds.get('strong_roas',3))<=100:raise ValueError()
         except (ValueError,TypeError,OverflowError):raise HTTPException(422,'Performance sample/ROAS thresholds outside supported bounds') from None
-        if set(config)-allowed or any(not isinstance(v,str) or not re.fullmatch('[0-9]{1,40}',v) for k,v in config.items() if k not in {'thresholds','api_number'} and v!=''):raise HTTPException(422,'Only numeric Meta asset identifiers are accepted; credentials belong in secret storage')
-        if config.get('api_number') and not re.fullmatch(r'\+[1-9][0-9]{7,14}',str(config['api_number'])):raise HTTPException(422,'API number must be E.164')
+        if set(config)-allowed:raise HTTPException(422,'Unsupported configuration fields; credentials belong in secret storage')
+        for key,value in config.items():
+            if key in {'thresholds','api_number'}:continue
+            if not isinstance(value,str) or (value!='' and not re.fullmatch('[0-9]{1,40}',value)):raise HTTPException(422,key.replace('_',' ').title()+' must contain only numeric digits (1–40)')
+        if 'api_number' in config and (not isinstance(config['api_number'],str) or (config['api_number']!='' and not re.fullmatch(r'\+[1-9][0-9]{7,14}',config['api_number']))):raise HTTPException(422,'API Number must use E.164 format, for example +94705735777')
         row=db.query(Policy).filter_by(id=1).with_for_update().first()
         if (row.version if row else 0)!=p['version']:raise HTTPException(409,'Configuration changed; reload')
         if not row:row=Policy(id=1,version=0);db.add(row)
-        row.data=config;row.version+=1;service.audit(db,user,'CONFIGURATION_SAVED',version=row.version,keys=sorted(config))
+        row.data={**(row.data or {}),**config};row.version+=1;service.audit(db,user,'CONFIGURATION_SAVED',version=row.version,keys=sorted(config))
         from sqlalchemy.exc import IntegrityError
         try:db.commit()
         except IntegrityError:

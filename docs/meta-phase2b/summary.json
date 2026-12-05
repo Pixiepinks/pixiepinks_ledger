@@ -1,0 +1,465 @@
+{
+  "distinct_latest_results": {
+    "passed": 114,
+    "failed": 0,
+    "skipped": 0
+  },
+  "tests": {
+    "tests.test_meta_phase2b::test_actual_form_persistence_and_fresh_evidence[1440-900]": {
+      "status": "passed",
+      "run": "browser-final.xml"
+    },
+    "tests.test_meta_phase2b::test_actual_form_persistence_and_fresh_evidence[768-1024]": {
+      "status": "passed",
+      "run": "browser-final.xml"
+    },
+    "tests.test_meta_phase2b::test_actual_form_persistence_and_fresh_evidence[390-844]": {
+      "status": "passed",
+      "run": "browser-final.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes0-Page Id]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes1-Page Id]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes2-E.164]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes3-E.164]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes4-E.164]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes5-Unsupported]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes6-Unsupported]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2b::test_versions_csrf_and_stale_evidence": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_dedicated_verification_binding_and_no_writes": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_association_and_permission_mismatch_blocks[dataset]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_association_and_permission_mismatch_blocks[phone]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_association_and_permission_mismatch_blocks[permissions]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_association_and_permission_mismatch_blocks[malformed]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_no_dedicated_token_never_falls_back": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_version_isolated[v26.0]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_version_isolated[v28.0]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_version_isolated[https://evil.test]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_exact_numeric_wire_payload_and_token_isolation": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[429-data0-RATE_LIMIT]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[400-data1-TOKEN_EXPIRED]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[403-data2-PERMISSION_DENIED]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[400-data3-INVALID_PAYLOAD]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[500-data4-UNCERTAIN]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[200-data5-UNCERTAIN]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_timeout_uncertain_and_live_kill_switch": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_contract_window_not_one_second[1-FUTURE]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_contract_window_not_one_second[-86401-EXPIRED]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_missing_official_source_and_test_support_remain_blocked": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_fx_historical_versions_missing_and_rounding": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_reviewed_non_api_ads_are_not_zero_sales": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_signed_evidence_import_requires_current_binding_and_privacy": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_ownership_is_exact_and_invalidates_on_mirroring_change": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_worker_respects_full_window": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_short_and_legacy_shopify_origin_references": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_api_number_and_expired_verification_are_not_green": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_provider_trace_cannot_echo_credentials_or_click": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2::test_partial_fx_coverage_never_shows_partial_spend_as_complete": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a::test_optional_metadata_missing_permission_preserves_three_required_checks": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[400-100-dataset]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[400-190-metadata]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[403-200-metadata]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[500-100-metadata]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[429-4-metadata]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[400-10-permissions]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a::test_new_evidence_requires_fresh_schema_and_retains_expiry_binding": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a::test_optional_success_requires_exact_dataset": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a::test_raw_credentials_in_trace_are_redacted": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_atomic_purchase_and_private_preview": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[draft]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[partial]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[unverified]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[paid_label]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[pos]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[external]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[cancelled]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[returned]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[foreign_currency]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_multiple_payments_single_order_event_and_rollback": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_blocked_attribution_and_duplicate_risk[missing-MISSING_ATTRIBUTION]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_blocked_attribution_and_duplicate_risk[shopify-CROSS_CHANNEL_DUPLICATE_RISK]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_blocked_attribution_and_duplicate_risk[identity-IDENTITY_CONFLICT]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_refunds_suppress_unsubmitted_and_never_issue_negative_purchase": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_first_last_clicks_and_repeat_intent_do_not_reuse_paid_click": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_incomplete_or_tied_referrals_remain_unresolved[True]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_incomplete_or_tied_referrals_remain_unresolved[False]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[ACCEPTED-ACCEPTED_BY_API]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[RATE_LIMIT-FAILED_RETRYABLE]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[REJECTED_TEMPORARY-FAILED_RETRYABLE]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[TOKEN_EXPIRED-BLOCKED_CONFIGURATION]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[PERMISSION_DENIED-BLOCKED_CONFIGURATION]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[INVALID_PAYLOAD-FAILED_PERMANENT]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[UNCERTAIN-REQUIRES_RECONCILIATION]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_all_flags_do_not_override_documentation_gate": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_source_and_permissions_never_expose_click": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_report_missing_spend_and_currency_do_not_become_zero": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_schema_evidence_immutable": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_disabled_flags_make_no_outbox": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_signed_webhook_account_capture_and_duplicate[text]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_signed_webhook_account_capture_and_duplicate[image]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_signed_webhook_account_capture_and_duplicate[audio]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_malformed_referral_does_not_interrupt_ingestion[None]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_malformed_referral_does_not_interrupt_ingestion[referral1]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_malformed_referral_does_not_interrupt_ingestion[referral2]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_malformed_referral_does_not_interrupt_ingestion[referral3]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_malformed_referral_does_not_interrupt_ingestion[referral4]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_repeat_opportunity_without_new_click_does_not_reuse_first_touch": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_old_verified_receipt_is_not_retimestamped_by_paid_label": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_settings_version_validation_and_csrf": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_unsafe_expired_or_crashed_intents_do_not_repeat": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_different_sender_cannot_supply_referral_for_conversation": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_admin_evidence_picker_and_optimistic_review": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_foreign_ad_currency_does_not_create_lkr_roas": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_sanitized_exports_authorization": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_startup_is_independent_of_retail_and_default_off": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2_postgres::test_empty_upgrade_rollback_and_immutable_history": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2_postgres::test_readonly_evidence_diagnostics_and_config_invalidation": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2_postgres::test_concurrent_rate_versions_cannot_overwrite": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2a_postgres::test_optional_metadata_evidence_readonly_then_explicit_import": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_atomic_intent_rolls_back_with_payment": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_concurrent_same_order_only_one_intent": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_concurrent_delivery_only_one_mock_submission": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_evidence_immutable_and_readonly_validator": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_empty_upgrade_rollback_and_populated_guard": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_populated_downgrade_guard": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2_browser::test_usd_fx_tracking_and_readiness_workspaces[1440-900]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2_browser::test_usd_fx_tracking_and_readiness_workspaces[768-1024]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2_browser::test_usd_fx_tracking_and_readiness_workspaces[390-844]": {
+      "status": "passed",
+      "run": "regression.xml"
+    },
+    "tests.test_meta_phase2b_postgres::test_actual_endpoint_postgres_persistence": {
+      "status": "passed",
+      "run": "postgres-persistence.xml"
+    },
+    "tests.test_meta_phase2b::test_unauthorized_staff_cannot_save": {
+      "status": "passed",
+      "run": "postgres-persistence.xml"
+    },
+    "tests.test_meta_phase2b::test_each_optional_field_invalidates_existing_readiness[page_id-999]": {
+      "status": "passed",
+      "run": "invalidation.xml"
+    },
+    "tests.test_meta_phase2b::test_each_optional_field_invalidates_existing_readiness[api_number-+94700000000]": {
+      "status": "passed",
+      "run": "invalidation.xml"
+    }
+  }
+}
