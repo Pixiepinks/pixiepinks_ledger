@@ -1,0 +1,12 @@
+[
+  {
+    "url": "https://developers.facebook.com/docs/marketing-api/conversions-api/business-messaging/",
+    "retrieved": false,
+    "failure_class": "ProxyError"
+  },
+  {
+    "url": "https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/dataset/",
+    "retrieved": false,
+    "failure_class": "ProxyError"
+  }
+]
