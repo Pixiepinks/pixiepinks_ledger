@@ -28,6 +28,7 @@ def test_six_tab_unified_workspace_revenue_without_intents(configured,monkeypatc
             if tab=='attribution':expect(page.locator('#mi-content')).to_contain_text('read-only recovery preview')
             elif tab=='settings':expect(page.get_by_role('button',name='Verify API Connection')).to_be_visible()
             elif tab=='events':expect(page.locator('#mi-state')).to_contain_text('API acceptance')
+            elif tab=='overview':expect(page.locator('.mi-primary-kpis')).to_contain_text('Total verified CRM revenue')
             else:expect(page.locator('#mi-content')).to_contain_text('Financial truth is independent of CAPI')
             page.evaluate("()=>{document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,0);let p=document.getElementById('synthetic-unified');if(!p){p=document.createElement('strong');p.id='synthetic-unified';p.textContent='SYNTHETIC TEST DATA';p.style.cssText='position:fixed;top:0;right:0;z-index:99999;background:#fff3ca';document.body.append(p)}}")
             page.screenshot(path=str(out/f'{tab}-{width}.png'),full_page=True)

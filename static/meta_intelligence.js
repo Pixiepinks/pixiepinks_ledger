@@ -5,6 +5,31 @@ let feedback='',activeSubmission=null;
 let tab='overview',offset=0,generation=0,grouping='campaign';
 const node=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=String(value);if(cls)n.className=cls;return n;};
 const shown=v=>v===null||v===undefined?'Unavailable':String(v);
+const count=v=>v===null||v===undefined?'Unavailable':new Intl.NumberFormat('en-GB',{maximumFractionDigits:0}).format(v);
+const proportion=(part,total)=>total?new Intl.NumberFormat('en-GB',{maximumFractionDigits:1}).format(part/total*100)+'%':'Unavailable';
+function metricCards(items,cls){const group=node('div',undefined,cls);for(const [label,value,note]of items){const card=node('section',undefined,'mi-kpi');card.append(node('span',label,'mi-metric-label'),node('strong',value));if(note)card.append(node('small',note));group.append(card)}return group}
+function executiveOverview(d){
+ const k=d.kpis,required=d.fx?.required_dates.length||0,missing=d.fx?.missing_dates.length||0;
+ const primary=node('section',undefined,'mi-executive');primary.setAttribute('aria-label','Primary financial indicators');
+ primary.append(metricCards([
+ ['Total verified CRM revenue',money(k.canonical_verified_revenue),'Verified net revenue; refunds deducted'],
+ ['Historically associated verified revenue',money(k.historical_verified_revenue),'Historical exact-conversation association'],
+ ['Strict attributed revenue',money(k.strict_verified_revenue),'Current strict opportunity attribution'],
+ ['Advertising expenditure',money(k.spend_usd,'USD'),money(k.spend)+' · indicative reporting expenditure'],
+ ['Historical-association ROAS',k.historical_roas===null?'Unavailable':k.historical_roas+'×','Historical revenue / comparable historical spend'],
+ ['Verified paid orders',count(k.verified_paid_orders),'Canonical positive-net purchases'],
+ ['Attributed paid orders',count(k.attributed_paid_orders),'Historical or strict; each order counted once'],
+ ['Cost per verified attributed order',money(k.cost_per_attributed_order),'Selected period spend / attributed paid orders; not causal attribution']
+ ],'mi-primary-kpis'));host.append(primary);
+ const secondary=node('section',undefined,'mi-secondary');secondary.setAttribute('aria-label','Secondary performance indicators');secondary.append(node('h2','Coverage and activity'),metricCards([
+ ['Historical leads',count(k.historical_leads),'Unique normalized identities; not registered customers'],['New captured API inquiries',count(k.inquiries)],['Qualified opportunities',count(k.qualified_opportunities)],['Payment pending',count(k.payment_pending)],['Unattributed revenue',money(k.unattributed_revenue)],['Attribution coverage',proportion(k.attributed_paid_orders,k.verified_paid_orders),'Attributed / verified paid orders'],['FX coverage',required?count(required-missing)+' / '+count(required)+' dates':'No rates required','Missing '+count(missing)+' effective dates'],['CAPI accepted events',count(k.accepted)],['Events requiring attention',count(k.attention)]
+ ],'mi-secondary-kpis'));host.append(secondary);
+ host.append(node('p','Historical and strict revenue overlap; do not add them. Financial results do not require or authorize CAPI events.','mi-report-context'),node('p','Indicative management-reporting expenditure, not actual bank settlement costs.','mi-report-context'));
+ const charts=node('div',undefined,'mi-charts');charts.append(chart('Verified attributed revenue and indicative expenditure · LKR',d.daily,['revenue','spend']),chart('Advertising expenditure · USD',d.daily,'spend_usd'),bars('Top advertisements · verified attributed revenue',d.rankings?.revenue||[]),chart('Historical unique lead identities',d.daily,'historical_leads'));host.append(charts);
+ const reconciliation=card('Financial standards and reconciliation',[node('p','Financial date: '+d.period.financial_basis+' · '+d.period.financial_state),table([k],[['Gross verified LKR','gross_verified_revenue'],['Refunds LKR','refunds'],['Historical observed spend LKR','historical_observed_spend_lkr'],['Strict API ROAS','roas']]),node('pre',JSON.stringify(d.reconciliation,null,2))]);host.append(reconciliation);
+ const detail=card('Advertisement detail',[node('p','Use Advertisement Performance to compare individual advertisements and retained previews.')]);host.append(detail);
+}
+
 function money(v,currency='LKR'){
  if(v===null||v===undefined||!/^\d+(?:\.\d+)?$/.test(String(v)))return 'Unavailable';
  const [whole,fraction='']=String(v).split('.');const cents=BigInt(whole)*100n+BigInt((fraction+'00').slice(0,2))+(Number(fraction[2]||0)>=5?1n:0n);
@@ -151,6 +176,7 @@ async function eventView(d){
  }catch(error){failure(error)}};host.append(button)}
 }
 function reportView(d){
+ if(d.unified&&tab==='overview'){executiveOverview(d);if(d.fx?.missing_dates.length)host.append(node('p','FX conversion unavailable for '+count(d.fx.missing_dates.length)+' required dates. Review dated rates in Meta Integration Settings.','mi-notice'));state.textContent=(d.stale?'Stale or unavailable Meta cache. ':'Cached Meta statistics. ')+'Financial dates: Asia/Colombo · Last sync: '+colombo(d.last_success?d.last_success.replace(/Z?$/,'Z'):null);return}
  if(d.unified){host.append(node('p','Financial truth is independent of CAPI. Historical exact-conversation association and strict opportunity attribution overlap; do not add their revenues.'));host.append(table([d.kpis],[['Historical unique identities','historical_leads'],['Historical associated net LKR','historical_verified_revenue'],['Strict attributed net LKR','strict_verified_revenue'],['Historical observed spend LKR','historical_observed_spend_lkr'],['Historical-association ROAS','historical_roas'],['Historical observed CPL LKR','historical_cpl'],['Canonical net LKR','canonical_verified_revenue'],['Gross verified LKR','gross_verified_revenue'],['Refund LKR','refunds']]));host.append(node('p','Financial date: '+d.period.financial_basis+' · '+d.period.financial_state));host.append(node('details'));const reconciliation=host.lastElementChild;reconciliation.append(node('summary','Legacy versus canonical reconciliation'),node('pre',JSON.stringify(d.reconciliation,null,2)));}
 
  if(tab==='overview'){
