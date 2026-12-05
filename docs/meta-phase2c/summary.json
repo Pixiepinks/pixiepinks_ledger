@@ -1,0 +1,2685 @@
+{
+  "distinct_latest_results": {
+    "passed": 646,
+    "failed": 0,
+    "skipped": 0
+  },
+  "runs": [
+    {
+      "run": "postgres.xml",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "core.xml",
+      "passed": 121,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "browser.xml",
+      "passed": 2,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "run": "browser-final.xml",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "crm-regression.xml",
+      "passed": 507,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "final-focused.xml",
+      "passed": 27,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "ui-final.xml",
+      "passed": 14,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "run": "final.xml",
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "busy.xml",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "release.xml",
+      "passed": 36,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "ownership-final.xml",
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "worker-isolation.xml",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "dialog-final.xml",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "context.xml",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "cli-final.xml",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "tests": {
+    "tests.test_meta_phase2c_postgres::test_scheduled_distributed_lock_freshness_and_restart": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c_postgres::test_ownership_and_referral_projections_enforce_read_only": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c::test_one_click_records_evidence_without_event_submission": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c::test_failure_sanitized_and_health_alert": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c::test_schedule_default_off_and_admin_config_bounds": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c::test_local_diagnostics_never_authorize_or_mutate": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c::test_binding_change_invalidates_operations_health": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2b::test_actual_form_persistence_and_fresh_evidence[1440-900]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_actual_form_persistence_and_fresh_evidence[768-1024]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_actual_form_persistence_and_fresh_evidence[390-844]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes0-Page Id]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes1-Page Id]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes2-E.164]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes3-E.164]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes4-E.164]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes5-Unsupported]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_invalid_configuration_never_persists[changes6-Unsupported]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_versions_csrf_and_stale_evidence": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_unauthorized_staff_cannot_save": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_each_optional_field_invalidates_existing_readiness[page_id-999]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b::test_each_optional_field_invalidates_existing_readiness[api_number-+94700000000]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2b_postgres::test_actual_endpoint_postgres_persistence": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a::test_optional_metadata_missing_permission_preserves_three_required_checks": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[400-100-dataset]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[400-190-metadata]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[403-200-metadata]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[500-100-metadata]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[429-4-metadata]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a::test_only_optional_metadata_100_is_tolerated[400-10-permissions]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a::test_new_evidence_requires_fresh_schema_and_retains_expiry_binding": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a::test_optional_success_requires_exact_dataset": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a::test_raw_credentials_in_trace_are_redacted": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2a_postgres::test_optional_metadata_evidence_readonly_then_explicit_import": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_dedicated_verification_binding_and_no_writes": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_association_and_permission_mismatch_blocks[dataset]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_association_and_permission_mismatch_blocks[phone]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_association_and_permission_mismatch_blocks[permissions]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_association_and_permission_mismatch_blocks[malformed]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_no_dedicated_token_never_falls_back": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_version_isolated[v26.0]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_version_isolated[v28.0]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_version_isolated[https://evil.test]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_exact_numeric_wire_payload_and_token_isolation": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[429-data0-RATE_LIMIT]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[400-data1-TOKEN_EXPIRED]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[403-data2-PERMISSION_DENIED]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[400-data3-INVALID_PAYLOAD]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[500-data4-UNCERTAIN]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_transport_outcomes[200-data5-UNCERTAIN]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_timeout_uncertain_and_live_kill_switch": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_contract_window_not_one_second[1-FUTURE]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_contract_window_not_one_second[-86401-EXPIRED]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_missing_official_source_and_test_support_remain_blocked": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_fx_historical_versions_missing_and_rounding": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_reviewed_non_api_ads_are_not_zero_sales": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_signed_evidence_import_requires_current_binding_and_privacy": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_ownership_is_exact_and_invalidates_on_mirroring_change": {
+      "status": "passed",
+      "run": "context.xml"
+    },
+    "tests.test_meta_phase2::test_worker_respects_full_window": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_short_and_legacy_shopify_origin_references": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_api_number_and_expired_verification_are_not_green": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_provider_trace_cannot_echo_credentials_or_click": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2::test_partial_fx_coverage_never_shows_partial_spend_as_complete": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2_postgres::test_empty_upgrade_rollback_and_immutable_history": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2_postgres::test_readonly_evidence_diagnostics_and_config_invalidation": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2_postgres::test_concurrent_rate_versions_cannot_overwrite": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_atomic_purchase_and_private_preview": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[draft]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[partial]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[unverified]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[paid_label]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[pos]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[external]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[cancelled]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[returned]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_non_qualifying_transitions_never_create_purchase[foreign_currency]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_multiple_payments_single_order_event_and_rollback": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_blocked_attribution_and_duplicate_risk[missing-MISSING_ATTRIBUTION]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_blocked_attribution_and_duplicate_risk[shopify-CROSS_CHANNEL_DUPLICATE_RISK]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_blocked_attribution_and_duplicate_risk[identity-IDENTITY_CONFLICT]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_refunds_suppress_unsubmitted_and_never_issue_negative_purchase": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_first_last_clicks_and_repeat_intent_do_not_reuse_paid_click": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_incomplete_or_tied_referrals_remain_unresolved[True]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_incomplete_or_tied_referrals_remain_unresolved[False]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[ACCEPTED-ACCEPTED_BY_API]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[RATE_LIMIT-FAILED_RETRYABLE]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[REJECTED_TEMPORARY-FAILED_RETRYABLE]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[TOKEN_EXPIRED-BLOCKED_CONFIGURATION]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[PERMISSION_DENIED-BLOCKED_CONFIGURATION]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[INVALID_PAYLOAD-FAILED_PERMANENT]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_outcomes_no_blind_retry[UNCERTAIN-REQUIRES_RECONCILIATION]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_all_flags_do_not_override_documentation_gate": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_source_and_permissions_never_expose_click": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_report_missing_spend_and_currency_do_not_become_zero": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_schema_evidence_immutable": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_disabled_flags_make_no_outbox": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_signed_webhook_account_capture_and_duplicate[text]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_signed_webhook_account_capture_and_duplicate[image]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_signed_webhook_account_capture_and_duplicate[audio]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_malformed_referral_does_not_interrupt_ingestion[None]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_malformed_referral_does_not_interrupt_ingestion[referral1]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_malformed_referral_does_not_interrupt_ingestion[referral2]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_malformed_referral_does_not_interrupt_ingestion[referral3]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_malformed_referral_does_not_interrupt_ingestion[referral4]": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_repeat_opportunity_without_new_click_does_not_reuse_first_touch": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_old_verified_receipt_is_not_retimestamped_by_paid_label": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_settings_version_validation_and_csrf": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_unsafe_expired_or_crashed_intents_do_not_repeat": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_different_sender_cannot_supply_referral_for_conversation": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_admin_evidence_picker_and_optimistic_review": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_foreign_ad_currency_does_not_create_lkr_roas": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_sanitized_exports_authorization": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence::test_worker_startup_is_independent_of_retail_and_default_off": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_atomic_intent_rolls_back_with_payment": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_concurrent_same_order_only_one_intent": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_concurrent_delivery_only_one_mock_submission": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_evidence_immutable_and_readonly_validator": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_empty_upgrade_rollback_and_populated_guard": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_intelligence_postgres::test_populated_downgrade_guard": {
+      "status": "passed",
+      "run": "core.xml"
+    },
+    "tests.test_meta_phase2_browser::test_usd_fx_tracking_and_readiness_workspaces[1440-900]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2_browser::test_usd_fx_tracking_and_readiness_workspaces[768-1024]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2_browser::test_usd_fx_tracking_and_readiness_workspaces[390-844]": {
+      "status": "passed",
+      "run": "release.xml"
+    },
+    "tests.test_meta_phase2c_browser::test_operational_verification_and_feedback[1440-900]": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c_browser::test_operational_verification_and_feedback[768-1024]": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c_browser::test_operational_verification_and_feedback[390-844]": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_sales_pipeline::test_status_sync_and_manual_commitment_do_not_change_finances": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_invalid_amounts[NaN]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_invalid_amounts[Infinity]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_invalid_amounts[-1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_invalid_amounts[1.001]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_invalid_amounts[abc]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_dates_precision_concurrency_and_permissions": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_confirmation_requires_existing_authoritative_order": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_backfill_is_preview_and_apply_idempotent": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_reminders_deduplicate_supersede_and_do_not_send_customers": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_due_labels_timezone": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_postgresql_unique_active_and_concurrent_version": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_partial_payment_totals_are_authoritative_and_orders_not_created": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_inbound_does_not_reset_or_duplicate_and_historical_intents": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_feature_disabled_and_transaction_rollback": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_postgres_additive_migration_and_guarded_rollback": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_notification_history_scope_and_scheduler_idempotency": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_audit_update_is_rejected_by_sqlite_migration": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_admin_assignment_versions_reminder_settings_and_backfill_rollback": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_postgres_reminder_races_and_history": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_postgres_readonly_verifier": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[SYNCING]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[SYNC_FAILED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[RECONCILIATION_REQUIRED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[UNCERTAIN]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_uncertain_existing_order_never_converts_or_recreates[REVIEW]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_explicit_flush_before_commit_still_synchronizes": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_existing_create_order_atomic_link_and_lost_response": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_pipeline_order_failure_rolls_back_link": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_shared_read_access_cannot_manage_or_export": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_pipeline::test_delayed_historical_message_does_not_replace_latest_inquiry": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_verified_classification_independent_of_lead_and_loyalty[0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_verified_classification_independent_of_lead_and_loyalty[1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_verified_classification_independent_of_lead_and_loyalty[2]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_verified_classification_independent_of_lead_and_loyalty[3]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_financial_exclusions[pending]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_financial_exclusions[partial]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_financial_exclusions[cancelled]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_financial_exclusions[full_refund]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_financial_exclusions[partial_refund]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_financial_exclusions[uncertain]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_financial_exclusions[test]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_multiple_independent_idempotent_and_no_financial_writes": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_manual_won_requires_financial_evidence": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_gate_and_owner_permissions": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_postgresql_additive_migration_rollback_audit": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_postgresql_creation_concurrency_and_rollback": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_policy_permissions_versioning_and_projection_no_points": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_api_permissions_feature_gates_and_selection": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_independent_payment_completion_targets_exact_opportunity": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_readonly_diagnostic_postgresql": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_unresolved_historical_association_is_not_hidden": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_customer_opportunity_without_conversation_and_classification": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_refund_status_without_amount_fails_closed[REFUNDED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_refund_status_without_amount_fails_closed[PARTIALLY_REFUNDED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_explicit_customer_identity_conflict_and_no_phone_merge": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_reviewed_standalone_order_association_no_financial_changes": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_purchase_history_uses_frozen_product_and_variant": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_pos_requires_existing_completion_contract[QUEUED-0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_pos_requires_existing_completion_contract[REVIEW-0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_pos_requires_existing_completion_contract[COMPLETE-1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_duplicate_verified_receipts_do_not_inflate_sales": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_classification_observation_audit_is_explicit_and_idempotent": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_disabling_writes_preserves_standalone_history": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_lost_filter_keeps_closed_independent_opportunities": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_customer_lifecycle::test_existing_order_association_appears_without_backfill": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_preview_dispatch_exact_locale_reference_and_no_financial_side_effects": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_eligibility_exclusions[paid-FULLY_PAID_OR_REFUNDED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_eligibility_exclusions[cancelled-CLOSED_OR_FULFILLED_ORDER]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_eligibility_exclusions[permission-UTILITY_PERMISSION_AND_COMMITMENT_REQUIRED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_eligibility_exclusions[mismatch-ORDER_ASSOCIATION_CONFLICT]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_eligibility_exclusions[claim-UNVERIFIED_CLAIM_REQUIRES_REVIEW]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_flow_capture_disabled_auto_and_exact_dedup[pay-WILL_PAY]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_flow_capture_disabled_auto_and_exact_dedup[later-LATER]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_flow_capture_disabled_auto_and_exact_dedup[no-NOT_REQUIRED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_flow_capture_disabled_auto_and_exact_dedup[unknown-REVIEW_REQUIRED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_paid_after_preview_skipped_and_timeout_never_replayed": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_uncertain_outcome_and_restart_never_resends": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_settings_failed_reverification_blocks_old_evidence": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[window_closed-None]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[window_unknown-None]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[optout-OPT_OUT_OR_CONSENT_REVIEW]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[external-EXTERNAL_ONLY]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[currency-UNSUPPORTED_CURRENCY]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[customer-REGISTERED_PURCHASER_REVIEW]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[missing_order-MISSING_ORDER_REFERENCE]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_additional_eligibility_and_closed_windows[future-NOT_PAYMENT_PENDING]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_auto_status_updates_only_exact_draft_opportunity[pay-PAYMENT]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_auto_status_updates_only_exact_draft_opportunity[later-FUTURE]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_auto_status_updates_only_exact_draft_opportunity[no-CLOSED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_confirmed_obligation_requires_review_for_refusal": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[wrong_sender]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[bad_token]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[invalid_signature]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[stale_order]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[assignment]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_untrusted_or_stale_callbacks_never_apply[mapping_unknown]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_permissions_and_independent_flags": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_duplicate_preview_key_and_overlapping_preview_do_not_duplicate": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_delivery_status_is_monotonic_and_survives_send_gate_off": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_draft_preparation_is_separate_idempotent_and_unconfirmed": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_bulk_selection_more_than_20_sorting_pagination_and_exclusions": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_batch_pause_cancel_and_bulk_kill_switch": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_two_customer_opportunities_only_token_target_changes": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_worker_rechecks_disabled_actor_and_changed_configuration": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_flow_inbox_unread_and_manual_mark_remain_independent": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_context_rejects_invalid_id_and_choice_semantics_cannot_be_swapped": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_flow::test_preview_displays_actual_flow_button_and_only_encoded_variables": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_postgres::test_additive_upgrade_empty_rollback_retains_core": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_postgres::test_populated_downgrade_refused_and_audit_immutable": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_postgres::test_concurrent_preview_reserves_one_obligation": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_postgres::test_concurrent_worker_claim_and_no_transaction_during_provider": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_postgres::test_readonly_readiness_enforced_without_provider_requests": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_postgres::test_alembic_head_upgrade_and_empty_downgrade": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_postgres::test_parallel_distinct_replies_apply_one_decision_without_financial_mutation": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_payment_reminder_postgres::test_inbox_response_and_http_completion_follow_same_lock_order": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_exact_routing_payload_and_private_inbox_attachment[False]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_exact_routing_payload_and_private_inbox_attachment[True]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_mismatch_blocks_before_sending[name-order_dispatched_courier_slip_si]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_mismatch_blocks_before_sending[id-wrong]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_mismatch_blocks_before_sending[language-en]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_mismatch_blocks_before_sending[status-PENDING]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_mismatch_blocks_before_sending[category-MARKETING]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[header]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[body_count]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[button_url]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[button_dynamic]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[footer]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[phone]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_template_components_account_and_incomplete_directory_rejected[pagination]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_window_change_requires_new_template_preview": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_window_expiry_after_upload_or_confirmed_meta_window_rejection[upload]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_window_expiry_after_upload_or_confirmed_meta_window_rejection[send]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_confirmed_failure_retry_and_uncertain_block[FAILED-META_REJECTED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_confirmed_failure_retry_and_uncertain_block[UNKNOWN-OUTCOME_UNCERTAIN]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_upload_failure_can_retry_but_sends_no_message": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_image_normalization_rotation_strips_metadata[PNG-0-size0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_image_normalization_rotation_strips_metadata[JPEG-90-size1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_image_normalization_rotation_strips_metadata[JPEG--90-size2]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_image_normalization_rotation_strips_metadata[PNG-180-size3]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_exif_orientation_and_invalid_images": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_missing_image_tracking_and_csrf": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_permissions_identity_flags_and_other_courier": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_separate_orders_shipments_and_versioned_image_corrections": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_webhook_progression_duplicate_and_out_of_order": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_signed_callback_reconciles_lost_http_persistence_without_resend": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_readonly_verified_settings_and_no_template_verification_blocks": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_meta_transport_conservative_outcomes[200-SUBMITTED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_meta_transport_conservative_outcomes[400-FAILED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_meta_transport_conservative_outcomes[403-FAILED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_meta_transport_conservative_outcomes[408-UNKNOWN]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_meta_transport_conservative_outcomes[429-UNKNOWN]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_meta_transport_conservative_outcomes[500-UNKNOWN]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_care_settings_version_immutability_and_template_unavailable": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_duplicate_save_and_superseded_resend_previews": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_private_context_and_signed_delivery_hook_route": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_postgres_migration_readonly_and_retained_history": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_postgres_concurrent_preview_sends_claim_one_message": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_revalidate_identity_and_permissions_after_upload[order_phone]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_revalidate_identity_and_permissions_after_upload[order_customer]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_revalidate_identity_and_permissions_after_upload[shipment_canceled]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_revalidate_identity_and_permissions_after_upload[staff_disabled]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_meta_window_rejection_forces_explicit_utility_retry": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_storage_limit_mime_missing_slip_and_unapproved_send": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_untrusted_callback_cannot_change_courier_delivery[unsigned]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_untrusted_callback_cannot_change_courier_delivery[wrong_waba]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_untrusted_callback_cannot_change_courier_delivery[wrong_sender]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_untrusted_callback_cannot_change_courier_delivery[wrong_recipient]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_multiple_orders_same_customer_are_never_implicitly_selected": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_approved_flag_and_actual_dispatch_are_separate": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_historical_tracking_cannot_be_used_to_bypass_original_notification": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_actual_shopify_preparation_uses_existing_preflight_never_executes": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_readonly_console_diagnostic_does_not_modify_database": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_configured_media_size_limit_is_not_bypassed": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_db_failure_after_acceptance_is_held_until_signed_reconciliation": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_transparent_png_is_composited_on_white_for_print_readability": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_async_window_failure_offers_utility_retry_without_replaying_normal_image": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier::test_postgres_http_completion_and_webhook_share_one_inbox_record": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_other_locales_never_match_or_fall_back[si]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_other_locales_never_match_or_fall_back[si_lk]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_other_locales_never_match_or_fall_back[SI_LK]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_other_locales_never_match_or_fall_back[si-LK]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_other_locales_never_match_or_fall_back[en]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_canonical_locale_verification_and_exact_outbound_payload": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_saved_si_policy_is_read_compatibly_without_losing_operator_fields": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_legacy_evidence_cannot_approve_closed_window_preview_then_live_reverify_works": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_even_new_hash_does_not_validate_si_language_evidence": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_pre_hotfix_preview_hash_is_rejected_without_upload_or_send": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_readonly_diagnostic_reports_locale_and_stale_evidence_without_mutation": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_courier_locale::test_stale_evidence_cannot_replace_live_verification_for_normal_send": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_valid_webhook_links_order_and_preserves_financial_states": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_invalid_signature_and_disabled_flag_are_rejected": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_duplicate_and_out_of_order_deliveries_are_idempotent": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_unrelated_missing_and_ambiguous_references_are_not_linked": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_conflicting_order_gid_requires_reconciliation": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_unverified_tag_cannot_link_a_shopify_order": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_transient_verification_failure_is_retryable_and_recoverable": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_missed_webhook_reconciliation_is_read_only_and_links_order": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_reconciliation_reports_missing_shopify_permission_safely": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_staff_reconciliation_requires_flags_auth_role_and_csrf": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_order_lifecycle::test_postgresql_concurrent_duplicate_delivery_is_processed_once": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase1::test_versioned_migration_is_idempotent_and_creates_phase_one_tables": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase1::test_decimal_calculation_handles_quantity_discounts_shipping_and_tax": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase1::test_supported_whole_and_fractional_quantities_and_totals": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase1::test_zero_and_negative_quantities_are_rejected": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase1::test_invalid_discount_is_rejected": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase1::test_feature_flag_is_disabled_by_default_and_blocks_mutation": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase1::test_csrf_and_role_are_enforced_server_side": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase1::test_draft_creation_is_idempotent_and_persists_decimal_totals": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase1::test_draft_update_recalculates_and_status_transition_is_audited": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase1::test_service_charge_has_its_own_total_and_rejects_invalid_values": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase2::test_phase_two_migration_has_product_snapshot_columns": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase2::test_quantity_input_accepts_backend_thousandth_precision": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase2::test_inbox_create_order_drawer_is_feature_and_role_guarded": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase2::test_server_revalidates_shopify_snapshot_and_idempotently_saves": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase2::test_dashboard_detail_and_authenticated_read_api": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase2::test_inbox_panel_uses_latest_order_for_exact_conversation": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase2::test_inbox_panel_does_not_leak_another_conversations_order": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase2::test_order_panel_poll_signature_and_actions_include_commercial_order": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_orders_phase2::test_phase_two_pages_are_disabled_by_feature_flag": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_claim_is_pending_idempotent_and_does_not_count_as_receipt": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_supported_methods_preserve_individual_method[BANK_TRANSFER-BANK-1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_supported_methods_preserve_individual_method[CASH-None]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_supported_methods_preserve_individual_method[COD-None]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_supported_methods_preserve_individual_method[CARD_PAYMENT-CARD-1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_supported_methods_preserve_individual_method[PAYMENT_LINK-LINK-1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_partial_then_full_verification_and_repeated_decision": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_duplicate_reference_invalid_amount_and_overpayment_are_rejected": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_rejected_claim_is_audited_and_never_counts_as_paid": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_feature_flag_permissions_and_csrf": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_shopify_paid_is_observation_only_and_accounting_is_untouched": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payments_phase4b::test_postgresql_concurrent_payment_claim_is_created_once": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_received_applied_excess_and_no_financial_posting": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_excess_rejection_is_not_money_received": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_explicit_boolean_and_reason_required[changes0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_explicit_boolean_and_reason_required[changes1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_explicit_boolean_and_reason_required[changes2]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_pending_reservations_and_duplicate_references_remain_protected": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_pos_excess_stays_blocked_and_legacy_hash_unchanged": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_authenticated_api_and_staff_ui": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_postgres_migration_and_guarded_rollback": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_postgres_concurrent_excess_claim_reserves_balance_once": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_sales_payment_excess::test_sqlite_additive_migration_preserves_legacy_amount_and_downgrade_guard": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_eligible_full_payment_preflight_and_successful_readback": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_unpaid_or_unconfirmed_ledger_is_blocked[changes0-confirmed]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_unpaid_or_unconfirmed_ledger_is_blocked[changes1-fully paid]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_pending_claim_blocks_and_rejected_claim_is_excluded": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_remote_financial_mismatches_fail_closed[remote0-financial status]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_remote_financial_mismatches_fail_closed[remote1-totals do not match]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_remote_financial_mismatches_fail_closed[remote2-currencies]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_remote_financial_mismatches_fail_closed[remote3-does not permit]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_remote_financial_mismatches_fail_closed[remote4-cancelled]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_authorization_and_ambiguous_transaction_states_are_blocked[transaction0-authorization]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_authorization_and_ambiguous_transaction_states_are_blocked[transaction1-capturable]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_authorization_and_ambiguous_transaction_states_are_blocked[transaction2-pending]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_authorization_and_ambiguous_transaction_states_are_blocked[transaction3-pending]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_authorization_and_ambiguous_transaction_states_are_blocked[transaction4-not safely recognized]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_missing_write_scope_blocks_without_mutation": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_duplicate_preflight_and_execute_are_idempotent": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_timeout_is_uncertain_and_recovery_never_mutates": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_incomplete_transaction_history_is_blocked": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_mutation_constant_is_only_order_mark_as_paid": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_api_feature_flag_role_and_csrf_are_enforced": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_shopify_payment_sync_phase4c::test_retained_excess_is_not_sent_as_shopify_sale_value": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_first_second_order_and_disabled_global": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DRAFT-True-0-0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[AWAITING_PAYMENT-False-0-0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-False-0-0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[CANCELLED-True-0-0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[RETURNED-True-0-0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-True-4500-0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_qualifying_payment_cancellation_refunds[DELIVERED-True-1000-1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_test_data_cod_and_refund_retains_other_qualifying_order": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[0771234567-+94771234567]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[+94771234567-+94771234567]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[94771234567-+94771234567]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[+442079460123-+442079460123]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[+14165550123-+14165550123]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_phone_normalization[not a phone-None]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_ambiguous_identity_never_merges_and_suspension": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[PERCENT-10-4050.00]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[AMOUNT-450-4050.00]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_three_discount_methods_and_quantity_limit[PRICE-4050-4050.00]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change2]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change3]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change4]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change5]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_unsafe_rules_cannot_activate[change6]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_exception_audit_overlap_and_price_changes": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[0-LOYALTY-450.00]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[200-LOYALTY-450.00]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[900-PROMOTION-0.00]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_lower_promotion_without_stacking[450-PROMOTION-0.00]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_boundary_and_bulk_rules": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_crm_create_confirm_freeze_redemption_and_refund": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_migration_preview_approval_idempotency_and_source_change": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_permissions_and_cost_redaction": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_rule_version_history_and_live_profit_revalidation": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_order_promotion_allocation_tax_shipping_and_no_stacking": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_compare_at_public_promotion_requires_unstacked_fixed_price": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_no_other_variants_or_channels_or_stale_prices": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_confirmation_revalidates_and_draft_customer_change": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_migration_missing_identity_never_auto_links_phone": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_migration_changed_source_is_review_and_approval_expires": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_settings_permissions_and_disabled_default": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_duplicate_customer_membership_and_shopify_identity": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_bulk_failure_is_atomic_and_preview_has_no_writes": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_dashboard_and_csv_actual_values_and_export_auth": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_immutable_pricing_and_audit_history": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_quantity_limit_is_per_order_not_per_duplicate_line": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_client_cannot_forge_loyalty_or_price_or_cost": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_management_test_exclusion_does_not_modify_commercial_order": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_readonly_coverage_probe_has_no_customer_or_mutation_fields": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_finalization_checks_saved_totals_and_full_snapshot": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_existing_crm_confirmation_service_cannot_bypass_freeze": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_legacy_staff_management_does_not_auto_grant_new_loyalty_permissions": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[missing_live_line]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[product_id]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_confirmation_rejects_incomplete_or_changed_product_identity[variant_id]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_refund_reporting_matches_ledger_half_up_rounding": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_independent_loyalty_view_and_action_grants": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty::test_revoked_payment_evidence_keeps_immutable_savings_under_review": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty_postgres::test_additive_migration_and_rollback_preserve_legacy": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty_postgres::test_concurrent_activation_one_membership_one_activation_audit": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty_postgres::test_concurrent_rule_overlap_and_immutable_versions": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty_postgres::test_restartable_batched_migration_concurrent_execution": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_loyalty_postgres::test_freeze_and_worker_no_duplicate_redemption": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_walkin_completed_authority_cash_change_and_accounting": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_duplicate_checkout_changed_tender_and_price_injection": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_held_cart_shared_lookup_and_permissions": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_uncertain_create_never_retried_and_reconciles_once": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_unverified_bank_split_no_order_until_verification_and_finalize": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_refund_partial_payout_double_refund_and_no_manual_restock": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_receipt_dimensions_reprints[58-58]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_receipt_dimensions_reprints[80-80]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_receipt_dimensions_reprints[A4-210]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_register_opening_exclusivity_closing_difference_and_cash_movement": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_immutable_snapshots_tenders_and_journals": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_no_arbitrary_card_data_or_excess_tender": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_discount_cent_allocation_and_tax": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_customer_consent_existing_binding_and_no_profile_upsert": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_unavailable_stock_rejects_and_config_change_requires_reconfirmation": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_cashier_discount_limits_and_exact_supervisor_approval": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_refund_unknown_response_recovers_without_resend_and_checks_restock": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_source_flags_independent_and_csrf_required": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_sales_reports_only_pos_and_bounded_csv": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_duplicate_pos_webhook_ignored_and_legacy_workflows_blocked": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_unsent_void_returns_tender_without_deleting_history": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos::test_invoice_preserves_supplied_business_details": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_supported_schema_and_real_read_queries": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>2]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>3]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_contract_drift_and_scopes_block[<lambda>4]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_api_errors_fail_closed_without_retry[kwargs0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_api_errors_fail_closed_without_retry[kwargs1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_api_errors_fail_closed_without_retry[kwargs2]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_flags_and_readonly_diagnostic_block_both_mutations": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_order_search_exhausts_pages_and_rejects_cursor_loops": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[view]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[sell]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[discount]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[hold]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[refund]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[void]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[register_open]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[register_close]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[reports]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_pos_action_grants_remain_explicit[admin]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_pos_adapter::test_diagnostic_queries_only_without_database_writes": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_prospective_order_and_exact_idempotency": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_flags_and_direct_permissions": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_cross_staff_order_and_generic_endpoint_protection": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_disabled_account_and_revoked_assignment": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_registration_and_international_recipient": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_pending_payment_private_evidence_and_reference_dedup": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_multiple_independent_opportunities_and_commitments": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_order_from_exact_opportunity_and_original_attribution": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_reporting_no_payment_fanout_and_dates": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_targets_flags_permissions_and_overlap": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_gets_are_readonly_and_flags_do_not_activate_loyalty": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_confirmed_order_uses_existing_transitions_and_no_inventory_write": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[sales_channel-POS]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[crm_conversation_id-1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[crm_lead_id-1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_forged_or_missing_identity_rejected[customer_id-None]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_admin_reassignment_never_moves_sales_credit": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_channel_settings_preserve_identity_and_version": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_financial_permission_revocation_and_no_legacy_order_leak": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_transaction_rollback_leaves_no_draft_or_attribution": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_quote_server_prices_and_stale_opportunity_version": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[today-extra0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[yesterday-extra1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[week-extra2]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[previous_week-extra3]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[month-extra4]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[previous_month-extra5]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[year-extra6]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_business_date_periods[custom-extra7]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_distinct_target_cadences_and_edit": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_external_edit_stale_version_and_purchaser_protection": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_exact_barcode_search_and_duplicate_rejection": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_pipeline_scope_channel_and_account_filter": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_duplicate_shopify_order_not_double_counted_and_unknown_source_preserved": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_existing_finance_verifies_external_partial_claims_once": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_permission_and_capture_flag_revalidated_after_catalog_resolution": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[None]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[value1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[value2]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_malformed_quote_is_actionable_not_server_error[bad]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_disabled_optional_feature_hides_and_blocks_configuration[SALES_TARGETS_ENABLED-targets]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_disabled_optional_feature_hides_and_blocks_configuration[MULTI_CHANNEL_REPORTING_ENABLED-reports]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_aggregate_export_permission_and_formula_safety": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_reporting_requires_narrowing_instead_of_truncating_many_accounts": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-quote]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-create]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[None-edit]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-quote]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-create]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[2-edit]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-quote]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-create]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales::test_invalid_line_shapes_fail_before_catalog_or_mutation[bad_lines2-edit]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_exact_350_draft_edit_preserves_identity_and_has_no_side_effects": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_drafts_are_not_confirmed_receivables_and_confirm_is_explicit": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_scoped_mobile_filters_sort_and_colombo_midnight": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_draft_fulfillment_hidden_and_canonical_rejects_but_cod_preserved": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_readiness_uses_assigned_staff_without_obsolete_names": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_order_list_query_count_is_bounded_and_pagination_is_scoped": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_refinement::test_saved_confirmation_rechecks_gates_permissions_and_rolls_back_failure": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_postgres::test_migration_upgrade_empty_rollback_and_immutable_history": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_postgres::test_concurrent_same_and_distinct_order_capture": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_postgres::test_pending_claims_serialize_against_same_order": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_postgres::test_concurrent_overlapping_targets_have_one_winner": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_postgres::test_enforced_readonly_reporting_and_diagnostic": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_postgres::test_api_pos_and_external_same_variant_do_not_double_deduct": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_external_sales_postgres::test_two_distinct_assigned_representatives_capture_concurrently": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_safe_provider_errors[190-TOKEN_EXPIRED_OR_INVALID]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_safe_provider_errors[10-ADS_PERMISSION_DENIED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_safe_provider_errors[200-ADS_PERMISSION_DENIED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_safe_provider_errors[100-PROVIDER_REQUEST_FAILED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_rate_limits_and_pagination_do_not_follow_url": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_rate_limit_retry_exhaustion": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_verification_requires_separate_ads_read": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_account_verification_and_statuses": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_parse_missing_currency_and_numbers[changes0-None]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_parse_missing_currency_and_numbers[changes1-INVALID_METRIC]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_parse_missing_currency_and_numbers[changes2-CURRENCY_OR_ACCOUNT_MISMATCH]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_parse_missing_currency_and_numbers[changes3-INVALID_METRIC]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_sync_three_levels_idempotence_and_failed_refresh_retains_cache": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_empty_success_removes_stale_rows_in_refreshed_dates": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_last_touch_dedup_verified_revenue_and_formulas": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_cancelled_returned_refunded_never_revenue[change0]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_cancelled_returned_refunded_never_revenue[change1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_cancelled_returned_refunded_never_revenue[change2]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_cancelled_returned_refunded_never_revenue[change3]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_lead_paid_not_evidence_and_currency_mismatch": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_uncertain_order_link_and_expired_touch_are_unattributed": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_dates_zero_spend_missing_messaging_and_single_day_reach": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_manager_requires_explicit_new_grant": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_ambiguous_latest_ads_and_outside_window": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_partial_unverified_payment_and_overpayment": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_cross_currency_revenue_separate_and_meta_currency_changes": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_missing_token_keeps_private_cached_reporting": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_stale_and_incomplete_coverage_are_explicit": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_daily_scheduler_disabled_and_locked": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_provider_cursor_loop_and_invalid_account": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_order_phone_formatting_reuses_existing_normalizer_without_cache_write": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads::test_claim_is_visible_during_fetch_and_concurrent_tick_is_busy": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_ui::test_server_authorization_csrf_private_export_and_filters": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_ui::test_additive_migration_can_create_tables_and_rerun": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_ui::test_browser_desktop_mobile_and_detail": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_runtime_flag_normalization_and_dynamic_reads[true]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_runtime_flag_normalization_and_dynamic_reads[TRUE]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_runtime_flag_normalization_and_dynamic_reads[True]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_runtime_flag_normalization_and_dynamic_reads[ true ]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_runtime_flag_normalization_and_dynamic_reads[\\ntrue\\r\\n]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_reported_account_id_is_valid[109645107]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_reported_account_id_is_valid[act_109645107]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_reported_account_id_is_valid[ 109645107 ]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_reported_account_id_is_valid[ act_109645107\\n]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_each_preflight_rejection_has_zero_api_requests[META_ADS_SYNC_ENABLED-false-SYNC_DISABLED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_each_preflight_rejection_has_zero_api_requests[META_ADS_SYNC_ENABLED-\"true\"-INVALID_SYNC_ENABLED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_each_preflight_rejection_has_zero_api_requests[META_ADS_ACCOUNT_ID--MISSING_ACCOUNT_ID]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_each_preflight_rejection_has_zero_api_requests[META_ADS_ACCOUNT_ID-\"109645107\"-INVALID_ACCOUNT_ID]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_each_preflight_rejection_has_zero_api_requests[META_ADS_ACCESS_TOKEN--MISSING_ACCESS_TOKEN]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_each_preflight_rejection_has_zero_api_requests[META_ADS_ACCESS_TOKEN-\"test-secret\"-INVALID_ACCESS_TOKEN_FORMAT]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_each_preflight_rejection_has_zero_api_requests[META_ADS_ACCESS_TOKEN-test secret-INVALID_ACCESS_TOKEN_FORMAT]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_each_preflight_rejection_has_zero_api_requests[META_ADS_GRAPH_VERSION-\"v26.0\"-INVALID_GRAPH_VERSION]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_each_preflight_rejection_has_zero_api_requests[META_ADS_LOOKBACK_DAYS-0-INVALID_LOOKBACK_DAYS]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_token_outer_whitespace_is_trimmed_but_never_exposed": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_malformed_or_stale_running_state_can_be_reclaimed[None]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_malformed_or_stale_running_state_can_be_reclaimed[age1]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_active_running_state_does_not_start_a_second_client": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_numeric_provider_failure_persisted_without_secret_text[190-TOKEN_EXPIRED_OR_INVALID]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_numeric_provider_failure_persisted_without_secret_text[10-ADS_PERMISSION_DENIED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_numeric_provider_failure_persisted_without_secret_text[100-PROVIDER_REQUEST_FAILED]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_missing_permission_does_not_fetch_account_or_insights": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_successful_real_client_contract_persists_and_report_reflects_it": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_publication_failure_preserves_previous_valid_facts_and_records_phase": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_preflight_failure_does_not_destroy_previous_success": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_confirmed_production_symptoms_mean_disabled_preflight": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_postgres_lock_busy_and_release_paths_do_not_fetch_api[True]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_ads_sync_investigation::test_postgres_lock_busy_and_release_paths_do_not_fetch_api[False]": {
+      "status": "passed",
+      "run": "crm-regression.xml"
+    },
+    "tests.test_meta_phase2c::test_mandatory_failure_invalidates_previously_verified_api": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c::test_schedule_does_not_enable_live_or_historical_flags": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c::test_destination_review_conflict_is_proposed_never_overwritten": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c_browser::test_failed_review_preserves_input_and_announces_error": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c::test_weekend_fx_does_not_silently_carry_forward": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c::test_reviewed_mixed_destination_is_not_automatic_api_provenance": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c_browser::test_busy_verification_never_claims_evidence_saved": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c::test_ownership_date_filters_use_colombo_day": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c_postgres::test_actual_readonly_command_in_disposable_schema": {
+      "status": "passed",
+      "run": "cli-final.xml"
+    },
+    "tests.test_meta_phase2c::test_shopify_sync_and_pos_do_not_prove_reporting_ownership": {
+      "status": "passed",
+      "run": "ownership-final.xml"
+    },
+    "tests.test_meta_phase2c_browser::test_purchase_evidence_dialog_is_independent_and_read_only[1440]": {
+      "status": "passed",
+      "run": "context.xml"
+    },
+    "tests.test_meta_phase2c_browser::test_purchase_evidence_dialog_is_independent_and_read_only[768]": {
+      "status": "passed",
+      "run": "context.xml"
+    },
+    "tests.test_meta_phase2c_browser::test_purchase_evidence_dialog_is_independent_and_read_only[390]": {
+      "status": "passed",
+      "run": "context.xml"
+    },
+    "tests.test_meta_phase2c::test_verification_worker_failure_does_not_stop_existing_outbox": {
+      "status": "passed",
+      "run": "worker-isolation.xml"
+    },
+    "tests.test_meta_phase2c::test_order_review_rejects_stale_mirroring_context": {
+      "status": "passed",
+      "run": "context.xml"
+    }
+  }
+}

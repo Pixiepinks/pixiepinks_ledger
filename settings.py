@@ -5,6 +5,9 @@ from pydantic_settings import BaseSettings
 from pydantic import Field
 
 class Settings(BaseSettings):
+    META_CAPI_AUTO_VERIFY_ENABLED: bool = False
+    META_CAPI_AUTO_VERIFY_INTERVAL_HOURS: int = Field(12, ge=6, le=23)
+    META_FX_AUTO_SYNC_ENABLED: bool = False
     META_CONVERSIONS_ACCESS_TOKEN: str = Field("", repr=False)
     META_CONVERSIONS_GRAPH_API_VERSION: str = "v27.0"
 

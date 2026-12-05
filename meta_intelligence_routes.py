@@ -208,6 +208,36 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         except AdsError as e:raise HTTPException(409,e.code) from None
         finally:
             if c:c.close()
+    @r.get('/api/meta-intelligence/cached-choices')
+    def cached_choices(db=Depends(get_db),user=Depends(viewer)):
+        from meta_ads_models import MetaAdsDaily
+        from meta_ads_client import account_id
+        rows=db.query(MetaAdsDaily).filter_by(account_id=account_id(),level='ad').order_by(MetaAdsDaily.synced_at.desc()).limit(10001).all()
+        campaigns={};ads={}
+        for row in rows[:10000]:
+            if row.campaign_id:campaigns.setdefault(row.campaign_id,row.campaign_name)
+            if row.ad_id:ads.setdefault(row.ad_id,row.ad_name)
+        return response({'campaigns':[{'id':k,'name':v} for k,v in campaigns.items()], 'ads':[{'id':k,'name':v} for k,v in ads.items()],'truncated':len(rows)>10000})
+    @r.get('/api/meta-intelligence/operations')
+    def operations(q:str='',offset:int=0,channel:str='',payment:str='',owner:str='',classification:str='',date_from:str='',date_to:str='',attribution:str='',db=Depends(get_db),user=Depends(admin)):
+        schema(db)
+        if len(q)>100 or not 0<=offset<=10000 or any(len(v)>60 for v in [channel,payment,owner,classification]):raise HTTPException(422,'Invalid diagnostic filters')
+        import meta_operations as ops
+        return response({'health':ops.health(db),'ownership':ops.ownership_diagnostic(db,q,offset,channel,payment,owner,classification,date_from,date_to,attribution),'attribution':ops.referral_diagnostic(db),'destinations':ops.destination_diagnostic(db)})
+    @r.post('/api/meta-intelligence/connection-verify')
+    def verify_connection(request:Request,db=Depends(get_db),user=Depends(admin)):
+        schema(db);csrf(request)
+        import meta_operations as ops
+        return response(ops.verify_and_record(db,user))
+    @r.post('/api/meta-intelligence/verification-schedule')
+    async def verification_schedule(request:Request,db=Depends(get_db),user=Depends(admin)):
+        schema(db);csrf(request);p=await body(request)
+        if not isinstance(p,dict) or set(p)!={'version','enabled','interval_hours'} or type(p['enabled']) is not bool or type(p['interval_hours']) is not int or not 6<=p['interval_hours']<=23 or type(p['version']) is not int:raise HTTPException(422,'Boolean approval, current version and interval of 6–23 hours required')
+        row=db.query(Policy).filter_by(id=1).with_for_update().first()
+        if not row or row.version!=p['version']:raise HTTPException(409,'Configuration changed; reload')
+        row.data={**row.data,'automation':{'enabled':p['enabled'],'interval_hours':p['interval_hours']}};row.version+=1
+        service.audit(db,user,'VERIFICATION_SCHEDULE_SAVED',enabled=p['enabled'],interval_hours=p['interval_hours']);db.commit()
+        return response({'saved':True,'version':row.version})
     @r.get('/api/meta-intelligence/phase2')
     def phase2_info(db=Depends(get_db),user=Depends(admin)):
         import meta_phase2_service as phase2

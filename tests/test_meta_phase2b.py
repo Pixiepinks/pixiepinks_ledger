@@ -33,6 +33,7 @@ def test_actual_form_persistence_and_fresh_evidence(configured,width,height):
     with browser(v,width) as (page,errors,calls):
         page.set_viewport_size({'width':width,'height':height});page.goto('https://loyalty.test/crm/advertisement-intelligence')
         page.locator('[data-tab=settings]').click()
+        page.get_by_text('Meta asset configuration',exact=True).click()
         page.locator('[name=page_id]').fill(PAGE);page.locator('[name=api_number]').fill(NUMBER)
         with page.expect_response(lambda r:r.url.endswith('/api/meta-intelligence/settings') and r.request.method=='POST') as pending:
             page.get_by_role('button',name='Save reviewed asset identifiers',exact=True).click()
@@ -41,6 +42,7 @@ def test_actual_form_persistence_and_fresh_evidence(configured,width,height):
         assert pending.value.status==200
         expect(page.locator('#mi-state')).to_contain_text('Configuration saved successfully')
         page.reload();page.locator('[data-tab=settings]').click()
+        page.get_by_text('Meta asset configuration',exact=True).click()
         expect(page.locator('[name=page_id]')).to_have_value(PAGE);expect(page.locator('[name=api_number]')).to_have_value(NUMBER)
         with v.sessions() as db:config=dict(db.get(Policy,1).data)
         assert all(config[k]==v for k,v in CONFIG.items())
@@ -48,6 +50,7 @@ def test_actual_form_persistence_and_fresh_evidence(configured,width,height):
         artifact=verification.verify(config,transport=meta_reads())
         assert len(artifact['evidence']['assets'])==8
         assert artifact['evidence']['assets']['page_id']==PAGE and artifact['evidence']['assets']['api_number']==NUMBER
+        page.get_by_text('Advanced diagnostics',exact=True).click()
         page.get_by_label('Signed read-only CAPI verification artifact').fill(json.dumps(artifact))
         with page.expect_response(lambda r:'/phase2/api-evidence' in r.url) as imported:page.get_by_role('button',name='Save verified artifact',exact=True).click()
         assert imported.value.status==200

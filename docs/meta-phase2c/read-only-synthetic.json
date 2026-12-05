@@ -1,0 +1,71 @@
+{
+  "ownership": {
+    "counts": {
+      "NO_VALID_AD_ATTRIBUTION": 1,
+      "INSUFFICIENT_EVIDENCE": 1,
+      "ADMIN_REVIEW_REQUIRED": 1,
+      "PAYMENT_NOT_VERIFIED": 1
+    },
+    "total": 1,
+    "offset": 0,
+    "truncated": false,
+    "rows": [
+      {
+        "order_id": 1,
+        "reference": "SYNTHETIC-PG-REMINDER",
+        "date": "2026-12-05T10:30:07.688307",
+        "channel": null,
+        "payment_status": "UNPAID",
+        "verified_payment_amount": "0",
+        "shopify_order_reference": null,
+        "shopify_reporting_evidence": "UNAVAILABLE_IN_LOCAL_MIRROR",
+        "source_draft_reference": null,
+        "shopify_sync_status": "NOT_SYNCED",
+        "shopify_lifecycle_status": "NOT_LINKED",
+        "payment_reconciliation_status": "NOT_CHECKED",
+        "opportunity_id": null,
+        "canonical_eligibility_blocker": null,
+        "shopify_draft_reference": null,
+        "has_conversation": true,
+        "attribution_available": false,
+        "ownership": "UNVERIFIED",
+        "classifications": [
+          "NO_VALID_AD_ATTRIBUTION",
+          "PAYMENT_NOT_VERIFIED",
+          "INSUFFICIENT_EVIDENCE",
+          "ADMIN_REVIEW_REQUIRED"
+        ],
+        "classification": "NO_VALID_AD_ATTRIBUTION, PAYMENT_NOT_VERIFIED, INSUFFICIENT_EVIDENCE, ADMIN_REVIEW_REQUIRED",
+        "blocking_reason": "Reporting ownership requires factual administrator evidence; Shopify synchronization is not reporting evidence",
+        "recommended_action": "Review actual Shopify Facebook/Instagram reporting behavior; do not submit historical purchases",
+        "attempt_status": "NONE",
+        "version": 0,
+        "history": []
+      }
+    ],
+    "database_write_count": 0,
+    "external_api_requests": 0,
+    "scope": "Filtered local orders, capped at 10000; overlapping proposed classifications, never authorization",
+    "bulk_approval_enabled": false
+  },
+  "attribution": {
+    "distinct_opportunities": 0,
+    "unresolved_attributions": 0,
+    "duplicate_evidence_policy": "Message and provider IDs are unique; repeated click values are counted without exposing them",
+    "referral_records": 0,
+    "distinct_conversations": 0,
+    "distinct_clicks": 0,
+    "opportunity_attributions": 0,
+    "valid_attributions": 0,
+    "categories": {},
+    "rows": [],
+    "truncated": false,
+    "explanation": "Referral messages, distinct clicks and opportunity attribution rows measure different entities. Unlinked evidence is not automatically defective. No historical reassignment performed.",
+    "database_write_count": 0,
+    "external_api_requests": 0
+  },
+  "transaction_read_only": true,
+  "database_write_count": 0,
+  "external_api_requests": 0,
+  "provenance": "SYNTHETIC LOCAL POSTGRESQL TEST; NOT PRODUCTION EVIDENCE"
+}

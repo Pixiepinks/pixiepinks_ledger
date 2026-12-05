@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="15" time="63.103" timestamp="2026-12-05T10:14:44.158947+00:00" hostname="e2e55de3e3c4"><testcase classname="tests.test_meta_phase2c_browser" name="test_operational_verification_and_feedback[1440-900]" time="3.881" /><testcase classname="tests.test_meta_phase2c_browser" name="test_operational_verification_and_feedback[768-1024]" time="3.013" /><testcase classname="tests.test_meta_phase2c_browser" name="test_operational_verification_and_feedback[390-844]" time="3.160" /><testcase classname="tests.test_meta_phase2c_browser" name="test_failed_review_preserves_input_and_announces_error" time="31.712"><failure message="playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.&#10;Call log:&#10;  - waiting for get_by_text(&quot;Privacy/data sharing review&quot;, exact=True).first&#10;    - locator resolved to &lt;h3&gt;Privacy/data sharing review&lt;/h3&gt;&#10;  - attempting click action&#10;    2 × waiting for element to be visible, enabled and stable&#10;      - element is not visible&#10;    - retrying click action&#10;    - waiting 20ms&#10;    2 × waiting for element to be visible, enabled and stable&#10;      - element is not visible&#10;    - retrying click action&#10;      - waiting 100ms&#10;    58 × waiting for element to be visible, enabled and stable&#10;       - element is not visible&#10;     - retrying click action&#10;       - waiting 500ms">tests/test_meta_phase2c_browser.py:40: in test_failed_review_preserves_input_and_announces_error
+    page.get_by_text('Privacy/data sharing review',exact=True).first.click()
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/playwright/sync_api/_generated.py:15573: in click
+    self._sync(
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/playwright/_impl/_locator.py:160: in click
+    return await self._frame.click(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/playwright/_impl/_frame.py:549: in click
+    await self._channel.send("click", self._timeout, locals_to_params(locals()))
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/playwright/_impl/_connection.py:69: in send
+    return await self._connection.wrap_api_call(
+../.venvs/pixiepinks-ledger/lib/python3.12/site-packages/playwright/_impl/_connection.py:559: in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E   playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+E   Call log:
+E     - waiting for get_by_text("Privacy/data sharing review", exact=True).first
+E       - locator resolved to &lt;h3&gt;Privacy/data sharing review&lt;/h3&gt;
+E     - attempting click action
+E       2 × waiting for element to be visible, enabled and stable
+E         - element is not visible
+E       - retrying click action
+E       - waiting 20ms
+E       2 × waiting for element to be visible, enabled and stable
+E         - element is not visible
+E       - retrying click action
+E         - waiting 100ms
+E       58 × waiting for element to be visible, enabled and stable
+E          - element is not visible
+E        - retrying click action
+E          - waiting 500ms</failure></testcase><testcase classname="tests.test_meta_phase2_browser" name="test_usd_fx_tracking_and_readiness_workspaces[1440-900]" time="3.653" /><testcase classname="tests.test_meta_phase2_browser" name="test_usd_fx_tracking_and_readiness_workspaces[768-1024]" time="3.140" /><testcase classname="tests.test_meta_phase2_browser" name="test_usd_fx_tracking_and_readiness_workspaces[390-844]" time="2.977" /><testcase classname="tests.test_meta_phase2c" name="test_one_click_records_evidence_without_event_submission" time="1.522" /><testcase classname="tests.test_meta_phase2c" name="test_failure_sanitized_and_health_alert" time="0.811" /><testcase classname="tests.test_meta_phase2c" name="test_schedule_default_off_and_admin_config_bounds" time="1.308" /><testcase classname="tests.test_meta_phase2c" name="test_local_diagnostics_never_authorize_or_mutate" time="0.818" /><testcase classname="tests.test_meta_phase2c" name="test_binding_change_invalidates_operations_health" time="0.989" /><testcase classname="tests.test_meta_phase2c" name="test_mandatory_failure_invalidates_previously_verified_api" time="1.458" /><testcase classname="tests.test_meta_phase2c" name="test_schedule_does_not_enable_live_or_historical_flags" time="0.761" /><testcase classname="tests.test_meta_phase2c" name="test_destination_review_conflict_is_proposed_never_overwritten" time="0.790" /></testsuite></testsuites>

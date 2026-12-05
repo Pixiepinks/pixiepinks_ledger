@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="2.738" timestamp="2026-12-05T10:23:26.630514+00:00" hostname="e2e55de3e3c4"><testcase classname="tests.test_meta_phase2c" name="test_verification_worker_failure_does_not_stop_existing_outbox" time="0.002" /></testsuite></testsuites>
