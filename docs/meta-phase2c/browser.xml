@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3" time="12.509" timestamp="2026-12-05T10:10:28.260816+00:00" hostname="e2e55de3e3c4"><testcase classname="tests.test_meta_phase2c_browser" name="test_operational_verification_and_feedback[1440-900]" time="3.897" /><testcase classname="tests.test_meta_phase2c_browser" name="test_operational_verification_and_feedback[768-1024]" time="2.792" /><testcase classname="tests.test_meta_phase2c_browser" name="test_operational_verification_and_feedback[390-844]" time="3.028"><failure message="AssertionError: assert False&#10; +  where False = evaluate('document.documentElement.scrollWidth&lt;=innerWidth')&#10; +    where evaluate = &lt;Page url='https://loyalty.test/crm/advertisement-intelligence'&gt;.evaluate">tests/test_meta_phase2c_browser.py:32: in test_operational_verification_and_feedback
+    assert page.evaluate('document.documentElement.scrollWidth&lt;=innerWidth')
+E   AssertionError: assert False
+E    +  where False = evaluate('document.documentElement.scrollWidth&lt;=innerWidth')
+E    +    where evaluate = &lt;Page url='https://loyalty.test/crm/advertisement-intelligence'&gt;.evaluate</failure></testcase></testsuite></testsuites>

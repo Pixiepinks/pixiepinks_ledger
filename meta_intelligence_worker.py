@@ -5,6 +5,11 @@ _last_ads_check=0
 
 def tick(sessions):
     global _last_ads_check
+    import meta_operations
+    try:meta_operations.scheduled_tick(sessions)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).error('Scheduled CAPI verification unavailable; inspect local health and evidence')
     import meta_conversions_worker
     meta_conversions_worker.tick(sessions)
     if not (settings.META_MARKETING_API_ENABLED and settings.META_AD_INSIGHTS_SYNC_ENABLED):return

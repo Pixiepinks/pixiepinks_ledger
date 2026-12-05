@@ -11,7 +11,7 @@ from meta_phase2_models import MetaFxRate as Fx,MetaAdDestination as Destination
 from settings import settings
 import meta_capi_verification as verification
 
-CHANNELS={'WHATSAPP_API','WHATSAPP_NON_API','WEBSITE','MESSENGER','INSTAGRAM_DIRECT','UNKNOWN'}
+CHANNELS={'WHATSAPP_API','WHATSAPP_NON_API','WEBSITE','MESSENGER','INSTAGRAM_DIRECT','MIXED','UNKNOWN'}
 
 def ready(db):return {'meta_readiness_evidence','meta_fx_rates','meta_ad_destinations','meta_purchase_ownership','meta_event_verifications','meta_capi_receipts','meta_ads_metric_evidence'}.issubset(inspect(db.connection()).get_table_names())
 def reason(value,minimum=10):
@@ -69,6 +69,7 @@ def ownership(db,order):
 def save_ownership(db,user,p):
     order=db.query(SalesOrder).filter_by(id=p.get('order_id')).with_for_update().first()
     if not order:raise HTTPException(404,'Order not found')
+    if 'expected_binding' in p and p['expected_binding']!=ownership_binding(order,config(db)):raise HTTPException(409,'Order identity, mirroring or integration changed; reopen the evidence review')
     decision=p.get('decision');version=p.get('version')
     if decision not in {'CRM_WHATSAPP','SHOPIFY','BLOCKED'} or type(version) is not int:raise HTTPException(422,'Explicit reporting owner/version required')
     if decision=='CRM_WHATSAPP' and (not order.crm_conversation_id or order.sales_channel in {'POS','EXTERNAL'}):raise HTTPException(409,'Non-WhatsApp orders cannot be assigned messaging purchase ownership')
@@ -80,7 +81,7 @@ def save_ownership(db,user,p):
 def import_api_evidence(db,user,artifact):
     configuration=config(db)
     if not verification.valid_artifact(artifact,configuration):raise HTTPException(422,'Read-only verification artifact is stale, mismatched or invalid')
-    row=Evidence(kind='API_VERIFICATION',binding=verification.binding(configuration),data=artifact,actor_id=user.id);db.add(row);return row
+    row=Evidence(kind='API_VERIFICATION',binding=verification.binding(configuration),data=artifact,actor_id=getattr(user,'id',None));db.add(row);return row
 
 def review(db,user,p):
     kind=p.get('kind')
