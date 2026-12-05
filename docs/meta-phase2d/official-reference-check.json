@@ -1,0 +1,28 @@
+[
+  {
+    "url": "https://shopify.dev/docs/api/admin-graphql/latest/mutations/draftOrderCreate",
+    "http_status": 200,
+    "retrieved": true,
+    "sha256": "2e3f4f8ec932aca6da8d8c548a2ff17955e43d121182aae5abb1632eed0ce13d",
+    "note": "Mutation documentation alone does not establish native Meta channel reporting exclusion"
+  },
+  {
+    "url": "https://shopify.dev/docs/api/admin-graphql/latest/mutations/orderMarkAsPaid",
+    "http_status": 200,
+    "retrieved": true,
+    "sha256": "0611ac0e37684c9810f23614aef0c64818e35dce502b2a9a067212910814f9cf",
+    "note": "Mutation documentation alone does not establish native Meta channel reporting exclusion"
+  },
+  {
+    "url": "https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing",
+    "retrieved": false,
+    "failure_class": "ProxyError"
+  },
+  {
+    "url": "https://shopify.dev/docs/api/admin-graphql/latest/input-objects/DraftOrderInput",
+    "http_status": 200,
+    "sha256": "d720fde830c3300c18cee4f48014cd7071e359f68343eaa7447c4893e5ef41b0",
+    "retrieved": true,
+    "finding": "Input/reference inspected; no native Meta Purchase exclusion conclusion established"
+  }
+]
