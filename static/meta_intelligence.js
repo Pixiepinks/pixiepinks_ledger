@@ -16,7 +16,7 @@ function executiveOverview(d){
  ['Historically associated verified revenue',money(k.historical_verified_revenue),'Historical exact-conversation association'],
  ['Strict attributed revenue',money(k.strict_verified_revenue),'Current strict opportunity attribution'],
  ['Advertising expenditure',money(k.spend_usd,'USD'),money(k.spend)+' · indicative reporting expenditure'],
- ['Historical-association ROAS',k.historical_roas===null?'Needs complete FX and spend':k.historical_roas+'×','Historical revenue / comparable historical spend'],
+ [d.payment_based_reporting?'Blended historical-association ROAS':'Historical-association ROAS',(d.payment_based_reporting?k.blended_historical_roas:k.historical_roas)===null?'Needs complete FX and spend':(d.payment_based_reporting?k.blended_historical_roas:k.historical_roas)+'×',d.payment_based_reporting?'Historical associated revenue / all selected advertising cost':'Historical revenue / comparable historical spend'],
  ['Verified paid orders',count(k.verified_paid_orders),'Canonical positive-net purchases'],
  ['Attributed paid orders',count(k.attributed_paid_orders),'Historical or strict; each order counted once'],
  ['Cost per verified attributed order',k.cost_per_attributed_order===null?'Needs FX and attributed orders':money(k.cost_per_attributed_order),'Selected period spend / attributed paid orders; not causal attribution']
@@ -32,9 +32,9 @@ function executiveOverview(d){
 }
 
 function money(v,currency='LKR'){
- if(v===null||v===undefined||!/^\d+(?:\.\d+)?$/.test(String(v)))return 'Unavailable';
- const [whole,fraction='']=String(v).split('.');const cents=BigInt(whole)*100n+BigInt((fraction+'00').slice(0,2))+(Number(fraction[2]||0)>=5?1n:0n);
- return currency+' '+(cents/100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+(cents%100n).toString().padStart(2,'0');
+ if(v===null||v===undefined||! /^-?\d+(?:\.\d+)?$/.test(String(v)))return 'Unavailable';
+ const negative=String(v).startsWith('-');const [whole,fraction='']=String(v).replace(/^-/,'').split('.');const cents=BigInt(whole)*100n+BigInt((fraction+'00').slice(0,2))+(Number(fraction[2]||0)>=5?1n:0n);
+ return currency+' '+(negative?'-':'')+(cents/100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+(cents%100n).toString().padStart(2,'0');
 }
 function notice(message){let box=document.getElementById('mi-notification');if(!box){box=node('p');box.id='mi-notification';box.setAttribute('role','status');box.setAttribute('aria-live','polite');root.append(box)}box.textContent=message}
 function settle(f,message){notice(message);if(!f)return;f.dataset.pending='false';f.querySelectorAll('button[type=submit],button:not([type])').forEach(b=>b.disabled=false);const n=f.querySelector('.mi-feedback');if(n)n.textContent=message}
@@ -63,15 +63,15 @@ function chart(title,days,keys){
  const labels={revenue:'Associated net revenue',spend:'Indicative expenditure',spend_usd:'Expenditure USD',historical_revenue:'Historical associated revenue',strict_revenue:'Strict attributed revenue',paid_orders:'Attributed paid orders',historical_leads:'Historical leads',historical_roas:'Historical-association ROAS',cost_per_sale:'Cost per attributed order'};
  const numeric=days.flatMap(d=>keys.map(k=>d[k])).filter(v=>v!==null&&v!==undefined).map(Number).filter(Number.isFinite);
  if(!numeric.length){box.append(node('p',keys.some(k=>k.includes('spend')||k.includes('roas')||k.includes('cost'))?'No complete dated FX/spend evidence for this metric. Review missing rates.':'No matching dated records for the selected period.','mi-empty'));return box}
- const currency=title.includes('USD')?'USD':title.includes('LKR')?'LKR':null;
- const value=v=>v===null||v===undefined?'Missing evidence':currency?money(v,currency):new Intl.NumberFormat('en-GB',{maximumFractionDigits:2}).format(v);
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 235');svg.setAttribute('role','group');svg.setAttribute('aria-label',title);
+ const rateChart=/rate.*LKR per USD/i.test(title),percentChart=title.includes('percent'),currency=rateChart||percentChart?null:title.includes('USD')?'USD':title.includes('LKR')?'LKR':null;
+ const value=v=>v===null||v===undefined?'Missing evidence':currency?money(v,currency):rateChart?new Intl.NumberFormat('en-GB',{minimumFractionDigits:4,maximumFractionDigits:4}).format(v)+' LKR/USD':new Intl.NumberFormat('en-GB',{maximumFractionDigits:2}).format(v)+(percentChart?'%':'');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 650 235');svg.setAttribute('role','group');svg.setAttribute('aria-label',title);
  const make=(tag,attrs,text)=>{const n=document.createElementNS(svg.namespaceURI,tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;svg.append(n);return n};
- const maximum=Math.max(...numeric,1),colors=['#b81970','#007f68','#536bb6'];
- for(let i=0;i<4;i++){const y=20+i*52;make('line',{x1:95,y1:y,x2:585,y2:y,stroke:'#e5e9f0'});make('text',{x:90,y:y+4,'text-anchor':'end','font-size':11,fill:'#526477'},value(maximum*(3-i)/3))}
+ const minimum=Math.min(...numeric,0),maximum=Math.max(...numeric,1),colors=['#b81970','#007f68','#536bb6'];
+ for(let i=0;i<4;i++){const y=20+i*52;make('line',{x1:145,y1:y,x2:635,y2:y,stroke:'#e5e9f0'});make('text',{x:140,y:y+4,'text-anchor':'end','font-size':11,fill:'#526477'},value(minimum+(maximum-minimum)*(3-i)/3))}
  const tooltip=node('p','Focus or point to a value for its date and exact amount.','mi-chart-tooltip');tooltip.setAttribute('aria-live','polite');
- keys.forEach((key,series)=>{let path='',last=-2;days.forEach((day,i)=>{const n=day[key];if(n===null||n===undefined||!Number.isFinite(Number(n)))return;const x=95+i*490/Math.max(days.length-1,1),y=176-Number(n)/maximum*156;path+=(last===i-1?' L':' M')+x+' '+y;last=i;const point=make('circle',{cx:x,cy:y,r:4,fill:colors[series%3],tabindex:0,role:'img','aria-label':day.date+' · '+(labels[key]||key)+' · '+value(n)});const tip=()=>{tooltip.textContent=day.date+' · '+(labels[key]||key)+' · '+value(n)};point.onmouseenter=tip;point.onfocus=tip;point.onclick=tip;const t=document.createElementNS(svg.namespaceURI,'title');t.textContent=point.getAttribute('aria-label');point.append(t)});make('path',{d:path,stroke:colors[series%3],'stroke-width':2.5,fill:'none','pointer-events':'none'})});
- const indices=[...new Set([0,Math.floor((days.length-1)/2),days.length-1])];for(const i of indices){if(!days[i])continue;make('text',{x:95+i*490/Math.max(days.length-1,1),y:201,'text-anchor':i===0?'start':i===days.length-1?'end':'middle','font-size':12,fill:'#526477'},new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'}).format(new Date(days[i].date+'T12:00:00Z')))}
+ keys.forEach((key,series)=>{let path='',last=-2;days.forEach((day,i)=>{const n=day[key];if(n===null||n===undefined||!Number.isFinite(Number(n)))return;const x=145+i*490/Math.max(days.length-1,1),y=176-(Number(n)-minimum)/(maximum-minimum)*156;path+=(last===i-1?' L':' M')+x+' '+y;last=i;const point=make('circle',{cx:x,cy:y,r:4,fill:colors[series%3],tabindex:0,role:'img','aria-label':day.date+' · '+(labels[key]||key)+' · '+value(n)});const tip=()=>{tooltip.textContent=day.date+' · '+(labels[key]||key)+' · '+value(n)};point.onmouseenter=tip;point.onfocus=tip;point.onclick=tip;const t=document.createElementNS(svg.namespaceURI,'title');t.textContent=point.getAttribute('aria-label');point.append(t)});make('path',{d:path,stroke:colors[series%3],'stroke-width':2.5,fill:'none','pointer-events':'none'})});
+ const indices=[...new Set([0,Math.floor((days.length-1)/2),days.length-1])];for(const i of indices){if(!days[i])continue;make('text',{x:145+i*490/Math.max(days.length-1,1),y:201,'text-anchor':i===0?'start':i===days.length-1?'end':'middle','font-size':12,fill:'#526477'},new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'}).format(new Date(days[i].date+'T12:00:00Z')))}
  const legend=node('div',undefined,'mi-chart-legend');keys.forEach((key,i)=>{const text=node('span',labels[key]||key);text.style.borderLeft='4px solid '+colors[i%3];legend.append(text)});box.append(svg,legend,tooltip,node('small','Missing evidence stays a gap. Dates use the selected reporting basis.'));return box;
 }
 function bars(title,rows){
@@ -102,6 +102,7 @@ async function settingsView(d){
  const badges=node('div',undefined,'mi-readiness');for(const [label,key]of [['Configured','configured'],['API verified','api_verified'],['Test ready','test_ready'],['Live ready','live_ready'],['Live enabled','live_enabled']])badges.append(node('span',label+': '+(d[key]?'Yes':'No')));host.append(badges);
  host.append(node('p','Last API verification: '+shown(d.last_api_verification)+' · Credential expiry: '+d.credential_expiry),node('p','Events Manager and purchase optimization require separate administrator evidence. Retention cleanup is operator-deferred.'));
  host.append(node('h3','WhatsApp verification stages'),node('p','Purchase submission authorization: '+(d.verification_states?.purchase_submission_authorization||'UNTESTED')+' · Actual Purchase API acceptance: '+(d.verification_states?.purchase_api_acceptance||'UNVERIFIED')+' · Direct dataset metadata: '+(d.verification_states?.direct_dataset_metadata_status||'UNVERIFIED')),table(d.verification_states?.stages||[],[['Stage','stage'],['Required','mandatory'],['HTTP','http_status'],['Success','success'],['Meta code','meta_error_code'],['Subcode','meta_error_subcode'],['Classification','classification'],['Trace','trace_id']]));
+ const finance=d.advertising_finance||{};const shortcut=node('button','Manage default USD/LKR rate and Meta payments');shortcut.type='button';shortcut.disabled=!root.querySelector('[data-tab=payments]');shortcut.onclick=()=>root.querySelector('[data-tab=payments]')?.click();host.append(card('FX Management',[node('p','Current default USD/LKR: '+(finance.current_default||'Not configured')+' · Default fallback deployment gate: '+finance.default_fallback_enabled+' · Payment capture: '+finance.payments_enabled+' · Schema ready: '+finance.schema_ready),node('p','Initial proposed rate 350.0000 requires administrator preview/approval. Stored defaults are management estimates. Approved actual settlements and dated FX keep priority. External synchronization is disabled in payment-based mode.'),shortcut],true));
  const phase=await api('phase2');if(!f.isConnected)return;
  host.append(node('h3','Dated USD / LKR rates'),table(phase.fx_rates,[['Effective date','date'],['LKR per USD','rate'],['Version','version'],['Source','source'],['Recorded UTC','retrieved_at']]));
  host.append(reviewedForm('Record an actual historical rate',[['Effective date','date','','date'],['LKR per USD','rate',''],['Expected current version','version','0','number'],['Approved source reference','source',''],['Review reason','reason','']],'fx',p=>({...p,version:Number(p.version)})));
@@ -184,6 +185,7 @@ function advertisementTable(d){
 }
 
 async function attributionView(d){
+ if(d.reporting_costs)host.append(node('p',d.reporting_costs.scope+' · Total '+money(d.reporting_costs.total_lkr)+' · Actual allocated '+money(d.reporting_costs.actual_lkr)+' · '+d.reporting_costs.basis));
  host.append(node('h2','Sales Attribution — read-only recovery preview'),node('p','Historical records are never relabeled as signed captures. No orders, payments, attribution or CAPI intents are changed.'));
  const controls=node('form',undefined,'mi-settings');controls.dataset.readonly='true';for(const [label,key]of [['Opportunity reference (numeric)','opportunity'],['Order ID (numeric)','order'],['Order reference','order_reference'],['Campaign ID','campaign'],['CAPI review status','capi_status'],['Advertisement ID','ad'],['Evidence type: HISTORICAL_RETAINED / SIGNED_CAPTURE','evidence_type'],['Classification','classification'],['Payment status','payment']])field(controls,label,key);controls.append(node('button','Inspect selected evidence'));host.append(controls);
  const results=node('div');host.append(results);
@@ -209,7 +211,7 @@ async function eventView(d){
  }catch(error){failure(error)}};host.append(button)}
 }
 function reportView(d){
- if(d.unified&&tab==='overview'){executiveOverview(d);if(d.fx?.missing_dates.length)host.append(node('p','FX conversion unavailable for '+count(d.fx.missing_dates.length)+' required dates. Review dated rates in Meta Integration Settings.','mi-notice'));state.textContent=(d.stale?'Stale or unavailable Meta cache. ':'Cached Meta statistics. ')+'Financial dates: Asia/Colombo · Last sync: '+colombo(d.last_success?d.last_success.replace(/Z?$/,'Z'):null);return}
+ if(d.unified&&tab==='overview'){executiveOverview(d);if(d.cost_basis)host.prepend(node('p','Reporting cost basis: '+Object.entries(d.cost_basis.classifications).map(([k,v])=>k.replaceAll('_',' ')+' ('+v+')').join(' · ')+' · Actual reconciled '+money(d.cost_basis.actual_lkr)+' · Estimated '+money(d.cost_basis.estimated_lkr),'mi-report-context'));if(d.fx?.missing_dates.length)host.append(node('p','FX conversion unavailable for '+count(d.fx.missing_dates.length)+' required dates. Review dated rates in Meta Integration Settings.','mi-notice'));state.textContent=(d.stale?'Stale or unavailable Meta cache. ':'Cached Meta statistics. ')+'Financial dates: Asia/Colombo · Last sync: '+colombo(d.last_success?d.last_success.replace(/Z?$/,'Z'):null);return}
  if(d.unified){host.append(node('p','Financial truth is independent of CAPI. Historical and strict revenue overlap; do not add them.'));host.append(card('Financial context and reconciliation',[node('p','Financial date: '+d.period.financial_basis+' · '+d.period.financial_state),table([d.kpis],[['Historical net LKR','historical_verified_revenue'],['Strict net LKR','strict_verified_revenue'],['Canonical net LKR','canonical_verified_revenue'],['Historical ROAS','historical_roas']]),node('pre',JSON.stringify(d.reconciliation,null,2))]));}
 
  if(tab==='overview'){
@@ -230,12 +232,13 @@ function reportView(d){
  state.textContent=(d.stale?'Stale or unavailable Meta cache. ':'Cached Meta statistics. ')+`CRM dates: ${d.period.crm_timezone}; Meta dates: ${d.period.meta_timezone||'Unavailable'}. Last sync: ${d.last_success||'Never'}`;
 }
 async function load(){
- form.style.display=tab==='settings'?'none':'';root.querySelector('footer').hidden=tab==='settings'||(tab==='overview'&&root.dataset.unified==='true');
+ form.style.display=['settings','payments'].includes(tab)?'none':'';root.querySelector('footer').hidden=['settings','payments'].includes(tab)||(tab==='overview'&&root.dataset.unified==='true');
  const token=++generation;state.textContent='Loading cached evidence…';const p=new URLSearchParams(new FormData(form));p.delete('preset');p.set('offset',offset);p.set('level',tab==='campaign'?grouping:'ad');
- const link=document.getElementById('mi-export');link.href=tab==='events'?'/api/meta-intelligence/events-export':root.dataset.unified==='true'?'/api/meta-intelligence/unified-export?'+p:'/api/meta-intelligence/export?'+p;link.hidden=tab==='settings'||tab==='attribution';
+ const link=document.getElementById('mi-export');link.href=tab==='events'?'/api/meta-intelligence/events-export':root.dataset.unified==='true'?'/api/meta-intelligence/unified-export?'+p:'/api/meta-intelligence/export?'+p;link.hidden=['settings','attribution','payments'].includes(tab);
  document.getElementById('mi-previous').disabled=offset===0;
  try{
-  const d=await api(tab==='settings'?'settings':tab==='attribution'?'sales-attribution?'+p:tab==='events'?'events?offset='+offset+'&q='+encodeURIComponent(form.elements.q?.value||''):(root.dataset.unified==='true'?'unified-report?':'report?')+p);if(token!==generation)return;host.replaceChildren();
+  const d=await api(tab==='payments'?'ad-payments':tab==='settings'?'settings':tab==='attribution'?'sales-attribution?'+p:tab==='events'?'events?offset='+offset+'&q='+encodeURIComponent(form.elements.q?.value||''):(root.dataset.unified==='true'?'unified-report?':'report?')+p);if(token!==generation)return;host.replaceChildren();
+  if(tab==='payments'){await window.renderMetaAdPayments({d,host,root,node,api,field,money,count,table,chart,card,notice,failure,load});if(token===generation)state.textContent='Private advertising finance review. Previews do not save or send anything.';return}
   if(tab==='settings'){await settingsView(d);if(token!==generation)return;await operationalSettings(d);if(token===generation)state.textContent=feedback||'Configuration review only. Saving does not activate live reporting.';return}
   if(tab==='attribution'){await attributionView(d);document.getElementById('mi-page').textContent=offset+' / '+d.total;document.getElementById('mi-next').disabled=offset+50>=d.total;return}
   if(tab==='events'){await eventView(d);state.textContent='API acceptance is separate from Events Manager verification and ad attribution.'}else reportView(d);

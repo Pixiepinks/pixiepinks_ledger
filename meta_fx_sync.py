@@ -132,7 +132,7 @@ def status(db):
         if r.data.get('success'):break
         failures+=1
     retry=(failure.created_at+timedelta(seconds=max(failure.data.get('retry_after_seconds',0),min(21600,900*2**min(max(failures-1,0),5))))) if failure and (not last or failure.id>last.id) else None
-    effective=bool(settings.META_FX_AUTO_SYNC_ENABLED and cfg['enabled'] and cfg['approved'] and cfg['automatic_recording'] and verified(db))
+    effective=bool(not settings.META_AD_PAYMENTS_ENABLED and settings.META_FX_AUTO_SYNC_ENABLED and cfg['enabled'] and cfg['approved'] and cfg['automatic_recording'] and verified(db))
     return {'configuration':cfg,'deployment_enabled':settings.META_FX_AUTO_SYNC_ENABLED,'effective_enabled':effective,'source_verified':verified(db),'last_success':last.created_at.isoformat()+'Z' if last else None,'next_scheduled':max(at.astimezone(timezone.utc).replace(tzinfo=None),retry or datetime.min).isoformat()+'Z' if effective else None,'retry_after':retry.isoformat()+'Z' if retry else None,'alert':'FX_SYNC_FAILED' if retry else None,'history':[{'kind':r.kind,'at':r.created_at.isoformat()+'Z',**r.data} for r in rows],'source':DESCRIPTION,'carry_forward_available':False}
 
 def check(db,user,*,transport=None):
@@ -143,6 +143,7 @@ def check(db,user,*,transport=None):
 
 def scheduled_tick(sessions):
     global _last_tick
+    if settings.META_AD_PAYMENTS_ENABLED:return 'DISABLED_PAYMENT_BASED_FX_MODE'
     if not settings.META_FX_AUTO_SYNC_ENABLED:return 'DISABLED'
     if clock.monotonic()-_last_tick<60:return 'THROTTLED'
     _last_tick=clock.monotonic()
