@@ -7,11 +7,12 @@ import httpx
 from settings import settings
 from meta_capi_verification import private_io,configuration,VerificationError
 
-# Supplied onboarding guide reviewed; submission age and first-party optional fields remain unverified.
+# Official WhatsApp guide and its linked shared parameters reviewed 2026-12-06.
+# First-party partner requirements and a safe WhatsApp test mechanism remain unresolved.
 # These cannot be overridden by env/UI input.
 DOCUMENTATION_VERIFIED=False
-SUBMISSION_WINDOW_SECONDS=None
-OFFICIAL_CONTRACT_SHA256='be04399b75ac0bcf4913753cd225a4a2f9645728b32159a7f6505082c8251eae'
+SUBMISSION_WINDOW_SECONDS=7*24*60*60  # linked server-event parameters, not click attribution window
+OFFICIAL_CONTRACT_SHA256='cf42d301ad5b00121008791a8cf28c25e5295f49c3cb5effe56c642b9c834dcd'
 ONBOARDING_GUIDE_REVIEWED=True
 @dataclass(frozen=True)
 class Contract:

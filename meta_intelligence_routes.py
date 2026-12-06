@@ -427,4 +427,6 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         except AdsError as error:raise HTTPException(409,error.code) from None
     from meta_ad_payment_routes import build as payment_routes
     payment_routes(r,get_db,admin,csrf,body,response)
+    from meta_capi_readiness_routes import build as capi_readiness_routes
+    capi_readiness_routes(r,get_db,admin,csrf,body,response)
     return r

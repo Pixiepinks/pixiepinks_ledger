@@ -1,0 +1,32 @@
+[
+  {
+    "url": "https://developers.facebook.com/docs/marketing-api/conversions-api/business-messaging/",
+    "checked_at": "2026-12-06T06:39:49.338770+00:00",
+    "error_class": "ProxyError",
+    "usable_contract_evidence": false
+  },
+  {
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/business-messaging/",
+    "checked_at": "2026-12-06T06:39:49.376329+00:00",
+    "error_class": "ProxyError",
+    "usable_contract_evidence": false
+  },
+  {
+    "url": "https://www.facebook.com/legal/technology_terms",
+    "checked_at": "2026-12-06T06:39:49.402281+00:00",
+    "error_class": "ProxyError",
+    "usable_contract_evidence": false
+  },
+  {
+    "url": "https://www.whatsapp.com/legal/business-data-processing-terms",
+    "checked_at": "2026-12-06T06:39:49.441675+00:00",
+    "error_class": "ProxyError",
+    "usable_contract_evidence": false
+  },
+  {
+    "url": "https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-pixel",
+    "checked_at": "2026-12-06T06:39:49.480546+00:00",
+    "error_class": "ProxyError",
+    "usable_contract_evidence": false
+  }
+]

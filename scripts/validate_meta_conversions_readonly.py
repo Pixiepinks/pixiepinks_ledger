@@ -1,5 +1,6 @@
 """No startup import; production command enforces PostgreSQL read-only transactions."""
 import json
+from unittest.mock import patch
 from sqlalchemy import text,inspect,func
 from database import SessionLocal
 from meta_intelligence_models import MetaReferralEvidence as Evidence,MetaOpportunityAttribution as Attribution,MetaPurchaseIntent as Intent
@@ -31,12 +32,25 @@ def validate(db):
         result['readiness']=state;result['blockers']=state['blockers'];result['live_ready']=state['live_ready'];result['live_enabled']=state['live_enabled']
         result['captured_purchase_intents']=result.pop('eligible_purchase_intents',0)
         result['eligible_live_purchases']=None if state['live_ready'] else 0
+    if result['phase2_schema_ready']:
+        import meta_capi_readiness as readiness
+        from meta_intelligence_models import MetaConversionAttempt as Attempt
+        work=readiness.workspace(db)
+        result['configured_meta_assets']=work['assets']
+        result['final_readiness']={key:work[key] for key in ['candidate_summary','checklist','contract','privacy','blockers','controlled_test_ready','live_ready']}
+        result['accepted_attempts']=db.query(Attempt).filter_by(outcome='ACCEPTED_BY_API').count()
+        result['uncertain_attempts']=db.query(Attempt).filter_by(outcome='REQUIRES_RECONCILIATION').count()
+        result['duplicate_prevention']={'unique_order_groups_violated':db.query(Intent.order_id).group_by(Intent.order_id).having(func.count()>1).count(),'uncertain_events_never_automatically_retried':True}
+        result['flags'].update({key:getattr(__import__('settings').settings,key) for key in ['META_AD_PAYMENTS_ENABLED','META_DEFAULT_FX_FALLBACK_ENABLED','META_UNIFIED_REPORTING_ENABLED','META_FX_AUTO_SYNC_ENABLED','META_CAPI_AUTO_VERIFY_ENABLED','META_CAPI_AUTO_VERIFY_INTERVAL_HOURS']})
+        result['blockers']=work['blockers'];result['controlled_test_ready']=work['controlled_test_ready'];result['live_ready']=work['live_ready']
     return result
 
 def main():
     with SessionLocal() as db:
         if db.bind.dialect.name!='postgresql':raise RuntimeError('PostgreSQL required for enforced read-only production diagnostic')
         db.execute(text('SET TRANSACTION READ ONLY'));db.execute(text("SET LOCAL statement_timeout='15s'"))
-        result=validate(db);result['transaction_read_only']=db.execute(text('SHOW transaction_read_only')).scalar()=='on'
+        with patch('httpx.Client.send',side_effect=RuntimeError('Diagnostic HTTP prohibited')),patch('httpx.AsyncClient.send',side_effect=RuntimeError('Diagnostic HTTP prohibited')):
+            result=validate(db)
+        result['transaction_read_only']=db.execute(text('SHOW transaction_read_only')).scalar()=='on'
         print(json.dumps(result,default=str,indent=2));db.rollback()
 if __name__=='__main__':main()

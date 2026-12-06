@@ -1,0 +1,42 @@
+[
+  {
+    "url": "https://developers.facebook.com/docs/marketing-api/conversions-api/business-messaging/",
+    "checked_at": "2026-12-06T06:48:52.444590+00:00",
+    "status": 301,
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "location": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/business-messaging",
+    "verification_scope": "Partial official source only; not complete sending authorization",
+    "retrieved_and_reviewed": false
+  },
+  {
+    "url": "https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/dataset/",
+    "checked_at": "2026-12-06T06:48:54.478220+00:00",
+    "status": 200,
+    "bytes": 262996,
+    "sha256": "2e01112d56bd6269661a8a36f43c4fe0f0fcb1f31ce722783d7675beb91ba003",
+    "location": null,
+    "verification_scope": "Partial official source only; not complete sending authorization",
+    "retrieved_and_reviewed": true
+  },
+  {
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/business-messaging/",
+    "checked_at": "2026-12-06T06:48:54.916399+00:00",
+    "status": 200,
+    "bytes": 31125,
+    "sha256": "cf42d301ad5b00121008791a8cf28c25e5295f49c3cb5effe56c642b9c834dcd",
+    "location": null,
+    "verification_scope": "Partial official source only; not complete sending authorization",
+    "retrieved_and_reviewed": true
+  },
+  {
+    "url": "https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing",
+    "checked_at": "2026-12-06T06:48:55.271774+00:00",
+    "status": 200,
+    "bytes": 84894,
+    "sha256": "5d0648a18f7cca3d88b6eba27bfa17023855eef3379c97e9b20179ccb712a025",
+    "location": null,
+    "verification_scope": "Partial official source only; not complete sending authorization",
+    "retrieved_and_reviewed": true
+  }
+]

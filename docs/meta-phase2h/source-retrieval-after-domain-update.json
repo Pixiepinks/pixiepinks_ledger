@@ -1,0 +1,41 @@
+[
+  {
+    "url": "https://developers.facebook.com/docs/marketing-api/conversions-api/business-messaging/",
+    "checked_at": "2026-12-06T06:44:58.793003+00:00",
+    "error_class": "ProxyError",
+    "usable_contract_evidence": false
+  },
+  {
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/business-messaging/",
+    "checked_at": "2026-12-06T06:44:58.832822+00:00",
+    "error_class": "ProxyError",
+    "usable_contract_evidence": false
+  },
+  {
+    "url": "https://www.facebook.com/legal/technology_terms",
+    "checked_at": "2026-12-06T06:44:59.363695+00:00",
+    "status": 200,
+    "bytes": 408965,
+    "sha256": "18e4f46f336ad1bffd358496a581f5100c83905ccdfcef779e62eb5b1c84fc2d",
+    "location": null,
+    "usable_contract_evidence": false
+  },
+  {
+    "url": "https://www.whatsapp.com/legal/business-data-processing-terms",
+    "checked_at": "2026-12-06T06:45:00.486058+00:00",
+    "status": 200,
+    "bytes": 207662,
+    "sha256": "3705be0f76e6d201542dc6e5f2f3aea62cd2812b761a93684e26c90d757c18cf",
+    "location": null,
+    "usable_contract_evidence": false
+  },
+  {
+    "url": "https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-pixel",
+    "checked_at": "2026-12-06T06:45:00.972988+00:00",
+    "status": 200,
+    "bytes": 88362,
+    "sha256": "f065a6e7a6399e4b889ee0d764ded5b6c61c30a97e388340cdb1f81994a38013",
+    "location": null,
+    "usable_contract_evidence": false
+  }
+]

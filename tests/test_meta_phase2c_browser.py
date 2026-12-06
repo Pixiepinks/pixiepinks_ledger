@@ -19,7 +19,7 @@ def test_operational_verification_and_feedback(operations,monkeypatch,width,heig
         expect(page.locator('.mi-readiness')).to_contain_text('API verified: Yes')
         expect(page.locator('.mi-readiness')).to_contain_text('Live enabled: No')
         page.locator('summary').filter(has_text=re.compile('^Privacy/data sharing review$')).click()
-        form=page.locator('form').filter(has=page.locator('input[name=reference]')).first
+        form=page.locator('summary').filter(has_text=re.compile('^Privacy/data sharing review$')).locator('..').locator('form').first
         form.locator('input[name=reference]').fill('Synthetic actual privacy document reference for regression only')
         form.locator('input[type=checkbox]').check()
         with page.expect_response(lambda r:'/phase2/review' in r.url) as saved:form.get_by_role('button',name='Save reviewed evidence').click()
@@ -39,7 +39,7 @@ def test_failed_review_preserves_input_and_announces_error(operations):
     with browser(v,390) as (page,errors,calls):
         page.goto('https://loyalty.test/crm/advertisement-intelligence');page.locator('[data-tab=settings]').click()
         page.locator('summary').filter(has_text=re.compile('^Privacy/data sharing review$')).click()
-        form=page.locator('form').filter(has=page.locator('input[name=reference]')).first
+        form=page.locator('summary').filter(has_text=re.compile('^Privacy/data sharing review$')).locator('..').locator('form').first
         form.locator('input[name=reference]').fill('short')
         form.locator('input[type=checkbox]').check()
         with page.expect_response(lambda r:'/phase2/review' in r.url) as response:form.get_by_role('button',name='Save reviewed evidence').click()

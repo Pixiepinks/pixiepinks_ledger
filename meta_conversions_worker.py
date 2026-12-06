@@ -16,7 +16,8 @@ def verified_configuration(db,snapshot):
     state=phase2.readiness(db)
     config=phase2.config(db)
     order=db.get(SalesOrder,snapshot['order_id'])
-    return bool(state['prerequisites_ready'] and config.get('waba_id')==snapshot['waba_id'] and config.get('phone_id')==snapshot['phone_id'] and order and phase2.ownership(db,order)=='CRM_WHATSAPP')
+    from meta_capi_readiness import preflight
+    return bool(state['prerequisites_ready'] and config.get('waba_id')==snapshot['waba_id'] and config.get('phone_id')==snapshot['phone_id'] and order and preflight(db,order.id)['eligible_for_preflight'])
 
 def tick(sessions,sender=None):
     if not enabled():return False
@@ -37,6 +38,12 @@ def tick(sessions,sender=None):
         if error:
             row.status='BLOCKED_DUPLICATE_RISK' if error=='CROSS_CHANNEL_DUPLICATE_RISK' else 'BLOCKED_MISSING_ATTRIBUTION' if error=='MISSING_ATTRIBUTION' else 'SUPPRESSED'
             row.reason=error;db.commit();return True
+        original=row.snapshot or {}
+        financial_keys=['order_id','reference','currency','value']
+        if any(key not in original for key in financial_keys) or any(original[key]!=snapshot[key] for key in financial_keys):
+            row.status='REQUIRES_RECONCILIATION' if row.attempts else 'SUPPRESSED'
+            row.reason='ORIGINAL_FINANCIAL_SNAPSHOT_CHANGED_OR_UNAVAILABLE'
+            db.commit();return True
         if not (settings.META_CONVERSIONS_LIVE_SEND_ENABLED and client.DOCUMENTATION_VERIFIED and client.SUBMISSION_WINDOW_SECONDS and verified_configuration(db,snapshot)):
             row.status='BLOCKED_CONFIGURATION';row.reason='LIVE_GATE_OR_OFFICIAL_CONTRACT_UNVERIFIED';row.snapshot=snapshot;db.commit();return True
         if datetime.utcnow()-row.event_time>timedelta(seconds=client.SUBMISSION_WINDOW_SECONDS):row.status='EXPIRED';row.reason='SUBMISSION_WINDOW_EXPIRED';db.commit();return True
