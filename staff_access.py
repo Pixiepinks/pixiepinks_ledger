@@ -70,6 +70,7 @@ SECTIONS = (
     ('suppliers','Suppliers','/suppliers'),('journal','Journal','/entries'),
     ('accounts','Chart of Accounts','/accounts'),('trial_balance','Trial Balance','/reports/trial-balance'),
     ('income_statement','Income Statement','/reports/income-statement'),('balance_sheet','Balance Sheet','/reports/balance-sheet'),
+    ('capi.permission.record','CAPI: Record actual customer permission decisions','/crm/sales-orders'),
 )
 KEYS={key for key,_,_ in SECTIONS}
 
@@ -77,6 +78,8 @@ KEYS={key for key,_,_ in SECTIONS}
 def allowed(user, section):
     if user is None or getattr(user,'is_active',True) is False:return False
     if user.role=='ADMIN':return True
+    if isinstance(section,str) and section.startswith('capi.'):
+        return isinstance(getattr(user,'section_access',None),list) and section in user.section_access
     if isinstance(section,str) and section.startswith('payment_reminder.'):
         return isinstance(getattr(user,'section_access',None),list) and section in user.section_access
     if isinstance(section,str) and section.startswith('external.'):
@@ -149,6 +152,7 @@ def landing(user):
     if user.role=='ADMIN' or getattr(user,'section_access',None) is None:return '/dashboard'
     from settings import settings
     for key,_,path in sorted(SECTIONS,key=lambda row:row[0].startswith('retail.')):
+        if key.startswith('capi.'):continue
         if key.startswith('pos.') and key!='pos.view':continue
         if key.startswith('retail.') and key not in {'retail.purchases.view','retail.inventory.view','retail.products.view','retail.products.audit','retail.barcodes.print','retail.sync.view'}:continue
         if key.startswith('external.') and not settings.EXTERNAL_SALES_ENABLED:continue

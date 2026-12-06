@@ -166,7 +166,7 @@ def test_all_mapped_section_routes_include_the_shared_access_dependency():
 
 # Granular action grants require companion view permissions (and Inbox for reminders).
 # Their combinations are exercised in their dedicated feature tests.
-@pytest.mark.parametrize('key,label,path',[row for row in access.SECTIONS if not row[0].startswith(('retail.','pos.','loyalty.','external.','payment_reminder.'))])
+@pytest.mark.parametrize('key,label,path',[row for row in access.SECTIONS if not row[0].startswith(('retail.','pos.','loyalty.','external.','payment_reminder.','capi.'))])
 def test_each_section_can_be_granted_without_granting_others(staff,monkeypatch,key,label,path):
     s=staff;monkeypatch.setattr(main.settings,'SALES_ORDERS_ENABLED',True)
     monkeypatch.setattr(main.settings,'SALES_FULFILLMENT_ENABLED',True)
@@ -176,7 +176,7 @@ def test_each_section_can_be_granted_without_granting_others(staff,monkeypatch,k
     assert response.status_code==200,(key,response.text[:300])
     assert access.section_for(path)==key
     for other,_,url in access.SECTIONS:
-        if other!=key:assert client.get(url).status_code==403,(key,other)
+        if other!=key and not other.startswith('capi.'):assert client.get(url).status_code==403,(key,other)
 
 
 def test_quick_and_voice_management_and_admin_only_controls(staff):

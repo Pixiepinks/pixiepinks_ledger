@@ -4953,6 +4953,8 @@ app.include_router(build_payment_reminder_router(get_db,require_user,_require_cs
 import meta_intelligence_events  # default-off local transactional hooks
 from meta_intelligence_routes import build_router as build_meta_intelligence_router
 app.include_router(build_meta_intelligence_router(get_db,require_user,_require_csrf,_csrf_token,templates))
+from meta_customer_permission_routes import build as build_customer_permission_router
+app.include_router(build_customer_permission_router(get_db,require_user,_require_csrf,_csrf_token))
 
 _meta_intelligence_stop=threading.Event()
 _meta_intelligence_thread=None

@@ -61,7 +61,11 @@ def scope_binding(db,order):
     identity=resolve_many(db,ops).get(ops[0].id,{}) if len(ops)==1 else {}
     return digest([phase2.ownership_binding(order,phase2.config(db)),identity.get('customer_id'),identity.get('identity_conflicts'),latest_policy(db).id if latest_policy(db) else None])
 
-def scope_review(db,kind,order):return rows(db,kind,scope_binding(db,order)).first()
+def scope_review(db,kind,order):
+    if kind==SHARING:
+        from meta_customer_permission import latest_decision
+        return latest_decision(db,order,legacy_binding=scope_binding(db,order))
+    return rows(db,kind,scope_binding(db,order)).first()
 
 def customer_restriction(db,order):
     if not order.customer_id:return None
@@ -72,8 +76,14 @@ def customer_restriction(db,order):
 def sharing_status(db,order):
     p=privacy_policy(db);row=scope_review(db,SHARING,order)
     restriction=customer_restriction(db,order)
-    valid=p['verified'] and bool(row and row.data.get('decision')=='APPROVE') and (not restriction or restriction.data.get('decision')=='REOPEN_REVIEW' and row.id>restriction.id)
-    if row and not db.query(User.id).filter_by(id=row.actor_id,role='ADMIN',is_active=True).first():valid=False
+    valid=p['verified'] and bool(row and row.data.get('decision')=='APPROVE' and row.binding==scope_binding(db,order)) and (not restriction or restriction.data.get('decision')=='REOPEN_REVIEW' and row.id>restriction.id)
+    if row:
+        actor=db.get(User,row.actor_id)
+        if row.data.get('origin')=='MANUAL_CUSTOMER_DECISION':
+            import staff_access
+            from meta_customer_permission import GRANT,NOTICE
+            if not actor or not actor.is_active or not staff_access.allowed(actor,GRANT) or row.data.get('policy_version')!=p['policy_version'] or row.data.get('policy_url')!=NOTICE:valid=False
+        elif not actor or actor.role!='ADMIN' or not actor.is_active:valid=False
     return {'verified':valid,'evidence_id':row.id if row else 0,'policy_version':p['policy_version'],'last_verified_at':row.created_at.isoformat()+'Z' if row else None,'decision':row.data.get('decision') if row else None,'source':'EXACT_ORDER_CANONICAL_IDENTITY_REVIEW' if row else None}
 
 def duplicate_ownership(db,order):
