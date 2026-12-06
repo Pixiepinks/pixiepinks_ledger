@@ -8,6 +8,7 @@ from sqlalchemy import inspect,func
 from settings import settings
 from staff_access import managed_grant
 from meta_intelligence_models import MetaPurchaseIntent as Intent,MetaReferralEvidence as Evidence,MetaOpportunityAttribution as Attribution,MetaIntelligencePolicy as Policy,MetaIntelligenceAudit as Audit,MetaConversionAttempt as Attempt
+import meta_ad_payments_models
 import meta_intelligence_service as service
 import meta_intelligence_report as reporting
 import meta_conversions_client as contract
@@ -23,7 +24,11 @@ def readiness(db):
     configuration['thresholds']={key:value for key,value in thresholds.items() if key in {'minimum_paid_orders','minimum_inquiries','strong_roas'} and isinstance(value,(int,str)) and re.fullmatch(r'[0-9]+(?:\.[0-9]+)?',str(value))} if isinstance(thresholds,dict) else {}
     from meta_phase2_service import readiness as phase2_readiness
     verified=phase2_readiness(db)
-    return {'flags':service.flags(),'configuration':configuration,'policy_version':policy.version if policy else 0,
+    import meta_ad_costs
+    from meta_ads_client import account_id
+    finance_ready=meta_ad_costs.ready(db);current=meta_ad_costs.default_for(meta_ad_costs.defaults(db,account_id()),__import__('meta_fx_sync').today()) if finance_ready else None
+    finance={'schema_ready':finance_ready,'payments_enabled':settings.META_AD_PAYMENTS_ENABLED,'default_fallback_enabled':settings.META_DEFAULT_FX_FALLBACK_ENABLED,'current_default':str(current.rate) if current and current.enabled else None,'classification':'Versioned management estimate; approved actual and dated FX retain priority'}
+    return {'advertising_finance':finance,'flags':service.flags(),'configuration':configuration,'policy_version':policy.version if policy else 0,
         'credentials_present':bool(settings.META_CONVERSIONS_ACCESS_TOKEN),'graph_version':settings.META_CONVERSIONS_GRAPH_API_VERSION,
         'official_contract_verified':contract.DOCUMENTATION_VERIFIED,'live_ready':False,'events_manager_verification':'ADMINISTRATOR_VERIFICATION_REQUIRED',
         'purchase_optimization':'UNCONFIRMED','blockers':['OFFICIAL_BUSINESS_MESSAGING_DOCUMENTATION_UNVERIFIED','DATASET_WABA_ASSOCIATION_UNVERIFIED','SHOPIFY_PURCHASE_OWNERSHIP_UNVERIFIED'],
@@ -64,7 +69,7 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
     def response(value):return JSONResponse(value,headers={'Cache-Control':'private, no-store'})
     @r.get('/crm/advertisement-intelligence')
     def page(request:Request,user=Depends(viewer)):
-        return templates.TemplateResponse('meta_intelligence.html',{'request':request,'user':user,'page_title':'Advertisement Intelligence','csrf_token':csrf_token(request),'meta_admin':user.role=='ADMIN','meta_unified':settings.META_UNIFIED_REPORTING_ENABLED},headers={'Cache-Control':'private, no-store'})
+        return templates.TemplateResponse('meta_intelligence.html',{'request':request,'user':user,'page_title':'Advertisement Intelligence','csrf_token':csrf_token(request),'meta_admin':user.role=='ADMIN','meta_unified':settings.META_UNIFIED_REPORTING_ENABLED,'meta_ad_payments':settings.META_AD_PAYMENTS_ENABLED},headers={'Cache-Control':'private, no-store'})
     @r.get('/api/meta-intelligence/report')
     def report(date_from:str='',date_to:str='',campaign:str='',ad:str='',offset:int=0,level:str='ad',sort:str='revenue',channel:str='',tracking:str='',q:str='',db=Depends(get_db),user=Depends(viewer)):
         schema(db);return response(reporting.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort,channel=channel,tracking=tracking,q=q))
@@ -220,6 +225,7 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
     @r.post('/api/meta-intelligence/fx-sync/{action}')
     async def fx_sync_action(action:str,request:Request,db=Depends(get_db),user=Depends(admin)):
         schema(db);csrf(request)
+        if settings.META_AD_PAYMENTS_ENABLED:raise HTTPException(409,'External provider synchronization is disabled in payment-based FX mode; use Payments & FX or reviewed dated CSV')
         if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
         import meta_fx_sync as fx
         from sqlalchemy.exc import IntegrityError
@@ -291,7 +297,7 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         import csv,io,unified_advertisement_report as unified
         from meta_ads_routes import csv_cell
         data=unified.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort,channel=channel,tracking=tracking,q=q,date_basis=date_basis)
-        fields=['id','name','spend_usd','spend','historical_leads','inquiries','opportunities','confirmed_orders','paid_orders','historical_verified_revenue','strict_verified_revenue','revenue','roas']
+        fields=['id','name','spend_usd','spend','historical_leads','inquiries','opportunities','confirmed_orders','paid_orders','historical_verified_revenue','strict_verified_revenue','revenue','roas','actual_spend_lkr','estimated_spend_lkr','cost_basis']
         stream=io.StringIO();writer=csv.writer(stream);writer.writerow(['Current page only','financial basis',date_basis,'Historical/strict layers overlap; do not add'])
         writer.writerow(fields)
         for row in data['rows']:writer.writerow([csv_cell(row.get(key)) for key in fields])
@@ -317,6 +323,10 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         if conflict:refs=[r for r in refs if 'CONFLICTING_ATTRIBUTION' in r['classifications']];orders=[r for r in orders if r['attribution_blockers']]
         from collections import Counter
         result={'read_only':True,'summary':{'referrals':len(refs),'retained_clicks':sum(r['has_retained_click'] for r in refs),'new_signed_evidence':sum(r['evidence_type']=='SIGNED_CAPTURE' for r in refs),'distinct_conversations':len({r['conversation_id'] for r in refs if r['conversation_id']}),'distinct_opportunities':len({v for r in refs for v in r['opportunity_ids']}),'orders':len(orders),'unlinked_orders':sum(not row['opportunity_ids'] for row in orders),'unlinked_opportunities':sum(not op.order_id and data['dates'][2]<=op.created_at<data['dates'][3] and op.channel in {None,'WHATSAPP'} for op in data['opportunities']),'verified_attribution_records':sum('VERIFIED_CURRENT_ATTRIBUTION' in row['classifications'] for row in refs),'conflicting_referrals':sum('CONFLICTING_ATTRIBUTION' in row['classifications'] for row in refs),'canonical_qualifying_orders':sum(row['canonical_qualifying'] for row in orders),'classifications':dict(Counter(tag for r in refs for tag in r['classifications']))},'referrals':refs[offset:offset+50],'orders':orders[offset:offset+50],'total':max(len(refs),len(orders)),'offset':offset,'reconciliation_writes_enabled':False,'capi_eligibility':'NOT_GRANTED_BY_REPORTING','external_api_requests':0,'database_write_count':0}
+        if settings.META_AD_PAYMENTS_ENABLED or settings.META_DEFAULT_FX_FALLBACK_ENABLED:
+            import meta_ad_costs
+            projected=meta_ad_costs.resolve(db,data['facts']);selected=[f for f in data['facts'] if (not ad or f.ad_id==ad) and (not campaign or f.campaign_id==campaign)]
+            result['reporting_costs']={'scope':'Selected cached advertisement/account expenditure dates; not individual customer order charges','total_lkr':str(sum((projected[f.id]['total'] or unified.ZERO for f in selected),unified.ZERO)) if all(projected[f.id]['total'] is not None for f in selected) else None,'actual_lkr':str(sum((projected[f.id]['actual'] for f in selected),unified.ZERO)),'basis':'Approved actual, then dated FX, then approved management default'}
         if opportunity:
             from scripts.diagnose_ad_intelligence_reconciliation_readonly import investigate
             result['opportunity_preview']=investigate(db,date_from,date_to,opportunity,ad)['target_opportunity']
@@ -412,4 +422,6 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         from meta_ads_client import AdsError
         try:return response({'status':request_sync(db)})
         except AdsError as error:raise HTTPException(409,error.code) from None
+    from meta_ad_payment_routes import build as payment_routes
+    payment_routes(r,get_db,admin,csrf,body,response)
     return r
