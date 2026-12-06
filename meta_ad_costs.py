@@ -59,3 +59,19 @@ def resolve(db,facts,*,preview_default=None,extra_allocations=()):
                 elif rate is not None:estimated=rounded(remaining*rate);value=actual+estimated;basis=('MIXED_CREDIT_AND_ESTIMATED' if funding=={'BILLING_CREDIT'} else 'MIXED_ACTUAL_ESTIMATED') if actual_usd else basis
             out[f.id]={'total':value,'actual':actual,'actual_usd':actual_usd,'estimated':estimated,'basis':'CACHE_ALLOCATION_CONFLICT' if conflict and f.currency=='USD' else basis,'rate':rate,'variance':value-rounded(Decimal(f.spend)*rate) if actual_usd and rate is not None and value is not None else Z if not actual_usd else None,'unreconciled_usd':Decimal(f.spend)-actual_usd if f.currency=='USD' and f.spend is not None and not conflict else None}
     return out
+
+
+def summarize(facts,resolved):
+    """Aggregate observed cost facts, never activity-only display rows.
+
+    No observations is unknown, an observed zero is known, and any unresolved
+    observation keeps the whole selected denominator unavailable.
+    """
+    values=[resolved[f.id] for f in facts]
+    complete=bool(values) and all(v['total'] is not None for v in values)
+    usd=[f for f in facts if f.currency=='USD']
+    return {'total':sum((v['total'] for v in values),Z) if complete else None,
+            'usd':sum((Decimal(f.spend) for f in usd),Z) if usd and all(f.spend is not None for f in usd) else None,
+            'actual':sum((v['actual'] for v in values),Z) if values and all(v['basis']!='CACHE_ALLOCATION_CONFLICT' for v in values) else None,
+            'estimated':sum((v['estimated'] for v in values),Z) if complete else None,
+            'unknown_facts':sum(v['total'] is None for v in values)}
