@@ -98,12 +98,13 @@ def readiness(db):
     api=next((r for r in rows if r.kind=='API_VERIFICATION' and verification.valid_artifact(r.data,configuration)),None)
     rejection=next((r for r in rows if r.kind=='CREDENTIAL_REJECTED'),None)
     if api and rejection and datetime.fromisoformat(api.data['evidence']['checked_at'])<=rejection.created_at:api=None
-    privacy=next((r for r in rows if r.kind=='PRIVACY_DATA_SHARING'),None)
+    from meta_capi_readiness import privacy_policy
+    privacy=privacy_policy(db)
     ads=next((r for r in rows if r.kind=='AD_ACCOUNT_ASSOCIATION'),None)
     import meta_conversions_client as contract
     if not contract.reviewed_contract():errors.append('OFFICIAL_API_CONTRACT_UNVERIFIED')
     if not api:errors.append('DATASET_WABA_ASSOCIATION_UNVERIFIED')
-    if not privacy:errors.append('PRIVACY_DATA_SHARING_UNVERIFIED')
+    if not privacy['verified']:errors.append('PRIVACY_DATA_SHARING_UNVERIFIED')
     if not ads:errors.append('AD_ACCOUNT_DATASET_ASSOCIATION_UNVERIFIED')
     prerequisites_ready=not errors
     ownership_rows=db.query(Ownership).order_by(Ownership.version).all() if ready(db) else []
@@ -120,10 +121,10 @@ def readiness(db):
     enabled=all([settings.META_AD_ATTRIBUTION_ENABLED,settings.META_CONVERSIONS_API_ENABLED,settings.META_CONVERSIONS_AUTO_PURCHASE_ENABLED,settings.META_CONVERSIONS_LIVE_SEND_ENABLED])
     return {'configured':configuration_ok,
         'prerequisites_ready':prerequisites_ready,'ownership':{'status':'RECONCILED_PER_ORDER' if reviewed and not unverified else 'REVIEW_REQUIRED','reviewed_orders':reviewed,'unverified_orders':unverified},'api_verified':bool(api),'official_contract_verified':bool(contract.reviewed_contract()),'test_ready':False,'live_ready':not errors,'live_enabled':not errors and enabled,
-        'privacy':{'verified':bool(privacy),'source':'ADMINISTRATOR_REVIEWED' if privacy else None},'ad_account_association':{'verified':bool(ads),'source':'ADMINISTRATOR_REVIEWED' if ads else None},
+        'privacy':privacy,'ad_account_association':{'verified':bool(ads),'source':'ADMINISTRATOR_REVIEWED' if ads else None,'reviewed_at':ads.created_at.isoformat()+'Z' if ads else None},
         'verification_states':{k:api.data['evidence'].get(k) if api else None for k in ['token_permissions_verified','waba_access_verified','dataset_waba_verified','phone_verified','direct_dataset_metadata_status','purchase_submission_authorization','purchase_api_acceptance','stages']},
         'onboarding_guide_reviewed':contract.ONBOARDING_GUIDE_REVIEWED,'official_source_sha256':contract.OFFICIAL_CONTRACT_SHA256,
-        'last_api_verification':api.created_at.isoformat()+'Z' if api else None,'credential_expiry':'UNKNOWN','blockers':errors,
+        'last_api_verification':api.data['evidence']['checked_at'].removesuffix('Z')+'Z' if api else None,'credential_expiry':'UNKNOWN','blockers':errors,
         'dedicated_credentials_present':bool(settings.META_CONVERSIONS_ACCESS_TOKEN),'capi_graph_version':settings.META_CONVERSIONS_GRAPH_API_VERSION,
         'marketing_graph_version':__import__('os').getenv('META_ADS_GRAPH_VERSION','v26.0'),'retention_cleanup':'OPERATOR_DEFERRED','database_write_count':0,'external_api_requests':0}
 

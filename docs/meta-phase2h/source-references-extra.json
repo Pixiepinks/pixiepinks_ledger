@@ -1,0 +1,34 @@
+[
+  {
+    "url": "https://developers.facebook.com/documentation/ads-commerce/llms.txt",
+    "status": 200,
+    "location": null,
+    "bytes": 115603,
+    "sha256": "0de9ef77b7ba60af1752bae3814b417b2d5a2988809254cecb47108e8d15eb9b",
+    "checked_at": "2026-12-06T06:49:57.488376+00:00"
+  },
+  {
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters",
+    "status": 200,
+    "location": null,
+    "bytes": 11892,
+    "sha256": "30592c443edeaa688ff42ccf61be933bb78857d92e9c0ae7df4e835d714d2319",
+    "checked_at": "2026-12-06T06:49:57.899495+00:00"
+  },
+  {
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/best-practices",
+    "status": 200,
+    "location": null,
+    "bytes": 14591,
+    "sha256": "9773c19dbbe04f1fe409e93ddf8ab0ea71c83bd47f478cc18ec27c16308d72e0",
+    "checked_at": "2026-12-06T06:49:58.414412+00:00"
+  },
+  {
+    "url": "https://www.facebook.com/legal/terms/businesstools",
+    "status": 200,
+    "location": null,
+    "bytes": 408990,
+    "sha256": "6031daf1c168028d974a0c5c882cf53fc36182d0f6cba00b69321b71a7891423",
+    "checked_at": "2026-12-06T06:49:58.877382+00:00"
+  }
+]
