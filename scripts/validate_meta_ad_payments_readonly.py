@@ -39,6 +39,8 @@ def main():
                 result['blockers']=([] if result['schema_ready'] else ['MIGRATION_REQUIRED'])+(['EXTERNAL_FX_SYNC_MUST_REMAIN_DISABLED'] if settings.META_FX_AUTO_SYNC_ENABLED else [])+(['LIVE_CAPI_MUST_REMAIN_DISABLED'] if settings.META_CONVERSIONS_LIVE_SEND_ENABLED else [])+(['HISTORICAL_BACKFILL_MUST_REMAIN_DISABLED'] if settings.META_CONVERSIONS_HISTORICAL_BACKFILL_ENABLED else [])
                 import unified_advertisement_report as unified
                 report=unified.report(db,str(a),str(b));result['report']={'kpis':report['kpis'],'cost_basis':report['cost_basis'],'fx_coverage':{'required_dates':report['fx']['required_dates'],'missing_dates':report['fx']['missing_dates']}}
+                total=report['cost_basis']['total_lkr'];kpi=report['kpis']['spend']
+                result['kpi_cost_consistency']={'status':'PASS' if total is not None and total==kpi else 'NO_COMPLETE_COST' if total is None and kpi is None else 'FAIL','observed_cost_facts':report['cost_basis']['observed_cost_facts'],'unknown_cost_facts':report['cost_basis']['unknown_cost_facts'],'date_from':str(a),'date_to':str(b)}
                 if args.preview_default_350:
                     proposed=SimpleNamespace(effective_from=a,effective_to=b,rate=Decimal('350.0000'),enabled=True)
                     preview=unified.report(db,str(a),str(b),proposed_default=proposed)

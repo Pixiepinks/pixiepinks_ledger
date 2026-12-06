@@ -297,18 +297,21 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         import csv,io,unified_advertisement_report as unified
         from meta_ads_routes import csv_cell
         data=unified.report(db,date_from,date_to,campaign=campaign,ad=ad,offset=offset,level=level,sort=sort,channel=channel,tracking=tracking,q=q,date_basis=date_basis)
-        fields=['id','name','spend_usd','spend','historical_leads','inquiries','opportunities','confirmed_orders','paid_orders','historical_verified_revenue','strict_verified_revenue','revenue','roas','actual_spend_lkr','estimated_spend_lkr','cost_basis']
+        fields=['id','name','spend_usd','spend','historical_leads','inquiries','opportunities','confirmed_orders','paid_orders','historical_verified_revenue','strict_verified_revenue','revenue','roas','actual_spend_lkr','estimated_spend_lkr','cost_basis','historical_roas','cost_per_attributed_order','cost_per_historical_lead','cost_per_sale','cpc','cpm']
         stream=io.StringIO();writer=csv.writer(stream);writer.writerow(['Current page only','financial basis',date_basis,'Historical/strict layers overlap; do not add'])
         writer.writerow(fields)
         for row in data['rows']:writer.writerow([csv_cell(row.get(key)) for key in fields])
         return Response(stream.getvalue(),media_type='text/csv',headers={'Cache-Control':'private, no-store','Content-Disposition':'attachment; filename="unified-advertisement-page.csv"'})
     @r.get('/api/meta-intelligence/sales-attribution')
-    def sales_attribution(date_from:str='',date_to:str='',ad:str='',opportunity:int|None=None,order:int|None=None,evidence_type:str='',classification:str='',payment:str='',conflict:bool=False,order_reference:str='',campaign:str='',capi_status:str='',offset:int=0,db=Depends(get_db),user=Depends(admin)):
+    def sales_attribution(date_from:str='',date_to:str='',ad:str='',opportunity:int|None=None,order:int|None=None,evidence_type:str='',classification:str='',payment:str='',conflict:bool=False,order_reference:str='',campaign:str='',capi_status:str='',channel:str='',tracking:str='',q:str='',date_basis:str='order',offset:int=0,db=Depends(get_db),user=Depends(admin)):
         schema(db)
         if not settings.META_UNIFIED_REPORTING_ENABLED:raise HTTPException(404,'Unified reporting disabled')
         if not 0<=offset<=100000:raise HTTPException(422,'Invalid page')
         import unified_advertisement_report as unified
-        data=unified.collect(db,date_from,date_to);refs=data['referrals'];orders=data['orders']
+        data=unified.collect(db,date_from,date_to,date_basis);refs=data['referrals'];orders=data['orders']
+        _,_,selected_ad=unified.report_selection(db,data,campaign=campaign,ad=ad,channel=channel,tracking=tracking,q=q)
+        if channel or tracking or q:
+            refs=[r for r in refs if selected_ad(r['advertisement_id'])];orders=[r for r in orders if selected_ad(r['historical_advertisement_id']) or selected_ad(r['strict_advertisement_id'])]
         if ad:refs=[r for r in refs if r['advertisement_id']==ad];orders=[r for r in orders if ad in [r['historical_advertisement_id'],r['strict_advertisement_id']]]
         if opportunity:refs=[r for r in refs if opportunity in r['opportunity_ids']];orders=[r for r in orders if opportunity in r['opportunity_ids']]
         if order:orders=[r for r in orders if r['order_id']==order]
@@ -325,8 +328,8 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         result={'read_only':True,'summary':{'referrals':len(refs),'retained_clicks':sum(r['has_retained_click'] for r in refs),'new_signed_evidence':sum(r['evidence_type']=='SIGNED_CAPTURE' for r in refs),'distinct_conversations':len({r['conversation_id'] for r in refs if r['conversation_id']}),'distinct_opportunities':len({v for r in refs for v in r['opportunity_ids']}),'orders':len(orders),'unlinked_orders':sum(not row['opportunity_ids'] for row in orders),'unlinked_opportunities':sum(not op.order_id and data['dates'][2]<=op.created_at<data['dates'][3] and op.channel in {None,'WHATSAPP'} for op in data['opportunities']),'verified_attribution_records':sum('VERIFIED_CURRENT_ATTRIBUTION' in row['classifications'] for row in refs),'conflicting_referrals':sum('CONFLICTING_ATTRIBUTION' in row['classifications'] for row in refs),'canonical_qualifying_orders':sum(row['canonical_qualifying'] for row in orders),'classifications':dict(Counter(tag for r in refs for tag in r['classifications']))},'referrals':refs[offset:offset+50],'orders':orders[offset:offset+50],'total':max(len(refs),len(orders)),'offset':offset,'reconciliation_writes_enabled':False,'capi_eligibility':'NOT_GRANTED_BY_REPORTING','external_api_requests':0,'database_write_count':0}
         if settings.META_AD_PAYMENTS_ENABLED or settings.META_DEFAULT_FX_FALLBACK_ENABLED:
             import meta_ad_costs
-            projected=meta_ad_costs.resolve(db,data['facts']);selected=[f for f in data['facts'] if (not ad or f.ad_id==ad) and (not campaign or f.campaign_id==campaign)]
-            result['reporting_costs']={'scope':'Selected cached advertisement/account expenditure dates; not individual customer order charges','total_lkr':str(sum((projected[f.id]['total'] or unified.ZERO for f in selected),unified.ZERO)) if all(projected[f.id]['total'] is not None for f in selected) else None,'actual_lkr':str(sum((projected[f.id]['actual'] for f in selected),unified.ZERO)),'basis':'Approved actual, then dated FX, then approved management default'}
+            projected=meta_ad_costs.resolve(db,data['facts']);selected=[f for f in data['facts'] if selected_ad(f.ad_id)];cost_summary=meta_ad_costs.summarize(selected,projected)
+            result['reporting_costs']={'scope':'Selected cached advertisement/account expenditure dates; not individual customer order charges','total_lkr':str(cost_summary['total']) if cost_summary['total'] is not None else None,'actual_lkr':str(cost_summary['actual']) if cost_summary['actual'] is not None else None,'basis':'Approved actual, then dated FX, then approved management default'}
         if opportunity:
             from scripts.diagnose_ad_intelligence_reconciliation_readonly import investigate
             result['opportunity_preview']=investigate(db,date_from,date_to,opportunity,ad)['target_opportunity']
