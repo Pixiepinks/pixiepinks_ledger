@@ -37,6 +37,8 @@ def validate(db):
         from meta_intelligence_models import MetaConversionAttempt as Attempt
         work=readiness.workspace(db)
         result['configured_meta_assets']=work['assets']
+        from meta_customer_permission import summary as manual_permission_summary
+        result['manual_customer_permission']=manual_permission_summary(db)
         result['final_readiness']={key:work[key] for key in ['candidate_summary','checklist','contract','privacy','blockers','controlled_test_ready','live_ready']}
         result['accepted_attempts']=db.query(Attempt).filter_by(outcome='ACCEPTED_BY_API').count()
         result['uncertain_attempts']=db.query(Attempt).filter_by(outcome='REQUIRES_RECONCILIATION').count()
