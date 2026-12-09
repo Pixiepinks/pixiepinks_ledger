@@ -236,7 +236,10 @@ def test_migration_defaults_off_and_preserves_conversation_and_runs(flows):
     with f[0][1]() as db:
         AdFlowAudit.__table__.drop(db.get_bind());AdFlowExecution.__table__.drop(db.get_bind());AdFlowRule.__table__.drop(db.get_bind());AdFlowControl.__table__.drop(db.get_bind())
         db.execute(text('ALTER TABLE whatsapp_conversations DROP COLUMN ad_flow_opted_out'));db.commit()
-    cfg=AlembicConfig(str(Path(__file__).resolve().parents[1]/'alembic.ini'));command.stamp(cfg,'20261109_37');command.upgrade(cfg,'head');command.upgrade(cfg,'head')
+    # This current-metadata fixture removes only revision 38's ad-flow schema.
+    # Restore that slice twice; replaying unrelated later migrations over the
+    # already-current tables recreates immutable audit triggers on SQLite.
+    cfg=AlembicConfig(str(Path(__file__).resolve().parents[1]/'alembic.ini'));command.stamp(cfg,'20261109_37');command.upgrade(cfg,'20261110_38');command.upgrade(cfg,'20261110_38')
     with f[0][1]() as db:
         assert db.get(AdFlowControl,1).enabled is False and db.query(AdFlowRule).count()==0
         assert db.query(C).count()==2 and db.get(GlobalAIReplyControl,1).enabled is False

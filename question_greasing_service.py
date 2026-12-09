@@ -40,6 +40,8 @@ def recording(db,config,lock=False):
 
 
 def verify_recordings(db,definition):
+    from question_uploaded_images import verify as verify_images
+    verify_images(definition)
     for step in definition['steps']:
         if step.get('type')=='voice':
             voice=recording(db,step);step['voice_title']=voice.title

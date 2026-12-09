@@ -116,6 +116,7 @@ def snapshot(run,db=None):
     if db is not None:
         import ad_flow_service
         result['ad_automation']=ad_flow_service.inbox(db,db.get(Conversation,run.conversation_id))
+        result['uploaded_images']=[{'step':row.step+1,'position':row.position,'status':row.status,'reason':row.reason,'retryable':row.status=='FAILED' and row.step==run.step and run.status in {'PAUSED','WINDOW_CLOSED'}} for row in db.query(ProductSend).filter_by(run_id=run.id).order_by(ProductSend.step,ProductSend.position).all() if run.definition['steps'][row.step].get('type')=='images']
         result['actions']=[{'step':row.step+1,'status':row.status,'reason':row.reason} for row in db.query(ProductSend).filter(ProductSend.run_id==run.id,ProductSend.position==-300).order_by(ProductSend.step).all()]
         checkout_stages=db.query(ProductSend).filter(ProductSend.run_id==run.id,ProductSend.step==run.step,ProductSend.position.in_([-200,-201,-202])).order_by(ProductSend.position.desc()).all()
         if checkout_stages:result['payment_progress']=[{'stage':{-200:'Voice',-201:'Bank image',-202:'Confirmation'}[row.position],'status':row.status,'reason':row.reason} for row in checkout_stages]
@@ -269,7 +270,7 @@ def dispatch_one(sessions):
         if not ad_flow_service.guard_run(db,run,db.get(Conversation,run.conversation_id)):
             db.commit();return True
         rid=run.id
-        if run.definition['steps'][run.step].get('type') in {'products','voice','details','checkout','text'}:
+        if run.definition['steps'][run.step].get('type') in {'products','voice','details','checkout','text','images'}:
             if run.definition['steps'][run.step].get('type')=='products':
                 from question_product_service import claim
             else:
@@ -293,11 +294,13 @@ def dispatch_one(sessions):
             audit(db,run,'PAUSE','System',reason='Automation is OFF');db.commit();return True
         try:require_reply_window(db,c)
         except HTTPException:
+            if run.definition['steps'][run.step].get('type')=='images':
+                db.query(ProductSend).filter_by(run_id=run.id,step=run.step,status='SENDING').update({'status':'FAILED','reason':'PRE_SEND: reply window closed; no message submitted.'},synchronize_session=False)
             from question_payment_review import window_closed
             window_closed(db,run)
             run.status='WINDOW_CLOSED';run.version+=1;audit(db,run,'WINDOW_CLOSED','System');db.commit();return True
         step=run.definition['steps'][run.step]
-        if step.get('type') in {'products','voice','details','checkout','text'}:
+        if step.get('type') in {'products','voice','details','checkout','text','images'}:
             if step.get('type')=='products':
                 from question_product_service import send_claimed
             else:

@@ -5,7 +5,7 @@ import secrets
 from fastapi import HTTPException
 from models import CustomerQuestionProductSend as Item, WhatsAppConversationMessage as Message, WhatsAppConversation as Conversation
 
-TYPES = {'voice', 'details', 'checkout', 'text'}
+TYPES = {'voice', 'details', 'checkout', 'text', 'images'}
 
 
 def checkout_config(step):
@@ -22,6 +22,9 @@ def details_text(step):
 
 def validate(step):
     kind = step['type']
+    if kind=='images':
+        from question_uploaded_images import validate as validate_images
+        validate_images(step);return
     allowed = {'voice': {'key','type','voice_id','revision','voice_title'},
                'details': {'key','type','body','rows'},
                'text': {'key','type','body'},
@@ -85,6 +88,9 @@ def claim(db,run):
         if providers and db.query(Message).filter(Message.whatsapp_message_id.in_(providers),Message.send_status=='failed').first():
             run.status='UNCERTAIN';run.version+=1
             audit(db,run,'FLOW_ACTION_BLOCKED','System',reason='The previous step has a failed delivery. Staff review required.');return False
+    if step['type']=='images':
+        from question_uploaded_images import claim as claim_images
+        return claim_images(db,run)
     if step['type'] == 'checkout':
         from question_delivery_details import begin, pending, claim as claim_delivery
         from question_payment_followup import pending as payment_pending, claim as claim_payment
@@ -107,6 +113,9 @@ def send_claimed(db,run,conversation):
     from customer_questions import audit
     step=run.definition['steps'][run.step]
     item=db.query(Item).filter_by(run_id=run.id,step=run.step,status='SENDING').one()
+    if step['type']=='images':
+        from question_uploaded_images import send_claimed as send_images
+        send_images(db,run,conversation);return
     if step['type']=='checkout':
         from question_product_service import send_claimed as send_checkout
         send_checkout(db,run,conversation);return

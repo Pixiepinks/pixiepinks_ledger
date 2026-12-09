@@ -87,6 +87,48 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         return Response(raw,media_type=mime,headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
             'Content-Security-Policy':"sandbox; default-src 'none'",'Referrer-Policy':'no-referrer'})
 
+    @router.post('/crm/quick-messages/customer-questions/images')
+    async def image_upload(request:Request,db=Depends(get_db),user=Depends(require_user)):
+        admin(user);csrf(request)
+        import asyncio
+        from starlette.concurrency import run_in_threadpool
+        import question_uploaded_images as images
+        import outbound_media_service as media
+        mime=request.headers.get('content-type','').split(';')[0].lower().strip()
+        if mime not in {'image/png','image/jpeg'}:raise HTTPException(415,'Choose a JPG, JPEG or PNG photograph')
+        if not images.slots.acquire(blocking=False):raise HTTPException(429,'Image uploads are busy; try again shortly')
+        try:
+            raw=bytearray()
+            async with asyncio.timeout(30):
+                async for chunk in request.stream():
+                    if len(raw)+len(chunk)>media.size_limit('image'):raise HTTPException(413,'Photograph exceeds the WhatsApp image limit; choose a smaller original')
+                    raw.extend(chunk)
+            ref=await run_in_threadpool(images.store,bytes(raw),mime)
+            questions.audit(db,None,'AUTOMATION_IMAGE_UPLOADED',user.username,image_ref=ref);db.commit()
+            return {'image_ref':ref,'preview_url':images.PREFIX+ref,'max_images':10,'max_bytes':media.size_limit('image')}
+        except TimeoutError:raise HTTPException(408,'Photograph upload timed out') from None
+        except media.ValidationUnavailable:raise HTTPException(503,'Image validator unavailable; no photograph was saved') from None
+        finally:images.slots.release()
+
+    @router.get('/crm/quick-messages/customer-questions/images/{reference}')
+    def image_preview(reference:str,user=Depends(require_user)):
+        admin(user)
+        from fastapi.responses import Response
+        from question_uploaded_images import read
+        raw,mime=read(reference)
+        return Response(raw,media_type=mime,headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"sandbox; default-src 'none'",'Referrer-Policy':'no-referrer'})
+
+    @router.post('/crm/whatsapp/api/conversations/{cid}/customer-questions/images/retry')
+    async def retry_image(cid:int,request:Request,db=Depends(get_db),user=Depends(require_user)):
+        admin(user);c=conversation_access.require_visible(db,user,cid);p=await body(request)
+        if set(p)!={'run_id','version'} or type(p.get('run_id')) is not int:raise HTTPException(422,'Provide the exact run identity and current version')
+        questions.write_transaction(db);control=questions.config(db,True)
+        if not control.enabled:raise HTTPException(409,'Customer Question Automation is OFF')
+        run=questions.latest(db,cid,True)
+        if not run or run.id!=p['run_id']:raise HTTPException(409,'Run changed; refresh and review before retrying')
+        from question_uploaded_images import retry
+        retry(db,run,c,user,p['version']);db.commit();return {'run':questions.snapshot(run,db)}
+
     @router.get('/crm/quick-messages/customer-questions/collections')
     def collections(q:str=Query('',max_length=100),user=Depends(require_user)):
         admin(user)
