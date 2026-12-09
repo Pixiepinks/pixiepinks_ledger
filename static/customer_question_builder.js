@@ -9,7 +9,7 @@ function refreshRoutes(){
   const all=boxes();
   for(const box of all){
     box.actionPanel?.sources();
-    const area=box.querySelector('.question-routes');if(['products','voice','details','checkout','text'].includes(box.querySelector('[data-field=type]').value)){area.replaceChildren();continue;}const labels=box.querySelector('[data-field=options]').value.split('\n');area.replaceChildren();
+    const area=box.querySelector('.question-routes');if(['products','voice','details','checkout','text','images'].includes(box.querySelector('[data-field=type]').value)){area.replaceChildren();continue;}const labels=box.querySelector('[data-field=options]').value.split('\n');area.replaceChildren();
     for(const label of labels){
       const current=box.routes.get(label)??'__next';
       const select=field(area,`If “${label}”, next step`,'route','',null,'select');
@@ -24,6 +24,7 @@ function refreshRoutes(){
 }
 function definition(){return {title:root.querySelector('#questions-title').value,steps:boxes().map((box,index,all)=>{
   const value=key=>box.querySelector(`[data-field=${key}]`).value,options=value('options').split('\n');
+  if(value('type')==='images')return {key:value('key'),type:'images',...box.imagePanel.value()};
   if(['voice','details','checkout','text'].includes(value('type')))return {key:value('key'),type:value('type'),...(['details','text'].includes(value('type'))?{body:value('body')}:{}),...(value('type')==='text'?{}:box.actionPanel.value(value('type')))};
   if(value('type')==='products')return {key:value('key'),type:'products',products:box.selectedProducts,...(box.querySelector('[data-field=continue_flow]').checked?{continue_flow:true}:{}),...(box.productChoose?{choose:true,choice_body:box.choiceBody,choice_button:box.choiceButton,...(box.serviceEnabled?{service:box.serviceConfig}:{})}:{})};
   return {key:value('key'),body:value('body'),type:value('type'),options,
@@ -34,6 +35,7 @@ function previewFlow(){
   if(!data.length){area.textContent='Add a first question to start the flow.';return;}
   const entry=document.createElement('strong');entry.textContent=`Start → ${data[0].key||'(first question)'}`;area.append(entry);
   for(const step of data){const group=document.createElement('div');const title=document.createElement('b');title.textContent=step.key||'(Question needs a key)';group.append(title);
+    if(step.type==='images'){const row=document.createElement('p');row.textContent=`Send ${step.images.length} uploaded images in order → next step automatically`;group.append(row);area.append(group);continue;}
     if(['voice','details','checkout','text'].includes(step.type)){const row=document.createElement('p');row.textContent=step.type==='voice'?`Send Saved Voice: ${step.voice_title||'Choose recording'} → next step`:step.type==='text'?'Ask typed question → wait for answer → next step':step.type==='details'?`Send ${step.rows.length} detail rows → next step`:`Collect delivery details → confirmation${step.payment?' → payment voice → bank image → deposit slip → staff verification':''}`;group.append(row);area.append(group);continue;}
     if(step.type==='products'){const row=document.createElement('p');row.textContent=`Send ${step.products.length} selected products → ${step.choose?(step.service?'Customer chooses → Saved Voice → Greasing Yes/No → '+(step.service.collect_delivery?'Delivery details → Confirm / Edit → '+(step.service.payment?'Payment voice → Bank image → Deposit slip → Staff verification':'Staff invoice'):'Staff continues'):(step.continue_flow?'Numbered list → Customer chooses → Next step':'Numbered list → Customer chooses → Staff continues')):(step.continue_flow?'Next step (single product is selected automatically)':'Finish — staff continues')}`;group.append(row);area.append(group);continue;}
     step.options.forEach((label,i)=>{const row=document.createElement('p');row.textContent=`${label} → ${step.next[i]===null?'Finish — staff continues':step.next[i]}`;group.append(row);});area.append(group);}
@@ -43,7 +45,7 @@ function add(step){
   field(box,'Answer key','key',step.key,30);
   field(box,'Question text','body',step.body||'',1024,'textarea');
   const type=field(box,'Answer format','type','',null,'select');
-  for(const [value,label] of [['buttons','Buttons — up to 3 options'],['list','List — up to 10 options'],['products','Send selected products — up to 20'],['voice','Send Saved Voice'],['details','Send product details'],['checkout','Collect order details / checkout'],['text','Ask typed question']]){const option=document.createElement('option');option.value=value;option.textContent=label;type.append(option);}type.value=step.type||'buttons';
+  for(const [value,label] of [['buttons','Buttons — up to 3 options'],['list','List — up to 10 options'],['products','Send selected products — up to 20'],['images','Send Uploaded Images — up to 10 images'],['voice','Send Saved Voice'],['details','Send product details'],['checkout','Collect order details / checkout'],['text','Ask typed question']]){const option=document.createElement('option');option.value=value;option.textContent=label;type.append(option);}type.value=step.type||'buttons';
   const listButton=field(box,'List button text','list_button',step.list_button||'Choose option',20);
   const options=field(box,'Option labels (one per line)','options',(step.options||[]).join('\n'),null,'textarea');
   box.previousLabels=[...(step.options||[])];
@@ -51,11 +53,12 @@ function add(step){
   const productPicker=window.QuestionProducts.attach(box,step.products,()=>previewFlow(),step);const productFields=document.createElement('fieldset');productFields.append(productPicker);box.append(productFields);
   const continueLabel=document.createElement('label'),continueFlow=document.createElement('input');continueFlow.type='checkbox';continueFlow.dataset.field='continue_flow';continueFlow.checked=step.continue_flow===true;continueLabel.append(continueFlow,document.createTextNode(' Continue to the next step after products / customer choice'));box.append(continueLabel);
   box.actionPanel=window.QuestionFlowActions.attach(box,step,()=>previewFlow());box.append(box.actionPanel);
+  box.imagePanel=window.QuestionUploadedImages.attach(box,step,()=>previewFlow());box.append(box.imagePanel);
   const routes=document.createElement('div');routes.className='question-routes';box.append(routes);
   const help=document.createElement('small');box.append(help);
   const preview=document.createElement('div');preview.className='question-preview';box.append(preview);
   const render=()=>{
-    const isProducts=type.value==='products',isAction=['voice','details','checkout','text'].includes(type.value),isQuestion=!isProducts&&!isAction;legend.textContent=isProducts?'Product step':isAction?'Flow action':'Question';productPicker.hidden=!isProducts;productFields.hidden=!isProducts;productFields.disabled=!isProducts;continueLabel.hidden=!isProducts;box.actionPanel.sync(type.value);
+    const isProducts=type.value==='products',isAction=['voice','details','checkout','text','images'].includes(type.value),isQuestion=!isProducts&&!isAction;legend.textContent=isProducts?'Product step':isAction?'Flow action':'Question';productPicker.hidden=!isProducts;productFields.hidden=!isProducts;productFields.disabled=!isProducts;continueLabel.hidden=!isProducts;box.actionPanel.sync(type.value);box.imagePanel.sync(type.value);
     for(const field of [box.querySelector('[data-field=body]'),options]){const visible=isQuestion||(field.dataset.field==='body'&&['details','text'].includes(type.value));field.parentElement.hidden=!visible;field.required=visible;field.disabled=!visible;}
     routes.hidden=!isQuestion;preview.hidden=!isQuestion;help.hidden=!isQuestion;
     const isList=type.value==='list',count=isList?10:3,limit=isList?24:20;
@@ -115,7 +118,7 @@ root.querySelector('#question-archive').onclick=event=>libraryAction(event.targe
 root.querySelector('#question-toggle').onclick=()=>libraryAction('toggle');
 root.querySelector('#question-add').onclick=()=>{if(steps.children.length<50){let i=steps.children.length+1;while(boxes().some(box=>box.querySelector('[data-field=key]').value==='question_'+i))i++;add({key:'question_'+i,body:'',options:['Yes','No']});}};
 form.onsubmit=async event=>{
-  event.preventDefault();if(busy)return;busy=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;feedback.textContent='Saving…';
+  event.preventDefault();if(busy)return;if(root.querySelector('[data-uploading=true]')){feedback.textContent='Wait for image uploads to complete before saving.';return;}busy=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;feedback.textContent='Saving…';
   try{
     const flow=definition();
     const data=await request({version,enabled:root.querySelector('#questions-enabled').checked,definition:flow,flow_id:flowId});version=data.version;loaded={flow:JSON.stringify(flow),enabled:root.querySelector('#questions-enabled').checked};feedback.textContent='Saved. Existing sequences keep their original questions.';

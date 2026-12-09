@@ -2653,6 +2653,9 @@ def whatsapp_attachment_media(conversation_id: int, message_id: int, attachment_
             image=db.get(CourierImage,attempt.snapshot['image_id'])
             if not image:raise HTTPException(404,'Courier image unavailable')
             content,mime=image.raw,image.mime
+        elif parent.response_kind=='automation_image':
+            from question_uploaded_images import image_for_message
+            content,mime=image_for_message(db,conversation_id,parent.whatsapp_message_id)
         elif parent.response_kind=='payment_image':
             from question_payment_followup import image_for_message
             content,mime=image_for_message(db,conversation_id,parent.whatsapp_message_id)
