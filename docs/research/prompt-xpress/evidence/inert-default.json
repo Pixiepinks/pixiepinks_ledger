@@ -1,0 +1,15 @@
+{
+  "mode": "READ_ONLY_RESEARCH",
+  "executed_at_utc": "2026-12-10T11:38:51.664503+00:00",
+  "status": "NOT_EXECUTED",
+  "request_count": 0,
+  "database_access": false,
+  "database_write_count": 0,
+  "meta_requests": 0,
+  "shopify_requests": 0,
+  "frontend_resource_requests": 0,
+  "pod_requests": 0,
+  "endpoint": "https://web.promptxpress.lk/PublicTracking/TrackingStatus",
+  "automation_permission": "UNVERIFIED",
+  "shipment_values": "NOT_COLLECTED"
+}

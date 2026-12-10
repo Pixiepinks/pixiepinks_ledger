@@ -1,0 +1,38 @@
+{
+  "observed_at_utc": "2026-12-10T11:24:24.789151+00:00",
+  "base_main": "64fd7ea",
+  "policy_observations_current": true,
+  "policy_enforced": true,
+  "public_host_allowlisted": false,
+  "requests": [
+    {
+      "target": "https://web.promptxpress.lk/robots.txt",
+      "environment": "normal_sandbox",
+      "result": "PROXY_BRIDGE_UNREACHABLE",
+      "courier_http_status": null
+    },
+    {
+      "target": "https://web.promptxpress.lk/robots.txt",
+      "environment": "outer_executor_preserving_proxy_and_tls",
+      "result": "PROXY_CONNECT_REJECTED",
+      "proxy_connect_status": 403,
+      "courier_http_status": null
+    },
+    {
+      "target": "https://web.promptxpress.lk/PublicTracking/TrackingStatus",
+      "query_value": "OMITTED_AUTHORIZED_SHIPMENT_ONLY",
+      "environment": "outer_executor_preserving_proxy_and_tls",
+      "result": "PROXY_CONNECT_REJECTED",
+      "proxy_connect_status": 403,
+      "courier_http_status": null
+    }
+  ],
+  "response_content_retained": false,
+  "recipient_data_retained": false,
+  "pod_requests": 0,
+  "other_shipments_requested": 0,
+  "database_access": false,
+  "meta_requests": 0,
+  "shopify_requests": 0,
+  "production_commands_executed": false
+}
