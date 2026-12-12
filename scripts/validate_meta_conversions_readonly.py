@@ -41,6 +41,8 @@ def validate(db):
         result['manual_customer_permission']=manual_permission_summary(db)
         from meta_phase2i_diagnostics import summary as phase2i_summary
         result['phase2i']=phase2i_summary(db)
+        from meta_phase2i1_diagnostics import summary as phase2i1_summary
+        result['phase2i1']=phase2i1_summary(db)
         result['final_readiness']={key:work[key] for key in ['candidate_summary','checklist','contract','privacy','blockers','controlled_test_ready','live_ready']}
         result['accepted_attempts']=db.query(Attempt).filter_by(outcome='ACCEPTED_BY_API').count()
         result['uncertain_attempts']=db.query(Attempt).filter_by(outcome='REQUIRES_RECONCILIATION').count()
