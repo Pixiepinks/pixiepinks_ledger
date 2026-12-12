@@ -1,0 +1,83 @@
+[
+  {
+    "name": "guide",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/business-messaging/",
+    "status": 200,
+    "content_type": "text/markdown; charset=utf-8",
+    "bytes": 31125,
+    "sha256": "cf42d301ad5b00121008791a8cf28c25e5295f49c3cb5effe56c642b9c834dcd",
+    "retrieved_at": "2026-12-12T05:38:56.080148+00:00"
+  },
+  {
+    "name": "using-api",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/using-the-api",
+    "status": 200,
+    "content_type": "text/markdown; charset=utf-8",
+    "bytes": 26191,
+    "sha256": "bb4bdc3fb860a529a0e9e866d5ceb87d10c79a6bbc502d18b41245c987346afa",
+    "retrieved_at": "2026-12-12T05:38:57.443610+00:00"
+  },
+  {
+    "name": "main-body",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/main-body",
+    "status": 200,
+    "content_type": "text/markdown; charset=utf-8",
+    "bytes": 832,
+    "sha256": "559a73e51f73447c21fd1296baa3d43eee79329b7d85fefed4e42c6237497e7b",
+    "retrieved_at": "2026-12-12T05:38:58.097156+00:00"
+  },
+  {
+    "name": "best-practices",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/best-practices",
+    "status": 200,
+    "content_type": "text/markdown; charset=utf-8",
+    "bytes": 14591,
+    "sha256": "9773c19dbbe04f1fe409e93ddf8ab0ea71c83bd47f478cc18ec27c16308d72e0",
+    "retrieved_at": "2026-12-12T05:38:58.722613+00:00"
+  },
+  {
+    "name": "server-event",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event.md",
+    "status": 200,
+    "content_type": "text/markdown; charset=utf-8",
+    "bytes": 13037,
+    "sha256": "6fb8226605f3afbdc285a02b3420743571cc16f4ef3a7e70318e38e7459a2a31",
+    "retrieved_at": "2026-12-12T05:38:59.365729+00:00"
+  },
+  {
+    "name": "custom-data",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/custom-data.md",
+    "status": 200,
+    "content_type": "text/markdown; charset=utf-8",
+    "bytes": 10978,
+    "sha256": "c420d0c38bba640c2e15ef5ebd16bc641375c4ef89a256908b76cb77fed5decb",
+    "retrieved_at": "2026-12-12T05:39:00.014119+00:00"
+  },
+  {
+    "name": "errors",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/marketing-api/error-reference.md",
+    "status": 200,
+    "content_type": "text/markdown; charset=utf-8",
+    "bytes": 16954,
+    "sha256": "9337e3120e706c10ee63e629ce3d65f5bb41e3d26acfc1b18e603db3842facb3",
+    "retrieved_at": "2026-12-12T05:39:00.778748+00:00"
+  },
+  {
+    "name": "platform",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/set-up-conversions-api-as-a-platform",
+    "status": 200,
+    "location": null,
+    "sha256": "eb91f6cc2a868d500bb43b9032ce5aebbe0403fa91bc23010408be8607a25c49",
+    "bytes": 13068,
+    "retrieved_at": "2026-12-12T05:42:30.323974+00:00"
+  },
+  {
+    "name": "dataset-events",
+    "url": "https://developers.facebook.com/docs/graph-api/reference/dataset/events/",
+    "status": 404,
+    "location": null,
+    "sha256": "8c0cbd406e95bb9d4607843fb61fb82fa9c8f1f26a7c74e40a7f17ca978e168a",
+    "bytes": 193337,
+    "retrieved_at": "2026-12-12T05:42:32.394091+00:00"
+  }
+]

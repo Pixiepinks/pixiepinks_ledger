@@ -39,6 +39,8 @@ def validate(db):
         result['configured_meta_assets']=work['assets']
         from meta_customer_permission import summary as manual_permission_summary
         result['manual_customer_permission']=manual_permission_summary(db)
+        from meta_phase2i_diagnostics import summary as phase2i_summary
+        result['phase2i']=phase2i_summary(db)
         result['final_readiness']={key:work[key] for key in ['candidate_summary','checklist','contract','privacy','blockers','controlled_test_ready','live_ready']}
         result['accepted_attempts']=db.query(Attempt).filter_by(outcome='ACCEPTED_BY_API').count()
         result['uncertain_attempts']=db.query(Attempt).filter_by(outcome='REQUIRES_RECONCILIATION').count()
@@ -50,9 +52,10 @@ def validate(db):
 def main():
     with SessionLocal() as db:
         if db.bind.dialect.name!='postgresql':raise RuntimeError('PostgreSQL required for enforced read-only production diagnostic')
-        db.execute(text('SET TRANSACTION READ ONLY'));db.execute(text("SET LOCAL statement_timeout='15s'"))
+        db.execute(text('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY'));db.execute(text("SET LOCAL statement_timeout='15s'"))
         with patch('httpx.Client.send',side_effect=RuntimeError('Diagnostic HTTP prohibited')),patch('httpx.AsyncClient.send',side_effect=RuntimeError('Diagnostic HTTP prohibited')):
             result=validate(db)
         result['transaction_read_only']=db.execute(text('SHOW transaction_read_only')).scalar()=='on'
+        result['transaction_isolation']=db.execute(text('SHOW transaction_isolation')).scalar()
         print(json.dumps(result,default=str,indent=2));db.rollback()
 if __name__=='__main__':main()

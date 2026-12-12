@@ -229,6 +229,9 @@ def preflight(db,order_id,*,state=None):
     result={'order_id':order.id,'reference':order.internal_order_number,'opportunity_reference':'OP-'+str(op.id) if op else None,'advertisement_id':ad if isinstance(ad,str) and re.fullmatch('[0-9]{1,40}',ad) else None,'purchase_value':str(financial['net']) if financial else None,'currency':order.currency,'event_time':intent.event_time.isoformat()+'Z' if intent else None,'dataset_id':cfg.get('dataset_id'),'signed_attribution':signed,'customer_data_sharing':{'evidence_id':restriction.id if restriction else 0,'decision':restriction.data.get('decision') if restriction else None},'privacy':privacy,'ownership':ownership,'ownership_binding':phase2.ownership_binding(order,cfg),'owner_version':db.query(func.max(__import__('meta_phase2_models').MetaPurchaseOwnership.version)).filter_by(order_id=order.id).scalar() or 0,'payload_preview':preview,'payload_validation':'VALIDATED_PROVISIONAL' if preview and not client.reviewed_contract() else 'VALIDATED' if preview else 'BLOCKED','blockers':sorted(set(blocks)),'eligible_for_preflight':not blocks,'controlled_test_ready':not blocks and bool(controlled_method()) and bool(intent and not intent.attempts),'live_ready':not blocks and all([settings.META_CONVERSIONS_LIVE_SEND_ENABLED,settings.META_CONVERSIONS_API_ENABLED,settings.META_CONVERSIONS_AUTO_PURCHASE_ENABLED,settings.META_AD_ATTRIBUTION_ENABLED]),'attempts':intent.attempts if intent else 0,'state':intent.status if intent else 'NOT_ELIGIBLE','database_write_count':0,'external_api_requests':0}
     if not controlled_method():result['controlled_test_blockers']=['OFFICIAL_WHATSAPP_TEST_METHOD_UNVERIFIED']
     else:result['controlled_test_blockers']=[] if not intent or not intent.attempts else ['CONTROLLED_TEST_REQUIRES_UNATTEMPTED_PURCHASE']
+    from meta_phase2i_diagnostics import explain_order,checklist
+    result['investigation']=explain_order(db,order,result)
+    result['purchase_checklist']=checklist(result)
     result['digest']=verification.sign({'view':result,'private_snapshot':snapshot,'asset_binding':asset_binding(db),'canonical_scope':scope_binding(db,order),'intent_id':intent.id if intent else None})
     return result
 
@@ -284,7 +287,8 @@ def candidate_summary(db,*,state=None):
     state=state or phase2.readiness(db)
     query=db.query(SalesOrder.id).filter(SalesOrder.crm_conversation_id.is_not(None))
     total=query.count();ids=[oid for oid, in query.order_by(SalesOrder.id.desc()).limit(100)]
-    counts=Counter();eligible=0;controlled=0;live=0
+    counts=Counter();eligible=0;controlled=0;live=0;results=[]
     for oid in ids:
-        result=preflight(db,oid,state=state);eligible+=int(result['eligible_for_preflight']);controlled+=int(result['controlled_test_ready']);live+=int(result['live_ready']);counts.update(result['blockers'])
-    return {'scope':'Latest 100 CRM-linked orders; counts are complete only when not truncated','total_orders':total,'examined':len(ids),'truncated':total>100,'eligible_count':eligible if total<=100 else None,'eligible_in_examined_scope':eligible,'controlled_ready_in_examined_scope':controlled,'live_ready_in_examined_scope':live,'blocked_counts':dict(sorted(counts.items()))}
+        result=preflight(db,oid,state=state);results.append(result);eligible+=int(result['eligible_for_preflight']);controlled+=int(result['controlled_test_ready']);live+=int(result['live_ready']);counts.update(result['blockers'])
+    from meta_phase2i_diagnostics import categories
+    return {'category_counts':categories(results) if total<=100 else None,'categories_in_examined_scope':categories(results),'categories_overlap':True,'scope':'Latest 100 CRM-linked orders; counts are complete only when not truncated','total_orders':total,'examined':len(ids),'truncated':total>100,'eligible_count':eligible if total<=100 else None,'eligible_in_examined_scope':eligible,'controlled_ready_in_examined_scope':controlled,'live_ready_in_examined_scope':live,'blocked_counts':dict(sorted(counts.items()))}
