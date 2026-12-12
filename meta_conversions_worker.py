@@ -8,7 +8,9 @@ from models import SalesOrder
 from settings import settings
 import meta_conversions_client as client
 
-RETRYABLE={'RATE_LIMIT','REJECTED_TEMPORARY'}
+# WhatsApp-specific replay guarantees remain unverified. Never schedule an
+# automatic replay after a provider submission, even for transient/rate errors.
+RETRYABLE=set()
 def enabled():return settings.META_AD_ATTRIBUTION_ENABLED and settings.META_CONVERSIONS_API_ENABLED and settings.META_CONVERSIONS_AUTO_PURCHASE_ENABLED
 
 def verified_configuration(db,snapshot):
@@ -34,6 +36,9 @@ def tick(sessions,sender=None):
         if not order:return False
         row=db.query(Intent).filter_by(id=candidate[0]).with_for_update(skip_locked=True).first()
         if not row or row.status not in {'PENDING','FAILED_RETRYABLE'}:return False
+        if row.attempts:
+            row.status='REQUIRES_RECONCILIATION';row.reason='PRIOR_SUBMISSION_REPLAY_UNVERIFIED';row.next_at=None
+            db.commit();return True
         snapshot,error=eligibility(db,order)
         if error:
             row.status='BLOCKED_DUPLICATE_RISK' if error=='CROSS_CHANNEL_DUPLICATE_RISK' else 'BLOCKED_MISSING_ATTRIBUTION' if error=='MISSING_ATTRIBUTION' else 'SUPPRESSED'

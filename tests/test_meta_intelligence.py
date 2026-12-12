@@ -123,7 +123,7 @@ def test_incomplete_or_tied_referrals_remain_unresolved(system,missing):
         o=db.get(Opportunity,v.op);o.data={**o.data,'note':'Resolve exact evidence'};db.commit()
         assert db.get(Attribution,v.op).classification=='PAID_META_UNRESOLVED'
 
-@pytest.mark.parametrize('outcome,expected',[('ACCEPTED','ACCEPTED_BY_API'),('RATE_LIMIT','FAILED_RETRYABLE'),('REJECTED_TEMPORARY','FAILED_RETRYABLE'),('TOKEN_EXPIRED','BLOCKED_CONFIGURATION'),('PERMISSION_DENIED','BLOCKED_CONFIGURATION'),('INVALID_PAYLOAD','FAILED_PERMANENT'),('UNCERTAIN','REQUIRES_RECONCILIATION')])
+@pytest.mark.parametrize('outcome,expected',[('ACCEPTED','ACCEPTED_BY_API'),('RATE_LIMIT','REQUIRES_RECONCILIATION'),('REJECTED_TEMPORARY','REQUIRES_RECONCILIATION'),('TOKEN_EXPIRED','BLOCKED_CONFIGURATION'),('PERMISSION_DENIED','BLOCKED_CONFIGURATION'),('INVALID_PAYLOAD','FAILED_PERMANENT'),('UNCERTAIN','REQUIRES_RECONCILIATION')])
 def test_worker_outcomes_no_blind_retry(system,monkeypatch,outcome,expected):
     v=system;attach(v);pay(v)
     monkeypatch.setattr(settings,'META_CONVERSIONS_LIVE_SEND_ENABLED',True)
@@ -287,3 +287,15 @@ def test_worker_startup_is_independent_of_retail_and_default_off(system,monkeypa
     monkeypatch.setattr(settings,'RETAIL_ENABLED',False);monkeypatch.setattr(settings,'POS_ENABLED',False)
     main._start_meta_intelligence_worker();assert calls==[meta_intelligence_worker.worker]
     main._stop_meta_intelligence_worker()
+
+
+def test_legacy_scheduled_retry_never_resubmits(system,monkeypatch):
+    v=system;attach(v);pay(v)
+    monkeypatch.setattr(settings,'META_CONVERSIONS_LIVE_SEND_ENABLED',True)
+    with v.sessions() as db:
+        row=db.query(Intent).one();row.status='FAILED_RETRYABLE';row.attempts=1;row.next_at=None;db.commit()
+    assert worker.tick(v.sessions,lambda *a:pytest.fail('Legacy submission replayed'))
+    with v.sessions() as db:
+        row=db.query(Intent).one()
+        assert row.status=='REQUIRES_RECONCILIATION' and row.reason=='PRIOR_SUBMISSION_REPLAY_UNVERIFIED' and row.attempts==1
+    assert not worker.tick(v.sessions,lambda *a:pytest.fail('Reconciliation replayed'))
