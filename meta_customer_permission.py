@@ -42,11 +42,48 @@ def canonical_context(db,order,*,strict=False):
     return {**data,'binding':verification.sign(['MANUAL_PURCHASE_IDENTITY',data])}
 
 
+# Versioned, consent-specific scope. Operational mirroring/status and credentials
+# are technical transmission concerns, not a new customer agreement.
+SCOPE_VERSION='CAPI_CUSTOMER_PURCHASE_V2'
+def scope_components(db,order):
+    from decimal import Decimal
+    identity=canonical_context(db,order)
+    cfg=phase2.config(db);policy=capi.privacy_policy(db)
+    money=lambda value:format(Decimal(value or 0).quantize(Decimal('.01')),'f')
+    lines=[[line.id,line.shopify_product_id,line.shopify_variant_id,str(Decimal(line.quantity).normalize()),money(line.unit_price),money(line.line_total)] for line in sorted(order.lines,key=lambda line:line.id)]
+    values={'canonical_purchase':identity['binding'] if identity else None,
+            'purchase_context':[order.sales_channel,order.currency,money(order.grand_total),lines],
+            'sharing_purpose':['WHATSAPP_PURCHASE_MEASUREMENT',NOTICE],
+            'policy':[policy['evidence_id'],policy['policy_version']],
+            'asset_scope':{key:cfg.get(key) or None for key in ('app_id','business_id','waba_id','phone_id','account_id','dataset_id','page_id','api_number')}}
+    return {key:verification.sign([SCOPE_VERSION,key,value]) for key,value in values.items()}
+
+def permission_binding(db,order):return verification.sign([SCOPE_VERSION,scope_components(db,order)])
+
+def binding_matches(db,order,row):
+    if row.data.get('consent_scope_version')==SCOPE_VERSION:
+        return row.binding==permission_binding(db,order) and row.data.get('consent_scope_components')==scope_components(db,order)
+    # Historical evidence has no reconstructable component snapshot. Never
+    # reinterpret it as V2 or resurrect it after a previous operational mismatch.
+    return row.binding==capi.scope_binding(db,order)
+
+def binding_checks(db,order,row):
+    version=row.data.get('consent_scope_version') if row else None
+    current=scope_components(db,order) if row and version==SCOPE_VERSION else {}
+    stored=row.data.get('consent_scope_components') or {} if row else {}
+    return {'scheme':version or 'LEGACY_MIXED_OPERATIONAL_SCOPE',
+            'binding_matches':bool(row and binding_matches(db,order,row)),
+            'component_matches':{key:stored.get(key)==value for key,value in current.items()},
+            'historical_component_difference_reconstructable':bool(current),
+            'operational_fields_excluded_for_new_records':['shopify_order_id','shopify_draft_order_id','payment_status','order_status','fulfillment_status','verification_refresh','ownership_review'],
+            'automatic_historical_rebinding':False}
+
+
 def latest_decision(db,order,*,legacy_binding=None):
     identity=canonical_context(db,order)
     query=db.query(Evidence).filter(Evidence.kind==capi.SHARING,Evidence.data['order_id'].as_integer()==order.id).order_by(Evidence.id.desc())
     for row in query.limit(501):
-        if row.data.get('origin')==ORIGIN:
+        if row.data.get('origin')==ORIGIN or row.data.get('consent_scope_version')==SCOPE_VERSION:
             if identity and row.data.get('canonical_binding')==identity['binding']:return row
         elif row.binding==(legacy_binding or capi.scope_binding(db,order)):return row
     return None
@@ -79,7 +116,7 @@ def state(db,user,order):
     recorded=LABELS.get(row.data.get('decision'),'NOT_RECORDED') if row else 'NOT_RECORDED'
     withdrawn=bool(restriction and (restriction.data.get('decision')=='OPT_OUT' or not row or row.id<restriction.id))
     current='WITHDRAWN' if withdrawn else recorded
-    token=verification.sign([user.id,order.id,identity['binding'] if identity else None,cfg['policy_evidence_id'],row.id if row else 0,restriction.id if restriction else 0])
+    token=verification.sign([user.id,order.id,identity['binding'] if identity else None,cfg['policy_evidence_id'],row.id if row else 0,restriction.id if restriction else 0,permission_binding(db,order)])
     can_record=cfg['can_record']
     if can_record:
         try:require_access(db,user,order,write=True)
@@ -135,7 +172,7 @@ def save(db,user,order_id,p):
         msg=db.get(Message,message_id)
         if not conv or not msg or msg.direction!='inbound' or msg.phone_number!=conv.phone_number:raise HTTPException(422,'Message must belong to the exact linked customer conversation')
     elif len(note.strip())<10:raise HTTPException(422,'Select a supporting message or enter a factual evidence note (10–500 characters)')
-    record=Evidence(kind=capi.SHARING,binding=capi.scope_binding(db,order),actor_id=user.id,created_at=datetime.utcnow(),data={'origin':ORIGIN,'decision':DECISIONS[decision],'order_id':order.id,'customer_id':identity['customer_id'],'opportunity_id':identity['opportunity_id'],'conversation_id':identity['conversation_id'],'canonical_binding':identity['binding'],'responsible_staff_id':user.id,'policy_version':version.strip() if version else None,'policy_evidence_id':current['policy_evidence_id'],'policy_url':NOTICE,'collection_channel':p['channel'],'message_id':message_id,'reference':note.strip(),'request_key':key,'request_signature':signature,'recording_grant':GRANT})
+    record=Evidence(kind=capi.SHARING,binding=permission_binding(db,order),actor_id=user.id,created_at=datetime.utcnow(),data={'consent_scope_version':SCOPE_VERSION,'consent_scope_components':scope_components(db,order),'origin':ORIGIN,'decision':DECISIONS[decision],'order_id':order.id,'customer_id':identity['customer_id'],'opportunity_id':identity['opportunity_id'],'conversation_id':identity['conversation_id'],'canonical_binding':identity['binding'],'responsible_staff_id':user.id,'policy_version':version.strip() if version else None,'policy_evidence_id':current['policy_evidence_id'],'policy_url':NOTICE,'collection_channel':p['channel'],'message_id':message_id,'reference':note.strip(),'request_key':key,'request_signature':signature,'recording_grant':GRANT})
     db.add(record);db.flush()
     from meta_intelligence_service import audit
     audit(db,user,'CAPI_MANUAL_PERMISSION_RECORDED',order_id=order.id,evidence_id=record.id,decision=decision)

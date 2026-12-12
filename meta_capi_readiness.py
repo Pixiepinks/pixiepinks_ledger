@@ -76,7 +76,8 @@ def customer_restriction(db,order):
 def sharing_status(db,order):
     p=privacy_policy(db);row=scope_review(db,SHARING,order)
     restriction=customer_restriction(db,order)
-    valid=p['verified'] and bool(row and row.data.get('decision')=='APPROVE' and row.binding==scope_binding(db,order)) and (not restriction or restriction.data.get('decision')=='REOPEN_REVIEW' and row.id>restriction.id)
+    from meta_customer_permission import binding_matches
+    valid=p['verified'] and bool(row and row.data.get('decision')=='APPROVE' and binding_matches(db,order,row)) and (not restriction or restriction.data.get('decision')=='REOPEN_REVIEW' and row.id>restriction.id)
     if row:
         actor=db.get(User,row.actor_id)
         if row.data.get('origin')=='MANUAL_CUSTOMER_DECISION':
@@ -142,6 +143,10 @@ def save_review(db,user,p):
                 from opportunity_identity import resolve_many
                 ops=db.query(SalesOpportunity).filter_by(order_id=order.id).limit(2).all();identity=resolve_many(db,ops).get(ops[0].id,{}) if len(ops)==1 else {}
                 if not identity.get('customer_id') or identity.get('identity_conflicts') or order.customer_id!=identity['customer_id']:raise HTTPException(409,'Exact registered customer/order identity review required')
+            from meta_customer_permission import canonical_context,permission_binding,scope_components,SCOPE_VERSION
+            context=canonical_context(db,order,strict=decision=='APPROVE')
+            binding=permission_binding(db,order)
+            data.update(consent_scope_version=SCOPE_VERSION,consent_scope_components=scope_components(db,order),canonical_binding=context['binding'] if context else None,policy_evidence_id=privacy_policy(db)['evidence_id'],policy_version=privacy_policy(db)['policy_version'],policy_url=__import__('meta_customer_permission').NOTICE)
         else:
             if decision=='CRM_WHATSAPP' and (order.shopify_order_id or order.shopify_draft_order_id):raise HTTPException(409,'Native Shopify selective exclusion unverified; mirrored purchase remains blocked')
             if decision=='CRM_WHATSAPP' and p.get('not_previously_reported') is not True:raise HTTPException(422,'Review prior reporting evidence first')
@@ -232,6 +237,8 @@ def preflight(db,order_id,*,state=None):
     from meta_phase2i_diagnostics import explain_order,checklist
     result['investigation']=explain_order(db,order,result)
     result['purchase_checklist']=checklist(result)
+    permission=result['investigation']['permission'];capture=result['investigation']['attribution']['selected_capture']
+    result['readiness_distinctions']={'permission_recorded':permission['record_count']>0,'permission_currently_verified':permission['verified'],'advertisement_referral_available':capture['capture_present'],'purchase_attribution_verified':signed,'shopify_ownership_verified':ownership['verified'],'eligible_except_external_contract':bool(blocks) and set(blocks)<=__import__('meta_phase2i_diagnostics').CONTRACT_BLOCKS,'fully_eligible_for_transmission':result['live_ready']}
     result['digest']=verification.sign({'view':result,'private_snapshot':snapshot,'asset_binding':asset_binding(db),'canonical_scope':scope_binding(db,order),'intent_id':intent.id if intent else None})
     return result
 

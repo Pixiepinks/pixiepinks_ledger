@@ -1,0 +1,56 @@
+[
+  {
+    "name": "shopify-data-sharing",
+    "url": "https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing",
+    "final_url": "https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing",
+    "status": 200,
+    "sha256": "90ec097540a04440f807152e2a079723760a36e8aa9fd6de29189df053371c3d",
+    "bytes": 83333,
+    "retrieved_at": "2026-12-12T06:40:42.477831+00:00"
+  },
+  {
+    "name": "shopify-meta-sharing",
+    "url": "https://help.shopify.com/en/manual/online-sales-channels/facebook-instagram-by-meta/data-sharing",
+    "final_url": "https://help.shopify.com/en/manual/online-sales-channels/social-commerce/facebook-instagram-by-meta",
+    "status": 200,
+    "sha256": "431482bc0a9240ed72135e5155f4c21713cf147614e091049b37eafe5610943c",
+    "bytes": 59817,
+    "retrieved_at": "2026-12-12T06:40:44.381211+00:00"
+  },
+  {
+    "name": "shopify-draft-orders",
+    "url": "https://help.shopify.com/en/manual/fulfillment/managing-orders/create-orders",
+    "final_url": "https://help.shopify.com/en/manual/fulfillment/managing-orders/create-orders",
+    "status": 200,
+    "sha256": "c1bcd883e28732429a750ed141d0067bbdacec7ae309e574a6d6ad64a3a575f7",
+    "bytes": 56110,
+    "retrieved_at": "2026-12-12T06:40:44.800236+00:00"
+  },
+  {
+    "name": "shopify-order-create",
+    "url": "https://shopify.dev/docs/api/admin-graphql/latest/mutations/orderCreate",
+    "final_url": "https://shopify.dev/docs/api/admin-graphql/latest/mutations/orderCreate",
+    "status": 200,
+    "sha256": "cb1084d2291241115eaf1d052a25961d568ace4f271f26f2f2366a4eec601913",
+    "bytes": 676191,
+    "retrieved_at": "2026-12-12T06:40:45.956275+00:00"
+  },
+  {
+    "name": "shopify-draft-complete",
+    "url": "https://shopify.dev/docs/api/admin-graphql/latest/mutations/draftOrderComplete",
+    "final_url": "https://shopify.dev/docs/api/admin-graphql/latest/mutations/draftOrderComplete",
+    "status": 200,
+    "sha256": "fa1297594daed51790f7be8aaf475b72de162ef776f1b127e3aeb2dd49e88daf",
+    "bytes": 430047,
+    "retrieved_at": "2026-12-12T06:40:46.979232+00:00"
+  },
+  {
+    "name": "shopify-order-paid",
+    "url": "https://shopify.dev/docs/api/admin-graphql/latest/mutations/orderMarkAsPaid",
+    "final_url": "https://shopify.dev/docs/api/admin-graphql/latest/mutations/orderMarkAsPaid",
+    "status": 200,
+    "sha256": "9479614413e8d65979766854d73d89517d0e6fa42ded226d15ce692dceda241a",
+    "bytes": 441265,
+    "retrieved_at": "2026-12-12T06:40:47.552944+00:00"
+  }
+]

@@ -28,7 +28,7 @@ def permission(db,order,record=None):
     policy=capi.privacy_policy(db);identity=manual.canonical_context(db,order)
     latest=capi.scope_review(db,capi.SHARING,order);restriction=capi.customer_restriction(db,order)
     records=db.query(Evidence).filter(Evidence.kind==capi.SHARING,Evidence.data['order_id'].as_integer()==order.id).order_by(Evidence.id.desc()).limit(501).all()
-    row=record or next((r for r in records if r.data.get('origin')==manual.ORIGIN),None)
+    row=record or latest or next((r for r in records if r.data.get('origin')==manual.ORIGIN),None)
     reasons=[]
     if not policy['verified']:reasons.append('GLOBAL_POLICY_NOT_CURRENTLY_APPROVED')
     if not records:reasons.append('NO_PURCHASE_PERMISSION_RECORD')
@@ -42,7 +42,7 @@ def permission(db,order,record=None):
         if row.data.get('policy_url')!=manual.NOTICE:reasons.append('NOTICE_REFERENCE_MISMATCH')
         actor=db.get(User,row.actor_id)
         if not actor or not actor.is_active or not staff_access.allowed(actor,manual.GRANT):reasons.append('RECORDING_STAFF_AUTHORIZATION_NOT_CURRENT')
-        if row.binding!=capi.scope_binding(db,order):reasons.append('INTEGRATION_OR_PURCHASE_REVIEW_BINDING_CHANGED')
+        if not manual.binding_matches(db,order,row):reasons.append('INTEGRATION_OR_PURCHASE_REVIEW_BINDING_CHANGED')
         if latest and latest.id>row.id:reasons.append('MANUAL_RECORD_SUPERSEDED_BY_LATER_DECISION')
         if row.data.get('decision')!='APPROVE':reasons.append('LATEST_MANUAL_DECISION_NOT_AGREEMENT')
     if restriction:
@@ -52,7 +52,7 @@ def permission(db,order,record=None):
     verified=status['verified'] and (record is None or latest is not None and latest.id==record.id)
     if record is not None and (not latest or latest.id!=record.id):reasons.append('RECORD_NOT_EFFECTIVE_LATEST_APPLICABLE_DECISION')
     if not verified and not reasons:reasons.append('NO_CURRENT_APPLICABLE_APPROVAL')
-    return {'verified':verified,'effective_current_agreement_verified':status['verified'],'record_count':db.query(Evidence).filter(Evidence.kind==capi.SHARING,Evidence.data['order_id'].as_integer()==order.id).count(),'examined_record_count':len(records),'record_scan_truncated':len(records)>500,'manual_record_present':bool(row),'manual_evidence_id':row.id if row else None,'applicable_evidence_id':latest.id if latest else None,'current_policy_evidence_id':policy['evidence_id'],'rejection_reasons':sorted(set(reasons)) if not verified else [],'automatic_rebinding_permitted':False}
+    return {'verified':verified,'effective_current_agreement_verified':status['verified'],'record_count':db.query(Evidence).filter(Evidence.kind==capi.SHARING,Evidence.data['order_id'].as_integer()==order.id).count(),'examined_record_count':len(records),'record_scan_truncated':len(records)>500,'manual_record_present':bool(row and row.data.get('origin')==manual.ORIGIN),'manual_evidence_id':row.id if row else None,'applicable_evidence_id':latest.id if latest else None,'current_policy_evidence_id':policy['evidence_id'],'rejection_reasons':sorted(set(reasons)) if not verified else [],'automatic_rebinding_permitted':False,'binding_components':manual.binding_checks(db,order,row)}
 
 
 def explain_order(db,order,result):
