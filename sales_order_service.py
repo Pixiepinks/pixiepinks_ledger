@@ -171,7 +171,8 @@ def create_draft(db: Session, payload: dict, actor: str, idempotency_key: str, *
     except ValueError as exc:raise SalesOrderValidationError(str(exc)) from None
     if order.customer_id is not None:
         from customer_registration import association
-        association(db,order.customer_id,order.whatsapp_phone)
+        # Validate explicit input before digits-only internal storage is reinterpreted.
+        association(db,order.customer_id,payload.get("whatsapp_phone"))
     db.add(order)
     try:
         db.flush()
@@ -271,7 +272,7 @@ def transition_order(db: Session, order: SalesOrder, new_status: str, actor: str
         except HTTPException as exc:raise InvalidOrderTransition(str(exc.detail)) from None
     if target=='CONFIRMED' and order.customer_id:
         from customer_registration import association
-        try:association(db,order.customer_id,order.whatsapp_phone)
+        try:association(db,order.customer_id,"+"+order.whatsapp_phone)
         except HTTPException as exc:raise InvalidOrderTransition(str(exc.detail)) from None
     previous = order.order_status
     order.order_status = target
