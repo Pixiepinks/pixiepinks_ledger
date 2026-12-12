@@ -32,6 +32,8 @@ def test_phase2i1_actual_cli_and_consent_persistence(purchase):
     assert run.returncode==0,run.stdout+run.stderr
     output=json.loads(run.stdout)
     assert output['transaction_read_only'] and output['transaction_isolation']=='repeatable read'
+    assert not output['phase2j']['activation']['valid'] and output['phase2j']['activation']['approved_order_id'] is None
+    assert output['phase2j']['database_write_count']==output['phase2j']['external_api_requests']==0
     assert output['phase2i1']['database_write_count']==output['phase2i1']['external_api_requests']==0
     assert output['phase2i1']['attribution_linked_orders']['rows'][0]['permission']['verified'],json.dumps(output['phase2i1']['attribution_linked_orders']['rows'][0]['permission'])
     assert not output['phase2i']['live_ready'] and not output['controlled_test_ready']

@@ -28,14 +28,23 @@ def tick(sessions,sender=None):
         stale=db.query(Intent).filter(Intent.status=='PROCESSING',Intent.processing_at<datetime.utcnow()-timedelta(minutes=10)).with_for_update(skip_locked=True).first()
         if stale:
             stale.status='REQUIRES_RECONCILIATION';stale.reason='PROCESS_CRASH_UNCERTAIN';db.add(Attempt(intent_id=stale.id,number=stale.attempts,outcome=stale.status,code=stale.reason));db.commit();return True
-        candidate=db.query(Intent.id).filter(Intent.status.in_(['PENDING','FAILED_RETRYABLE']),or_(Intent.next_at.is_(None),Intent.next_at<=datetime.utcnow())).order_by(Intent.created_at).first()
+        statuses=['PENDING','FAILED_RETRYABLE']
+        candidates=db.query(Intent.id)
+        if settings.META_CONVERSIONS_LIVE_SEND_ENABLED:
+            scope=client.activation_scope()
+            if not scope['valid']:return False
+            # Only this explicitly reviewed purchase can be reconsidered after an
+            # offline configuration block. Never bulk-reset or replay attempts.
+            statuses.append('BLOCKED_CONFIGURATION')
+            candidates=candidates.filter(Intent.order_id==scope['approved_order_id'],or_(Intent.status!='BLOCKED_CONFIGURATION',Intent.attempts==0))
+        candidate=candidates.filter(Intent.status.in_(statuses),or_(Intent.next_at.is_(None),Intent.next_at<=datetime.utcnow())).order_by(Intent.created_at).first()
         if not candidate:return False
         # Commercial order -> outbox is the same order as payment transition hooks.
         oid=db.query(Intent.order_id).filter_by(id=candidate[0]).scalar()
         order=db.query(SalesOrder).filter_by(id=oid).with_for_update(skip_locked=True).first()
         if not order:return False
         row=db.query(Intent).filter_by(id=candidate[0]).with_for_update(skip_locked=True).first()
-        if not row or row.status not in {'PENDING','FAILED_RETRYABLE'}:return False
+        if not row or row.status not in statuses:return False
         if row.attempts:
             row.status='REQUIRES_RECONCILIATION';row.reason='PRIOR_SUBMISSION_REPLAY_UNVERIFIED';row.next_at=None
             db.commit();return True
@@ -65,6 +74,8 @@ def tick(sessions,sender=None):
         response_details=None
         if not settings.META_CONVERSIONS_LIVE_SEND_ENABLED:
             outcome='REQUIRES_RECONCILIATION';code='KILL_SWITCH_AFTER_CLAIM'
+        elif not client.activation_allows(snapshot['order_id']):
+            outcome='REQUIRES_RECONCILIATION';code='ACTIVATION_CHANGED_AFTER_CLAIM'
         else:
             try:
                 result=sender(row,snapshot) if sender else client.send(row,snapshot,configuration=current_config)

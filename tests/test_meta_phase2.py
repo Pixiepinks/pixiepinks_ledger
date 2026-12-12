@@ -67,7 +67,7 @@ def test_version_isolated(configured,monkeypatch,version):
     assert settings.META_GRAPH_API_VERSION==original
 
 
-def purchase():return N(id='stable-internal-id',event_time=datetime.utcnow()-timedelta(seconds=15)),{'waba_id':'90001','phone_id':'80001','currency':'LKR','value':'35100.10','ctwa_clid':'actual-synthetic-click','reference':'PP-000010'}
+def purchase():return N(id='stable-internal-id',event_time=datetime.utcnow()-timedelta(seconds=15)),{'order_id':1,'waba_id':'90001','phone_id':'80001','currency':'LKR','value':'35100.10','ctwa_clid':'actual-synthetic-click','reference':'PP-000010'}
 CONTRACT=capi.Contract('a'*64,86400)
 
 def test_exact_numeric_wire_payload_and_token_isolation(configured,monkeypatch):
@@ -205,3 +205,10 @@ def test_partial_fx_coverage_never_shows_partial_spend_as_complete(configured,mo
         db.commit();data=report.report(db)
         assert data['kpis']['spend_usd']=='20.0000' and data['kpis']['spend'] is None and data['kpis']['roas'] is None
         assert data['fx']['missing_dates']==[str(today-timedelta(days=1))]
+
+
+def test_adapter_rejects_wrong_order_even_with_mock_reviewed_contract(configured,monkeypatch):
+    monkeypatch.setattr(settings,'META_CONVERSIONS_LIVE_SEND_ENABLED',True)
+    intent,snapshot=purchase();snapshot['order_id']=configured.order+1
+    outcome=capi.Client(CONFIG,contract=CONTRACT,transport=httpx.MockTransport(lambda r:pytest.fail('Different order sent'))).submit(intent,snapshot)
+    assert outcome.code=='ACTIVATION_SCOPE_BLOCKED'

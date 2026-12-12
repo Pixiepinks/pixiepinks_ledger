@@ -26,6 +26,24 @@ def reviewed_contract():
     if not DOCUMENTATION_VERIFIED or not SUBMISSION_WINDOW_SECONDS or not OFFICIAL_CONTRACT_SHA256:return None
     return Contract(OFFICIAL_CONTRACT_SHA256,SUBMISSION_WINDOW_SECONDS)
 
+def activation_scope(now=None):
+    """One reviewed existing order, at most thirty minutes; no general queue enable."""
+    now=now or datetime.now(timezone.utc)
+    oid=settings.META_CONVERSIONS_ACTIVATION_ORDER_ID
+    raw=settings.META_CONVERSIONS_ACTIVATION_EXPIRES_AT
+    reason=None;expiry=None
+    try:
+        expiry=datetime.fromisoformat(raw.replace('Z','+00:00'))
+        if expiry.tzinfo is None:reason='ACTIVATION_EXPIRY_MUST_INCLUDE_TIMEZONE'
+        elif not 0<(expiry-now).total_seconds()<=1800:reason='ACTIVATION_EXPIRED_OR_OUTSIDE_30_MINUTE_WINDOW'
+    except (ValueError,TypeError,AttributeError):reason='ACTIVATION_EXPIRY_REQUIRED'
+    if type(oid) is not int or oid<=0:reason='ONE_APPROVED_ORDER_REQUIRED'
+    return {'approved_order_id':oid if type(oid) is int and oid>0 else None,'expires_at':expiry.isoformat() if expiry else None,'valid':reason is None,'blocker':reason,'scope':'ONE_EXISTING_PURCHASE_NO_BACKLOG','maximum_window_seconds':1800}
+
+def activation_allows(order_id):
+    scope=activation_scope()
+    return type(order_id) is int and scope['valid'] and scope['approved_order_id']==order_id
+
 class CapiError(Exception):pass
 @dataclass(frozen=True)
 class Outcome:
@@ -73,6 +91,7 @@ class Client:
     def submit(self,intent,snapshot):
         # Enforced here as well as at the worker/API boundary.
         if not all([settings.META_CONVERSIONS_LIVE_SEND_ENABLED,settings.META_CONVERSIONS_API_ENABLED,settings.META_CONVERSIONS_AUTO_PURCHASE_ENABLED,settings.META_AD_ATTRIBUTION_ENABLED]):return Outcome('LIVE_SEND_DISABLED')
+        if not activation_allows(snapshot.get('order_id')):return Outcome('ACTIVATION_SCOPE_BLOCKED')
         if not self.contract:raise CapiError('OFFICIAL_WHATSAPP_CONTRACT_UNVERIFIED')
         ids=configuration(self.config)
         if snapshot.get('waba_id')!=ids['waba_id'] or snapshot.get('phone_id')!=ids['phone_id']:raise CapiError('PURCHASE_INTEGRATION_MISMATCH')
@@ -80,6 +99,7 @@ class Client:
         try:
             with private_io(),httpx.Client(transport=self.transport,timeout=httpx.Timeout(20,connect=5,write=10,pool=5),follow_redirects=False) as client:
                 if not all([settings.META_CONVERSIONS_LIVE_SEND_ENABLED,settings.META_CONVERSIONS_API_ENABLED,settings.META_CONVERSIONS_AUTO_PURCHASE_ENABLED,settings.META_AD_ATTRIBUTION_ENABLED]):return Outcome('LIVE_SEND_DISABLED')
+                if not activation_allows(snapshot.get('order_id')):return Outcome('ACTIVATION_SCOPE_BLOCKED')
                 response=client.post('https://graph.facebook.com/'+settings.META_CONVERSIONS_GRAPH_API_VERSION+'/'+ids['dataset_id']+'/events',content=body,
                     headers={'Authorization':'Bearer '+settings.META_CONVERSIONS_ACCESS_TOKEN,'Content-Type':'application/json'})
                 data=response.json()
