@@ -200,6 +200,10 @@ def preflight(db,order_id,*,state=None):
     if restriction and restriction.data.get('decision')=='OPT_OUT':block('CUSTOMER_CAPI_OPTED_OUT')
     privacy=sharing_status(db,order)
     if not privacy['verified']:block('CUSTOMER_CAPI_SHARING_UNVERIFIED')
+    else:
+        from meta_customer_permission import SCOPE_VERSION
+        agreement=scope_review(db,SHARING,order)
+        if not agreement or agreement.data.get('consent_scope_version')!=SCOPE_VERSION:block('V2_CUSTOMER_PERMISSION_REQUIRED')
     ownership=duplicate_ownership(db,order)
     if not ownership['verified']:block('SHOPIFY_DUPLICATE_OWNERSHIP_UNVERIFIED')
     from customer_lifecycle import purchase
@@ -239,6 +243,9 @@ def preflight(db,order_id,*,state=None):
     result['purchase_checklist']=checklist(result)
     permission=result['investigation']['permission'];capture=result['investigation']['attribution']['selected_capture']
     result['readiness_distinctions']={'permission_recorded':permission['record_count']>0,'permission_currently_verified':permission['verified'],'advertisement_referral_available':capture['capture_present'],'purchase_attribution_verified':signed,'shopify_ownership_verified':ownership['verified'],'eligible_except_external_contract':bool(blocks) and set(blocks)<=__import__('meta_phase2i_diagnostics').CONTRACT_BLOCKS,'fully_eligible_for_transmission':result['live_ready']}
+    result['activation_scope']=client.activation_scope()
+    result['live_ready']=result['live_ready'] and client.activation_allows(order.id)
+    result['readiness_distinctions']['fully_eligible_for_transmission']=result['live_ready']
     result['digest']=verification.sign({'view':result,'private_snapshot':snapshot,'asset_binding':asset_binding(db),'canonical_scope':scope_binding(db,order),'intent_id':intent.id if intent else None})
     return result
 
@@ -285,9 +292,9 @@ def workspace(db):
     item('reporting_ownership',False,'Per-order immutable reporting ownership and duplicate assessment',['Per-order review; native selective Shopify exclusion remains unverified'],'Inspect one purchase; mirrored or uncertain orders stay blocked')
     items[-1]['status']='PER_PURCHASE_REVIEW'
     item('controlled_test',bool(summary['controlled_ready_in_examined_scope']),'Verified WhatsApp-specific safe test contract',['No verified safe official testing method'],'Obtain official test procedure and measurement implications before separate authorization')
-    item('live_sending',bool(summary['live_ready_in_examined_scope']),'Existing environment kill switch plus all evidence gates',['No live activation authorized by Phase 2H'],'Keep live sending and historical backfill disabled')
+    item('live_sending',bool(summary['live_ready_in_examined_scope']),'Existing environment kill switch plus all evidence gates',['Expiring exact-order approval and all existing evidence gates required'],'Keep live sending disabled until separately approved exact-order activation; historical backfill stays disabled')
     item('genuine_purchase_candidates',bool(summary['eligible_count']),'Read-only signed attribution/finance/privacy/ownership preflight',['Resolve each candidate blocker; no historical capture fabrication'],'Inspect one genuine purchase, not an advertising payment')
-    return {'candidate_summary':summary,'checklist':items,'assets':{k:(('***'+str(cfg[k])[-4:]) if k=='api_number' else cfg[k]) for k in verification.IDS+('page_id','api_number') if cfg.get(k)},'privacy':policy,'contract':contract,'blockers':sorted(set(state['blockers']+(['OFFICIAL_WHATSAPP_TEST_METHOD_UNVERIFIED'] if not controlled_method() else []))),'controlled_test_ready':bool(summary['controlled_ready_in_examined_scope']),'live_ready':bool(summary['live_ready_in_examined_scope']),'automatic_connection_verification':{'enabled':settings.META_CAPI_AUTO_VERIFY_ENABLED,'interval_hours':settings.META_CAPI_AUTO_VERIFY_INTERVAL_HOURS},'database_write_count':0,'external_api_requests':0}
+    return {'activation_scope':client.activation_scope(),'candidate_summary':summary,'checklist':items,'assets':{k:(('***'+str(cfg[k])[-4:]) if k=='api_number' else cfg[k]) for k in verification.IDS+('page_id','api_number') if cfg.get(k)},'privacy':policy,'contract':contract,'blockers':sorted(set(state['blockers']+(['OFFICIAL_WHATSAPP_TEST_METHOD_UNVERIFIED'] if not controlled_method() else []))),'controlled_test_ready':bool(summary['controlled_ready_in_examined_scope']),'live_ready':bool(summary['live_ready_in_examined_scope']),'automatic_connection_verification':{'enabled':settings.META_CAPI_AUTO_VERIFY_ENABLED,'interval_hours':settings.META_CAPI_AUTO_VERIFY_INTERVAL_HOURS},'database_write_count':0,'external_api_requests':0}
 
 
 def candidate_summary(db,*,state=None):

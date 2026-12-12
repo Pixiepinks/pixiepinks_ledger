@@ -27,6 +27,8 @@ def system(pg_reminder,monkeypatch):
     with v.engine.begin() as connection:
         with Operations.context(MigrationContext.configure(connection)):migration().upgrade()
     with v.sessions() as db:v.conversation=db.get(Opportunity,v.op).conversation_id
+    monkeypatch.setattr(settings,'META_CONVERSIONS_ACTIVATION_ORDER_ID',v.order)
+    monkeypatch.setattr(settings,'META_CONVERSIONS_ACTIVATION_EXPIRES_AT',(datetime.utcnow()+timedelta(minutes=20)).isoformat()+'Z')
     return v
 
 def test_atomic_intent_rolls_back_with_payment(system):

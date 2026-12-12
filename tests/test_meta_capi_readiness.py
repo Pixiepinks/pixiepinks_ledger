@@ -222,3 +222,16 @@ def test_disabled_worker_never_replaces_original_purchase_amount(ready_purchase)
     with v.sessions() as db:
         row=db.query(Intent).one();assert row.snapshot['value']=='3400.00' and row.reason=='ORIGINAL_FINANCIAL_SNAPSHOT_CHANGED_OR_UNAVAILABLE'
         assert row.status=='SUPPRESSED' and db.query(Attempt).count()==0
+
+
+def test_legacy_agreement_is_retained_but_first_purchase_requires_v2(ready_purchase):
+    v=ready_purchase
+    with v.sessions() as db:
+        approve_local_reviews(v,db);order=db.get(SalesOrder,v.order)
+        legacy=Evidence(kind=service.SHARING,binding=service.scope_binding(db,order),actor_id=v.uid,data={'order_id':order.id,'decision':'APPROVE'})
+        db.add(legacy);db.commit()
+        assert service.sharing_status(db,order)['verified']
+        result=service.preflight(db,order.id)
+        assert 'V2_CUSTOMER_PERMISSION_REQUIRED' in result['blockers'] and not result['live_ready']
+        assert legacy.data=={'order_id':order.id,'decision':'APPROVE'}
+    assert not v.sends

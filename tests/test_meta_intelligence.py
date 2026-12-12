@@ -19,6 +19,8 @@ import meta_intelligence_report as reporting
 @pytest.fixture
 def system(reminder,monkeypatch):
     for name in service.FLAGS:monkeypatch.setattr(settings,name,name not in {'META_CONVERSIONS_LIVE_SEND_ENABLED','META_CONVERSIONS_HISTORICAL_BACKFILL_ENABLED'})
+    monkeypatch.setattr(settings,'META_CONVERSIONS_ACTIVATION_ORDER_ID',reminder.order)
+    monkeypatch.setattr(settings,'META_CONVERSIONS_ACTIVATION_EXPIRES_AT',(datetime.utcnow()+timedelta(minutes=20)).isoformat()+'Z')
     return reminder
 
 def attach(v,*,ad='12345',click='private-click-123',offset=2,bind=True):
@@ -299,3 +301,50 @@ def test_legacy_scheduled_retry_never_resubmits(system,monkeypatch):
         row=db.query(Intent).one()
         assert row.status=='REQUIRES_RECONCILIATION' and row.reason=='PRIOR_SUBMISSION_REPLAY_UNVERIFIED' and row.attempts==1
     assert not worker.tick(v.sessions,lambda *a:pytest.fail('Reconciliation replayed'))
+
+
+def test_live_activation_never_drains_other_pending_orders(system,monkeypatch):
+    v=system;attach(v);pay(v)
+    monkeypatch.setattr(settings,'META_CONVERSIONS_LIVE_SEND_ENABLED',True)
+    monkeypatch.setattr(worker,'verified_configuration',lambda *a:True)
+    monkeypatch.setattr(contract,'DOCUMENTATION_VERIFIED',True)
+    with v.sessions() as db:
+        order=SalesOrder(internal_order_number='SYNTHETIC-BACKLOG',idempotency_key=uuid4().hex,customer_name='Synthetic backlog',whatsapp_phone='94770000000',created_by='fixture');db.add(order);db.flush()
+        backlog=service.prepare_intent(db,order.id,datetime.utcnow());backlog.snapshot={'order_id':order.id,'reference':order.internal_order_number,'currency':'LKR','value':'3500.00'};db.commit();backlog_id=backlog.id
+        # The chosen genuine order may have been configuration-blocked offline.
+        db.query(Intent).filter_by(order_id=v.order).one().status='BLOCKED_CONFIGURATION';db.commit()
+    calls=[]
+    assert worker.tick(v.sessions,lambda *a:calls.append(a[0].order_id) or 'ACCEPTED')
+    assert calls==[v.order]
+    assert not worker.tick(v.sessions,lambda *a:pytest.fail('Backlog submission'))
+    with v.sessions() as db:assert db.get(Intent,backlog_id).status=='PENDING' and db.get(Intent,backlog_id).attempts==0
+
+
+@pytest.mark.parametrize('expiry',['','bad','2020-01-01T00:00:00Z','2099-01-01T00:00:00Z','2099-01-01T00:00:00'])
+def test_live_activation_invalid_expiry_never_claims(system,monkeypatch,expiry):
+    v=system;attach(v);pay(v)
+    monkeypatch.setattr(settings,'META_CONVERSIONS_LIVE_SEND_ENABLED',True)
+    monkeypatch.setattr(settings,'META_CONVERSIONS_ACTIVATION_EXPIRES_AT',expiry)
+    assert not worker.tick(v.sessions,lambda *a:pytest.fail('Invalid activation sent'))
+    with v.sessions() as db:assert db.query(Intent).one().attempts==0
+
+
+def test_missing_approved_order_never_claims_live_queue(system,monkeypatch):
+    v=system;attach(v);pay(v)
+    monkeypatch.setattr(settings,'META_CONVERSIONS_LIVE_SEND_ENABLED',True)
+    monkeypatch.setattr(settings,'META_CONVERSIONS_ACTIVATION_ORDER_ID',0)
+    assert not worker.tick(v.sessions,lambda *a:pytest.fail('Unscoped live queue'))
+    with v.sessions() as db:assert db.query(Intent).one().attempts==0
+
+
+def test_expiry_change_after_validation_fences_claim_without_http(system,monkeypatch):
+    v=system;attach(v);pay(v)
+    monkeypatch.setattr(settings,'META_CONVERSIONS_LIVE_SEND_ENABLED',True)
+    monkeypatch.setattr(contract,'DOCUMENTATION_VERIFIED',True)
+    def validate(*args):
+        monkeypatch.setattr(settings,'META_CONVERSIONS_ACTIVATION_EXPIRES_AT','2020-01-01T00:00:00Z')
+        return True
+    monkeypatch.setattr(worker,'verified_configuration',validate)
+    assert worker.tick(v.sessions,lambda *a:pytest.fail('Expired approval submitted'))
+    with v.sessions() as db:
+        row=db.query(Intent).one();assert row.status=='REQUIRES_RECONCILIATION' and row.reason=='ACTIVATION_CHANGED_AFTER_CLAIM'
