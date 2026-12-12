@@ -21,9 +21,9 @@ def build(router,get_db,admin,csrf,body,response):
         gate(db)
         if not 0<=offset<=10000:raise HTTPException(422,'Invalid history page')
         from meta_phase2_models import MetaReadinessEvidence as Evidence
-        query=db.query(Evidence).filter(Evidence.kind.in_([service.POLICY,service.SHARING,service.OWNER,service.OPTOUT,service.AUTH]))
+        query=db.query(Evidence).filter(Evidence.kind.in_([service.POLICY,service.SHARING,service.OWNER,service.OPTOUT,service.AUTH,'CAPI_DUAL_REPORTING_RISK','CAPI_PROSPECTIVE_AUTHORIZATION']))
         if order_id is not None:query=query.filter(Evidence.data['order_id'].as_integer()==order_id)
-        else:query=query.filter(Evidence.kind==service.POLICY)
+        else:query=query.filter(Evidence.kind.in_([service.POLICY,'CAPI_PROSPECTIVE_AUTHORIZATION']))
         records=query.order_by(Evidence.id.desc()).offset(offset).limit(50).all()
         return response({'total':query.count(),'offset':offset,'scope':'Private immutable administrator evidence; not a sending authorization','rows':[{'id':row.id,'kind':row.kind,'actor_id':row.actor_id,'at':row.created_at.isoformat()+'Z','data':row.data} for row in records]})
     @router.post('/api/meta-intelligence/capi-readiness/review')
