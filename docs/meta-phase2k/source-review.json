@@ -1,0 +1,38 @@
+[
+  {
+    "name": "business-messaging",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/business-messaging/",
+    "final_url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/business-messaging/",
+    "http_status": 200,
+    "sha256": "cf42d301ad5b00121008791a8cf28c25e5295f49c3cb5effe56c642b9c834dcd",
+    "bytes": 31125,
+    "retrieved_at": "2026-12-12T14:24:02.356534+00:00"
+  },
+  {
+    "name": "platform",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/set-up-conversions-api-as-a-platform",
+    "final_url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/set-up-conversions-api-as-a-platform",
+    "http_status": 200,
+    "sha256": "eb91f6cc2a868d500bb43b9032ce5aebbe0403fa91bc23010408be8607a25c49",
+    "bytes": 13068,
+    "retrieved_at": "2026-12-12T14:24:03.129831+00:00"
+  },
+  {
+    "name": "parameters",
+    "url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/main-body",
+    "final_url": "https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/main-body",
+    "http_status": 200,
+    "sha256": "559a73e51f73447c21fd1296baa3d43eee79329b7d85fefed4e42c6237497e7b",
+    "bytes": 832,
+    "retrieved_at": "2026-12-12T14:24:03.765505+00:00"
+  },
+  {
+    "name": "shopify-sharing",
+    "url": "https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing",
+    "final_url": "https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing",
+    "http_status": 200,
+    "sha256": "6e906fc8423f47fd3bdcb10ebf8ec60a617444f97411cd21aa8af7641fb0a4bc",
+    "bytes": 84429,
+    "retrieved_at": "2026-12-12T14:24:04.768834+00:00"
+  }
+]

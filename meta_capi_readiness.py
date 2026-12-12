@@ -42,7 +42,7 @@ def contract_evidence():
         'deduplication':'Guide says Meta does not assist business-messaging deduplication; local order uniqueness remains required',
     }
     unresolved=['FIRST_PARTY_PARTNER_AGENT_UNVERIFIED','WHATSAPP_TEST_METHOD_UNVERIFIED','OPTIONAL_EVENT_ID_ORDER_ID_UNVERIFIED','MESSAGING_RETRY_CONTRACT_UNVERIFIED']
-    return {'verified':bool(client.reviewed_contract()),'guide_sha256':client.OFFICIAL_CONTRACT_SHA256,'source':'Current official WhatsApp guide, Graph dataset reference and linked server/custom parameters; retrieval hashes under docs/meta-phase2h','review_date':'2026-12-06','guide_supported_claims':claims,'unresolved_requirements':unresolved,'test_method_verified':bool(controlled_method()),'test_event_measurement_effect':'Official using-the-api reference says test_event_code events are used for targeting and ads measurement; not a harmless sandbox','website_capi_is_not_whatsapp_proof':True}
+    return {'verified':bool(client.reviewed_contract()),'guide_sha256':client.OFFICIAL_CONTRACT_SHA256,'source':'Retained official guide and linked parameters; source hashes under docs/meta-phase2h and docs/meta-phase2j. Administrator Meta response provenance remains unverified.','review_date':'2026-12-12','guide_supported_claims':claims,'unresolved_requirements':unresolved,'mandatory_submission_blockers':[] if client.reviewed_contract() else ['FIRST_PARTY_PARTNER_AGENT_UNVERIFIED'],'optional_capabilities_not_required_for_minimal_genuine_purchase':['test_event_code','event_id','order_id'],'replay_guarantee_not_assumed':True,'test_method_verified':bool(controlled_method()),'test_event_measurement_effect':'Official using-the-api reference says test_event_code events are used for targeting and ads measurement; not a harmless sandbox','website_capi_is_not_whatsapp_proof':True}
 
 def rows(db,kind,binding):return db.query(Evidence).filter_by(kind=kind,binding=binding).order_by(Evidence.id.desc())
 def asset_binding(db):return verification.binding(phase2.config(db))
@@ -92,7 +92,9 @@ def duplicate_ownership(db,order):
     mirrored=bool(order.shopify_order_id or order.shopify_draft_order_id)
     # No independently verified selective exclusion of native Shopify CAPI exists.
     approved=owner=='CRM_WHATSAPP' and not mirrored and bool(review and review.data.get('decision')=='CRM_WHATSAPP' and review.data.get('not_previously_reported') is True)
-    return {'verified':approved,'owner':owner,'evidence_id':review.id if review else 0,'shopify_mirrored':mirrored,'native_selective_exclusion':'UNVERIFIED','last_verified_at':review.created_at.isoformat()+'Z' if review else None}
+    from meta_dual_reporting import state as dual_state
+    dual=dual_state(db,order)
+    return {'dual_reporting':dual,'reporting_authorized':approved or dual['commercial_acceptance_verified'],'exclusive_ownership_verified':approved,'verified':approved,'owner':owner,'evidence_id':review.id if review else 0,'shopify_mirrored':mirrored,'native_selective_exclusion':'UNVERIFIED','last_verified_at':review.created_at.isoformat()+'Z' if review else None}
 
 def reference(value,minimum=30):
     value=phase2.reason(value,minimum)
@@ -106,6 +108,12 @@ def lock_reviews(db):
     return p
 
 def save_review(db,user,p):
+    if isinstance(p,dict) and p.get('action')=='prospective-rollout':
+        from meta_prospective_authorization import save
+        return save(db,user,p)
+    if isinstance(p,dict) and p.get('action')=='dual-reporting-risk':
+        from meta_dual_reporting import save
+        return save(db,user,p)
     if user.role!='ADMIN' or not user.is_active:raise HTTPException(403,'Administrator required')
     if not isinstance(p,dict):raise HTTPException(422,'Exact review object required')
     action=p.get('action');allowed={'action','expected_id','reference','confirmation','decision'}
@@ -160,7 +168,7 @@ def save_review(db,user,p):
     return record
 
 
-def preflight(db,order_id,*,state=None):
+def preflight(db,order_id,*,state=None,claim=None):
     order=db.get(SalesOrder,order_id)
     if not order:raise HTTPException(404,'Order not found')
     state=state or phase2.readiness(db);blocks=list(state['blockers']);blocks=[b for b in blocks if b not in {'SHOPIFY_DUPLICATE_OWNERSHIP_UNVERIFIED','NARROW_OWNERSHIP_REVIEW_SCOPE'}]
@@ -205,7 +213,7 @@ def preflight(db,order_id,*,state=None):
         agreement=scope_review(db,SHARING,order)
         if not agreement or agreement.data.get('consent_scope_version')!=SCOPE_VERSION:block('V2_CUSTOMER_PERMISSION_REQUIRED')
     ownership=duplicate_ownership(db,order)
-    if not ownership['verified']:block('SHOPIFY_DUPLICATE_OWNERSHIP_UNVERIFIED')
+    if not ownership['reporting_authorized']:block('SHOPIFY_DUPLICATE_OWNERSHIP_UNVERIFIED')
     from customer_lifecycle import purchase
     financial,error=purchase(db,order)
     if error:block(error)
@@ -215,7 +223,8 @@ def preflight(db,order_id,*,state=None):
     if not intent:block('ORIGINAL_PURCHASE_INTENT_REQUIRED')
     else:
         if intent.id!=__import__('meta_intelligence_service').stable_id(order.id):block('PURCHASE_IDENTITY_MISMATCH')
-        if intent.status in {'PROCESSING','ACCEPTED_BY_API','REQUIRES_RECONCILIATION','FAILED_PERMANENT','SUPPRESSED','EXPIRED'}:block('PRIOR_ACCEPTED_UNCERTAIN_OR_TERMINAL_EVENT')
+        own_claim=bool(intent.status=='PROCESSING' and intent.attempts==1 and intent.processing_at and claim==(intent.id,intent.attempts,intent.processing_at.isoformat()))
+        if intent.status in {'PROCESSING','ACCEPTED_BY_API','REQUIRES_RECONCILIATION','FAILED_PERMANENT','SUPPRESSED','EXPIRED'} and not own_claim:block('PRIOR_ACCEPTED_UNCERTAIN_OR_TERMINAL_EVENT')
         if db.query(Attempt.id).filter(Attempt.intent_id==intent.id,Attempt.outcome.in_(['ACCEPTED_BY_API','REQUIRES_RECONCILIATION'])).first():block('PRIOR_ACCEPTED_OR_UNCERTAIN_ATTEMPT')
         if intent.event_time>now():block('FUTURE_PURCHASE_EVENT')
         if click and intent.event_time<click.occurred_at:block('PURCHASE_PRECEDES_REFERRAL')
@@ -242,9 +251,11 @@ def preflight(db,order_id,*,state=None):
     result['investigation']=explain_order(db,order,result)
     result['purchase_checklist']=checklist(result)
     permission=result['investigation']['permission'];capture=result['investigation']['attribution']['selected_capture']
-    result['readiness_distinctions']={'permission_recorded':permission['record_count']>0,'permission_currently_verified':permission['verified'],'advertisement_referral_available':capture['capture_present'],'purchase_attribution_verified':signed,'shopify_ownership_verified':ownership['verified'],'eligible_except_external_contract':bool(blocks) and set(blocks)<=__import__('meta_phase2i_diagnostics').CONTRACT_BLOCKS,'fully_eligible_for_transmission':result['live_ready']}
+    result['readiness_distinctions']={'permission_recorded':permission['record_count']>0,'permission_currently_verified':permission['verified'],'advertisement_referral_available':capture['capture_present'],'purchase_attribution_verified':signed,'shopify_ownership_verified':ownership['verified'],'dual_reporting_risk_authorized':ownership['dual_reporting']['commercial_acceptance_verified'],'eligible_except_external_contract':bool(blocks) and set(blocks)<=__import__('meta_phase2i_diagnostics').CONTRACT_BLOCKS,'fully_eligible_for_transmission':result['live_ready']}
     result['activation_scope']=client.activation_scope()
-    result['live_ready']=result['live_ready'] and client.activation_allows(order.id)
+    import meta_prospective_authorization as prospective
+    result['prospective_authorization']=prospective.state(db)
+    result['live_ready']=result['live_ready'] and (client.activation_allows(order.id) or prospective.allows(db,order))
     result['readiness_distinctions']['fully_eligible_for_transmission']=result['live_ready']
     result['digest']=verification.sign({'view':result,'private_snapshot':snapshot,'asset_binding':asset_binding(db),'canonical_scope':scope_binding(db,order),'intent_id':intent.id if intent else None})
     return result
@@ -289,12 +300,12 @@ def workspace(db):
     item('ad_account_association',state['ad_account_association']['verified'],'Existing administrator association evidence',['Ad account/dataset association review required'],'Review exact association evidence',state['ad_account_association'].get('reviewed_at'),'Re-review on integration asset or ownership change')
     item('official_contract',contract['verified'],contract['source'],contract['unresolved_requirements'],'Obtain missing official WhatsApp-specific source evidence; code review required',contract['review_date'])
     item('privacy_policy',policy['verified'],'Structured versioned administrator policy evidence',['Privacy notice, purpose, legal basis, permissions, minimization, opt-outs, expiry and revocation review required'],'Review structured CAPI privacy policy; do not reuse marketing opt-in',policy['last_verified_at'],policy['expires_at'])
-    item('reporting_ownership',False,'Per-order immutable reporting ownership and duplicate assessment',['Per-order review; native selective Shopify exclusion remains unverified'],'Inspect one purchase; mirrored or uncertain orders stay blocked')
+    item('reporting_authorization',False,'Per-order exclusive ownership OR separate administrator commercial dual-reporting risk review',['Current per-order reporting decision required; commercial acceptance is not Meta platform permission'],'Review the selected purchase. Mirroring remains blocked without a separate current risk authorization; uncertain financial/sync state is never waived.')
     items[-1]['status']='PER_PURCHASE_REVIEW'
     item('controlled_test',bool(summary['controlled_ready_in_examined_scope']),'Verified WhatsApp-specific safe test contract',['No verified safe official testing method'],'Obtain official test procedure and measurement implications before separate authorization')
     item('live_sending',bool(summary['live_ready_in_examined_scope']),'Existing environment kill switch plus all evidence gates',['Expiring exact-order approval and all existing evidence gates required'],'Keep live sending disabled until separately approved exact-order activation; historical backfill stays disabled')
     item('genuine_purchase_candidates',bool(summary['eligible_count']),'Read-only signed attribution/finance/privacy/ownership preflight',['Resolve each candidate blocker; no historical capture fabrication'],'Inspect one genuine purchase, not an advertising payment')
-    return {'activation_scope':client.activation_scope(),'candidate_summary':summary,'checklist':items,'assets':{k:(('***'+str(cfg[k])[-4:]) if k=='api_number' else cfg[k]) for k in verification.IDS+('page_id','api_number') if cfg.get(k)},'privacy':policy,'contract':contract,'blockers':sorted(set(state['blockers']+(['OFFICIAL_WHATSAPP_TEST_METHOD_UNVERIFIED'] if not controlled_method() else []))),'controlled_test_ready':bool(summary['controlled_ready_in_examined_scope']),'live_ready':bool(summary['live_ready_in_examined_scope']),'automatic_connection_verification':{'enabled':settings.META_CAPI_AUTO_VERIFY_ENABLED,'interval_hours':settings.META_CAPI_AUTO_VERIFY_INTERVAL_HOURS},'database_write_count':0,'external_api_requests':0}
+    return {'prospective_authorization':__import__('meta_prospective_authorization').state(db),'activation_scope':client.activation_scope(),'candidate_summary':summary,'checklist':items,'assets':{k:(('***'+str(cfg[k])[-4:]) if k=='api_number' else cfg[k]) for k in verification.IDS+('page_id','api_number') if cfg.get(k)},'privacy':policy,'contract':contract,'blockers':sorted(set(state['blockers'])),'controlled_test_ready':bool(summary['controlled_ready_in_examined_scope']),'live_ready':bool(summary['live_ready_in_examined_scope']),'automatic_connection_verification':{'enabled':settings.META_CAPI_AUTO_VERIFY_ENABLED,'interval_hours':settings.META_CAPI_AUTO_VERIFY_INTERVAL_HOURS},'database_write_count':0,'external_api_requests':0}
 
 
 def candidate_summary(db,*,state=None):

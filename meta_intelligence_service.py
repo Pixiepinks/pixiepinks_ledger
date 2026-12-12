@@ -111,7 +111,9 @@ def eligibility(db,order):
     # Merchant Pixel/server-side ownership cannot be established from CRM alone.
     if order.shopify_order_id or order.shopify_draft_order_id:
         import meta_phase2_service
-        if meta_phase2_service.ownership(db,order)!='CRM_WHATSAPP':return None,'CROSS_CHANNEL_DUPLICATE_RISK'
+        if meta_phase2_service.ownership(db,order)!='CRM_WHATSAPP':
+            from meta_dual_reporting import state as dual_state
+            if not dual_state(db,order)['commercial_acceptance_verified']:return None,'CROSS_CHANNEL_DUPLICATE_RISK'
     return {'order_id':order.id,'opportunity_id':o.id,'reference':order.internal_order_number,
         'value':str(data['net']),'currency':order.currency,'referral_id':click.id,
         'ad_id':click.data.get('source_id'),'waba_id':click.waba_id,'phone_id':click.phone_id,

@@ -44,6 +44,8 @@ def validate(db):
         from meta_phase2i1_diagnostics import summary as phase2i1_summary
         result['phase2i1']=phase2i1_summary(db)
         from meta_conversions_client import activation_scope
+        from meta_production_monitor import summary as production_summary
+        result['phase2k']=production_summary(db)
         result['phase2j']={'activation':activation_scope(),'live_send_enabled':__import__('settings').settings.META_CONVERSIONS_LIVE_SEND_ENABLED,'historical_backfill_enabled':__import__('settings').settings.META_CONVERSIONS_HISTORICAL_BACKFILL_ENABLED,'database_write_count':0,'external_api_requests':0}
         result['final_readiness']={key:work[key] for key in ['candidate_summary','checklist','contract','privacy','blockers','controlled_test_ready','live_ready']}
         result['accepted_attempts']=db.query(Attempt).filter_by(outcome='ACCEPTED_BY_API').count()
