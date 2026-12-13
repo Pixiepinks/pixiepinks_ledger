@@ -15,6 +15,30 @@
     <button type="submit">Save preferences</button><button type="button" id="sound-enable">Enable sound in this open CRM</button>
   </form>
   <p>Android controls lock-screen sound and vibration. Silent mode, Do Not Disturb, Chrome restrictions, notification categories and battery optimization can suppress alerts. Custom lock-screen sounds are not provided. Keep Chrome background activity allowed.</p>
+  <form id="smart-voice-preferences" class="smart-voice-settings">
+    <h3>Smart Voice Notifications</h3>
+    <p id="smart-voice-status" role="status">Checking browser voice support…</p>
+    <label><input type="checkbox" name="enabled"> Enable voice notifications for my account</label>
+    <label>Announcement name<input name="preferred_name" maxlength="60" autocomplete="given-name"></label>
+    <label>Language<select name="language"><option value="en">English</option><option value="si">සිංහල / Sinhala</option></select></label>
+    <label>System voice<select name="voice"><option value="">Automatic: prefer local voice</option></select></label>
+    <p id="smart-voice-disclosure">Voice availability depends on your device. Remote voices use generic alerts only.</p>
+    <label>Volume<input type="range" name="volume" min="0" max="1" step="0.1"></label>
+    <label>Speaking speed<input type="range" name="rate" min="0.5" max="2" step="0.1"></label>
+    <label>Pitch<input type="range" name="pitch" min="0" max="2" step="0.1"></label>
+    <label><input type="checkbox" name="customer"> Announce customer name</label>
+    <label><input type="checkbox" name="advertisement"> Announce current advertisement referral</label>
+    <label><input type="checkbox" name="subsequent"> Announce grouped subsequent messages</label>
+    <label><input type="checkbox" name="suppress_open"> Suppress the conversation I am viewing</label>
+    <label>Grouping interval (seconds)<input type="number" name="grouping_seconds" min="5" max="120" required></label>
+    <label><input type="checkbox" name="quiet"> Enable quiet hours (equal start and end means all day)</label>
+    <label>Quiet hours start<input type="time" name="quiet_start" required></label>
+    <label>Quiet hours end<input type="time" name="quiet_end" required></label>
+    <label>Quiet hours timezone<input name="timezone" placeholder="Asia/Colombo" required></label>
+    <div class="notification-actions"><button type="submit">Save voice preferences</button><button type="button" id="smart-voice-test">Test voice and activate this tab</button></div>
+    <p>After enabling and saving, tap the speaker or test button in each browser tab you want to activate. Only one activated tab speaks. Names are used only with voices reported as on-device. No message contents are spoken.</p>
+    <p>Background and minimized playback depends on the browser and operating system. Voice cannot work when the app is closed, the device sleeps or execution is suspended. Android and PWA playback need real-device verification. Ordinary sound, push and visual alerts remain available.</p>
+  </form>
   <h3>Registered devices</h3><div id="notification-devices"></div>
   {% if notification_manager %}
   <form id="notification-controls"><h3>Inbox team and escalation</h3>

@@ -84,6 +84,33 @@ def build_router(get_db, require_user, csrf, csrf_token, templates):
                 'current': d.browser_hash == service.digest(request.cookies.get(COOKIE, '')),
                 'updated_at': d.updated_at.isoformat() + 'Z', 'status': d.last_status} for d in devices]}
 
+    @router.get('/crm/notifications/api/voice')
+    def voice_state(request: Request, response: Response, after: int | None = None, db=Depends(get_db), user=Depends(require_user)):
+        import smart_voice_notifications as voice
+        staff(user); response.headers['Cache-Control'] = 'private, no-store'
+        if after is not None and after < 0: raise HTTPException(422, 'Invalid cursor')
+        return {**voice.feed(db, user, after), 'csrf_token': csrf_token(request)}
+
+    @router.get('/crm/notifications/api/voice/event/{notice_id}')
+    def voice_event(notice_id: int, response: Response, db=Depends(get_db), user=Depends(require_user)):
+        import smart_voice_notifications as voice
+        staff(user); response.headers['Cache-Control'] = 'private, no-store'
+        row = voice.query(db, user).filter(Notice.id == notice_id).first() if voice.enabled() and voice.preferences(db, user)['enabled'] else None
+        result = voice.descriptor(db, user, row) if row else None
+        if result is None: raise HTTPException(404, 'Voice event unavailable')
+        return result
+
+    @router.post('/crm/notifications/api/voice/preferences')
+    async def voice_preferences(request: Request, db=Depends(get_db), user=Depends(require_user)):
+        import smart_voice_notifications as voice
+        staff(user); data = voice.validate(await body(request))
+        row = db.get(Preference, user.id)
+        if row is None:
+            row = Preference(user_id=user.id); db.add(row)
+        row.voice_settings = {**(row.voice_settings or {}), **data}
+        db.commit()
+        return {'preferences': voice.preferences(db, user)}
+
     @router.post('/crm/notifications/api/preferences')
     async def preferences(request: Request, db=Depends(get_db), user=Depends(require_user)):
         staff(user); data = await body(request)
