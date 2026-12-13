@@ -11,6 +11,7 @@ class StaffNotificationPreference(Base):
     assignments = Column(Boolean, nullable=False, default=True)
     reminders = Column(Boolean, nullable=False, default=True)
     sound = Column(Boolean, nullable=False, default=False)
+    voice_settings = Column(JSON, nullable=True)
 
 
 class StaffNotificationControl(Base):
