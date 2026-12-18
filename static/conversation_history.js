@@ -1,10 +1,11 @@
 "use strict";
 /* One contiguous reading window, plus the latest poll retained for the return trip. */
-window.createConversationHistory = ({messages, selected, viewer, api, render, revoked, formatTime}) => {
+window.createConversationHistory = ({flags, messages, selected, viewer, api, render, revoked, formatTime}) => {
   const el = name => document.getElementById("history-" + name);
   const dialog = el("dialog"), query = el("query"), type = el("type"), results = el("results");
   const older = el("older"), newer = el("newer"), latest = el("latest"), more = el("more");
   const MAX = 300;
+  let total = null;
   let notice = "", modalRequest = null;
   let rows = [], live = [], liveInfo = {}, hasOlder = false, hasNewer = false;
   let pageRequest, searchRequest, timer, resultCursor, failed, incoming = false;
@@ -19,11 +20,13 @@ window.createConversationHistory = ({messages, selected, viewer, api, render, re
   };
   function controls() {
     const reviewing = hasNewer || !nearBottom() || incoming;
-    older.hidden = !hasOlder;
+    el("count").textContent = flags.pagination && rows.length
+      ? rows.length + (total == null ? " loaded" : " / " + total) : "";
+    older.hidden = !flags.pagination || !hasOlder;
     older.disabled = newer.disabled = !!pageRequest;
     older.textContent = failed === "before" ? "Retry older messages" : "Load older messages";
     newer.textContent = failed === "after" ? "Retry newer" : "Newer ↓";
-    newer.hidden = !hasNewer;
+    newer.hidden = !flags.pagination || !hasNewer;
     latest.hidden = !reviewing;
     latest.textContent = incoming ? "New messages ↓" : "Jump to latest ↓";
     el("status").textContent = pageRequest ? "Loading…" :
@@ -48,6 +51,7 @@ window.createConversationHistory = ({messages, selected, viewer, api, render, re
     query.value = type.value = el("date").value = el("feedback").textContent = "";
     resultCursor = null;
     more.hidden = true;
+    total = null;
     rows = []; live = []; liveInfo = {};
     hasOlder = hasNewer = incoming = false;
     controls();
@@ -65,6 +69,11 @@ window.createConversationHistory = ({messages, selected, viewer, api, render, re
 
   function poll(fresh, info) {
     const changed = live.length && fresh.at(-1)?.id !== live.at(-1)?.id;
+    if (info?.total != null) total = info.total;
+    else if (changed && total != null) {
+      const overlap = fresh.findIndex(m => m.id === live.at(-1)?.id);
+      total = overlap < 0 ? null : total + fresh.length - overlap - 1;
+    }
     live = fresh;
     liveInfo = info || {};
     if (rows.length && (pageRequest || hasNewer || !nearBottom() || incoming)) {
@@ -171,7 +180,7 @@ window.createConversationHistory = ({messages, selected, viewer, api, render, re
     const up = messages.scrollTop < previous;
     previous = messages.scrollTop;
     controls();
-    if (pageRequest || failed || dialog.open) return;
+    if (!flags.pagination || pageRequest || failed || dialog.open) return;
     if (up && messages.scrollTop < 100 && hasOlder) older.click();
     else if (!up && nearBottom() && hasNewer) newer.click();
   }, {passive: true});
@@ -230,8 +239,8 @@ window.createConversationHistory = ({messages, selected, viewer, api, render, re
   }
   el("open").onclick = () => {
     dialog.showModal();
-    if (!results.children.length) el("feedback").textContent = "Search all messages or choose a media type.";
-    query.focus();
+    if (!results.children.length) el("feedback").textContent = flags.search ? "Search this conversation." : flags.media ? "Choose a media type." : "Choose a Colombo date.";
+    (flags.search ? query : flags.media ? type : el("date")).focus();
   };
   el("close").onclick = () => dialog.close();
   dialog.addEventListener("close", () => {

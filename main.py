@@ -42,6 +42,8 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from settings import settings
+import history_identity
+from conversation_history import Window, history_flags, VOICE
 from database import SessionLocal, engine
 from finance_reporting import income_statement_totals
 from zoneinfo import ZoneInfo
@@ -538,10 +540,7 @@ def _incoming_media_metadata(message: dict) -> dict | None:
 
 def _normalize_whatsapp_phone(value: str) -> str:
     """Use Meta's digit-only canonical form for stable conversation identity."""
-    digits = re.sub(r"\D", "", value or "")
-    if digits.startswith("0") and len(digits) == 10:
-        digits = "94" + digits[1:]
-    return digits
+    return history_identity.normalize_whatsapp_phone(value)
 
 
 def _conversation_for_phone(db: Session, phone: str) -> WhatsAppConversation | None:
@@ -2317,7 +2316,7 @@ def whatsapp_inbox(request: Request, conversation: int | None = None, edit_order
     _csrf_token(request)  # Persist the session token before inbox polling begins.
     unread = conversation_access.unread(db,user)
     return templates.TemplateResponse("whatsapp_inbox.html", {
-        "request": request, "initial_conversation_id": conversation, "unread_whatsapp": unread,
+        "request": request, "history_flags": history_flags(), "initial_conversation_id": conversation, "unread_whatsapp": unread,
         "page_title": "WhatsApp Inbox", "user": user, "edit_order_id": edit_order,
         'assignment_csrf':_csrf_token(request),
         'inbox_filter_statuses':[(value,LEAD_STATUS_LABELS.get(value,value.replace('_',' '))) for value in LEAD_STATUSES],
@@ -2460,11 +2459,14 @@ def whatsapp_customer_panel(conversation_id:int,response:Response,db:Session=Dep
 def whatsapp_history_search(conversation_id: int, request: Request, response: Response,
                             media: str = "", before: str | None = None, limit: int = 25,
                             db: Session = Depends(get_db), user: User = Depends(require_user)):
-    from conversation_history import Window
     response.headers["Cache-Control"] = "private, no-store"
     conversation = conversation_access.require_visible(db, user, conversation_id)
     # Keep private search text out of URLs, referrers and access logs.
-    result = Window(db, conversation).search(request.headers.get("X-History-Query", ""), media, before, limit)
+    term = request.headers.get("X-History-Query", "")
+    flags = history_flags()
+    if (media and not flags["media"]) or ((term or not media) and not flags["search"]):
+        raise HTTPException(404, "History feature unavailable")
+    result = Window(db, conversation).search(term, media, before, limit)
     return {"viewer_id": user.id, **result}
 
 
@@ -2472,12 +2474,18 @@ def whatsapp_history_search(conversation_id: int, request: Request, response: Re
 def whatsapp_conversation_detail(conversation_id: int, response: Response, limit: int = 100,
                                  around_message_id: int | None = None, before: str | None = None,
                                  after: str | None = None, on_date: str | None = None,
+                                 include_total: bool = False,
                                  db: Session = Depends(get_db), user: User = Depends(require_user)):
-    from conversation_history import Window
     response.headers["Cache-Control"] = "private, no-store"
     conversation = conversation_access.require_visible(db, user, conversation_id)
+    flags = history_flags()
+    if ((before is not None or after is not None or include_total) and not flags["pagination"]
+            or on_date is not None and not flags["date"]):
+        raise HTTPException(404, "History feature unavailable")
     window = Window(db, conversation)
     messages, history = window.page(limit, before, after, around_message_id, on_date)
+    if include_total:
+        history["total"] = window.query.count()
     referrals_by_message = {}
     inbound_ids = [message.id for message in messages if message.direction == "inbound"]
     if inbound_ids:
@@ -2533,23 +2541,32 @@ def whatsapp_conversation_detail(conversation_id: int, response: Response, limit
     from media_delivery_status import MediaDeliveryStatus, failure as media_failure
     media_failures = {r.message_id: media_failure(r) for r in db.query(MediaDeliveryStatus).filter(
         MediaDeliveryStatus.message_id.in_([m.id for m in messages]), MediaDeliveryStatus.status == 'failed').all()}
+    def voice_player(row):
+        if not row.media_id or not flags["media"]:
+            return bool(row.media_id)
+        if attachments_by_message.get(row.id):
+            return any(a["type"] == "audio" for a in attachments_by_message[row.id])
+        mime = (row.media_mime_type or "").lower()
+        return mime.startswith("audio/") or (
+            not mime.startswith(("image/", "video/", "application/", "text/")) and row.response_kind in VOICE)
+
     message_data = [{
-        "cursor": window.cursor(item), "id": item.id,
+        **({"cursor": window.cursor(item)} if flags["pagination"] else {}), "id": item.id,
         "direction": item.direction, "text": item.message_text,
         "source": item.response_kind or ("customer" if item.direction == "inbound" else "ai"),
         "status": item.send_status or ("received" if item.direction == "inbound" else "sent"),
         "delivery_failure": media_failures.get(item.id) if item.send_status == "failed" else None,
         "timestamp": _inbox_utc_timestamp(item.created_at),
-        "message_type": "audio" if item.media_id else "text",
+        "message_type": "audio" if voice_player(item) else "text",
         "duration_seconds": item.media_duration_seconds,
         "media_url": (f"/crm/whatsapp/api/conversations/{conversation.id}/messages/{item.id}/media"
-                      if item.media_id else None),
+                      if voice_player(item) else None),
         "attachments": attachments_by_message.get(item.id, []),
         "referral": referrals_by_message.get(item.id),
         "reply_context": replies_by_message.get(item.id),
         "interactive_buttons": buttons_by_provider.get(item.whatsapp_message_id, []),
         "template_preview": reminder_templates.get(item.whatsapp_message_id),
-        "can_reply": bool(item.whatsapp_message_id and item.whatsapp_message_id.strip()),
+        "can_reply": item.phone_number == conversation.phone_number and bool(item.whatsapp_message_id and item.whatsapp_message_id.strip()),
         "product": ({"title": item.product_title, "variant": item.variant_title,
                      "sku": item.product_sku, "price": float(item.product_price),
                      "currency": item.product_currency or "LKR", "image": item.product_image_url,
@@ -2586,7 +2603,9 @@ def whatsapp_conversation_detail(conversation_id: int, response: Response, limit
     }
     import conversation_work_service
     return {"viewer_id":user.id,"conversation": {**_conversation_payload(db, conversation),"work":conversation_work_service.snapshots(db,[conversation])[conversation.id],
-                             "phone_country": phone_country(conversation.phone_number)}, "messages": message_data, "history": history,
+                             "phone_country": phone_country(conversation.phone_number)}, "messages": message_data,
+                             **({"history": history} if flags["pagination"] or on_date is not None
+                                or (around_message_id is not None and any(flags.values())) else {}),
             "courier_enabled":settings.COURIER_DISPATCH_ENABLED,"order": order_data, "sales_order": sales_order_data}
 
 
@@ -2600,7 +2619,7 @@ def whatsapp_referral_preview(conversation_id: int, message_id: int, referral_id
                    WhatsAppMessageReferral.thumbnail_url).join(
         WhatsAppConversationMessage, WhatsAppMessageReferral.message_id == WhatsAppConversationMessage.id
     ).filter(WhatsAppMessageReferral.id == referral_id, WhatsAppConversationMessage.id == message_id,
-             WhatsAppConversationMessage.phone_number == conversation.phone_number,
+             history_identity.scope(db, conversation),
              WhatsAppConversationMessage.direction == 'inbound').one_or_none()
     candidate = preview_candidate(row._mapping) if row else None
     if not candidate or (v is not None and v != _referral_preview_tag(candidate[0])):
@@ -2633,7 +2652,7 @@ def whatsapp_attachment_media(conversation_id: int, message_id: int, attachment_
     ).filter(
         WhatsAppMessageAttachment.id == attachment_id,
         WhatsAppConversationMessage.id == message_id,
-        WhatsAppConversationMessage.phone_number == conversation.phone_number,
+        history_identity.scope(db, conversation),
     ).one_or_none()
     if attachment is None:
         raise HTTPException(status_code=404, detail="Attachment not found")
@@ -2712,8 +2731,8 @@ def whatsapp_message_media(conversation_id: int, message_id: int, request: Reque
     if settings.WHATSAPP_MEDIA_ARCHIVE_ENABLED and settings.WHATSAPP_MEDIA_ARCHIVE_PLAYBACK_ENABLED:
         conversation_access.require_visible(db, user, conversation_id)
     conversation = _get_conversation(db, conversation_id)
-    message = db.query(WhatsAppConversationMessage).filter_by(
-        id=message_id, phone_number=conversation.phone_number
+    message = db.query(WhatsAppConversationMessage).filter(
+        WhatsAppConversationMessage.id == message_id, history_identity.scope(db, conversation)
     ).one_or_none()
     if message is None or not message.media_id:
         raise HTTPException(status_code=404, detail="Audio message not found")

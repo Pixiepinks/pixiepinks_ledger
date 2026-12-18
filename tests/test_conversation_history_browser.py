@@ -6,11 +6,12 @@ from urllib.parse import urlsplit
 import pytest
 
 from models import WhatsAppConversationMessage as Message
-from test_conversation_history import seed
+from test_conversation_history import seed, enable_history
 from test_whatsapp_quick_messages import inbox
 
 
-def test_history_reading_search_latest_and_switch(inbox):
+def test_history_reading_search_latest_and_switch(inbox, monkeypatch):
+    enable_history(monkeypatch)
     pw = pytest.importorskip("playwright.sync_api")
     chrome = shutil.which("chromium")
     if not chrome:
@@ -67,6 +68,7 @@ def test_history_reading_search_latest_and_switch(inbox):
             position = anchor.bounding_box()["y"]
             page.locator("#history-older").click()
             pw.expect(rows).to_have_count(175)
+            pw.expect(page.locator("#history-count")).to_have_text("175 / 550")
             assert abs(rows.nth(75).bounding_box()["y"] - position) < 3 and len(pages) == 2
             for n in (250, 300):
                 messages.evaluate("node => node.scrollTop = 10")
@@ -87,6 +89,9 @@ def test_history_reading_search_latest_and_switch(inbox):
             pw.expect(rows.first).to_have_attribute("data-message-id", str(keys[0]))
             pw.expect(page.locator("#history-status")).to_have_text("Beginning of conversation")
             assert not media
+            messages.evaluate("node => node.scrollTop = node.scrollHeight")
+            pw.expect(rows).to_have_count(116)
+            assert rows.evaluate_all("items => items.map(x => Number(x.dataset.messageId))") == keys[:116]
             page.set_viewport_size({"width": 360, "height": 780})
             page.locator("#history-open").click()
             page.locator("#history-query").fill("")
@@ -106,6 +111,28 @@ def test_history_reading_search_latest_and_switch(inbox):
             page.locator("#back-list").click()
             page.locator(f'[data-conversation-id="{ids[1]}"]').click()
             pw.expect(rows).to_have_count(0)
+            # Reload the same CRM build at each stage, including flag-only rollback.
+            from settings import settings
+            stages = {"PAGINATION": "older", "SEARCH": "query",
+                      "DATE_NAVIGATION": "date", "MEDIA_FILTER": "type"}
+            for stage in [*stages, None]:
+                for name in stages:
+                    monkeypatch.setattr(settings, f"WHATSAPP_HISTORY_{name}_ENABLED", name == stage)
+                page.goto(f"https://inbox.test/crm/whatsapp?conversation={ids[0]}")
+                pw.expect(rows).to_have_count(100)
+                if stage is None:
+                    pw.expect(page.locator(".history-tools")).to_have_count(0)
+                    break
+                if stage == "PAGINATION":
+                    pw.expect(page.locator("#history-open")).to_be_hidden()
+                else:
+                    page.locator("#history-open").click()
+                for name, field in stages.items():
+                    control = pw.expect(page.locator("#history-" + field))
+                    if name == stage:
+                        control.to_be_visible()
+                    else:
+                        control.to_be_hidden()
             assert not errors
         finally:
             browser.close()

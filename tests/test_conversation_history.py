@@ -18,7 +18,8 @@ def seed(factory, cid, count=450):
         return ids
 
 
-def test_page_walk_with_ties_new_arrival_and_removed_anchor(inbox):
+def test_page_walk_with_ties_new_arrival_and_removed_anchor(inbox, monkeypatch):
+    enable_history(monkeypatch)
     client, factory, ids, *_ = inbox
     url = f"/crm/whatsapp/api/conversations/{ids[0]}"
     assert not client.get(url).json()["history"]["has_older"]
@@ -45,7 +46,8 @@ def test_page_walk_with_ties_new_arrival_and_removed_anchor(inbox):
     assert client.get(url, params={"after": "bad", "on_date": "2026-09-16"}).status_code == 400
 
 
-def test_search_media_context_and_permissions(inbox):
+def test_search_media_context_and_permissions(inbox, monkeypatch):
+    enable_history(monkeypatch)
     client, factory, ids, _, login, _ = inbox
     keys = seed(factory, ids[0])
     url = f"/crm/whatsapp/api/conversations/{ids[0]}"
@@ -81,7 +83,8 @@ def test_search_media_context_and_permissions(inbox):
     assert client.get(url, params={"before": first["before_cursor"]}).status_code in (403, 404)
 
 
-def test_colombo_midnight(inbox):
+def test_colombo_midnight(inbox, monkeypatch):
+    enable_history(monkeypatch)
     client, factory, ids, *_ = inbox
     keys = seed(factory, ids[0], 3)
     with factory() as db:
@@ -93,3 +96,9 @@ def test_colombo_midnight(inbox):
         assert client.get(url + f"?on_date=2026-09-{day}").json()["history"]["target_id"] == key
     assert client.get(url + "?on_date=2026-09-17").json()["history"]["date_empty"]
     assert client.get(url + "?on_date=2026-09-31").status_code == 400
+
+
+def enable_history(monkeypatch):
+    from settings import settings
+    for name in ("PAGINATION", "SEARCH", "MEDIA_FILTER", "DATE_NAVIGATION"):
+        monkeypatch.setattr(settings, "WHATSAPP_HISTORY_" + name + "_ENABLED", True)

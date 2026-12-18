@@ -5,7 +5,8 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from itsdangerous import BadData, URLSafeSerializer
-from sqlalchemy import or_, tuple_
+from sqlalchemy import or_, tuple_, func, case
+from history_identity import scope
 
 from models import WhatsAppConversationMessage as Message, WhatsAppMessageAttachment as Attachment
 from settings import settings
@@ -17,10 +18,26 @@ VOICE = ("customer_audio", "staff_audio", "staff_saved_voice", "question_voice",
          "payment_voice", "monara_voice")
 
 
+def history_flags():
+    return dict(pagination=settings.WHATSAPP_HISTORY_PAGINATION_ENABLED,
+                search=settings.WHATSAPP_HISTORY_SEARCH_ENABLED,
+                date=settings.WHATSAPP_HISTORY_DATE_NAVIGATION_ENABLED,
+                media=settings.WHATSAPP_HISTORY_MEDIA_FILTER_ENABLED)
+
+
+def legacy_kind():
+    mime = func.lower(Message.media_mime_type)
+    return case((mime.like("image/%"), "image"), (mime.like("video/%"), "video"),
+                (mime.like("audio/%"), "audio"), (mime.like("application/%"), "document"),
+                (mime.like("text/%"), "document"), (Message.response_kind.in_(VOICE), "audio"),
+                (Message.media_id.isnot(None), "media"), (Message.product_title.isnot(None), "product"),
+                else_="text")
+
+
 class Window:
     def __init__(self, db, conversation):
         self.db = db
-        self.query = db.query(Message).filter(Message.phone_number == conversation.phone_number)
+        self.query = db.query(Message).filter(scope(db, conversation))
         self.signer = URLSafeSerializer(settings.SECRET_KEY, salt=f"history-v1:{conversation.id}")
 
     def cursor(self, row):
@@ -98,9 +115,7 @@ class Window:
         children = self.db.query(Attachment.id).filter(Attachment.message_id == Message.id)
         if media:
             match = children.filter(Attachment.media_type == media).exists()
-            if media == "audio":
-                match = or_(match, Message.media_id.isnot(None), Message.response_kind.in_(VOICE))
-            query = query.filter(match)
+            query = query.filter(or_(match, ~children.exists() & (legacy_kind() == media)))
         if term:
             def contains(column):
                 return column.icontains(term, autoescape=True)
@@ -111,18 +126,17 @@ class Window:
         if before is not None:
             query = query.filter(tuple_(*ORDER) < self.boundary(before))
         limit = min(50, max(1, limit))
-        rows = query.order_by(*DESC).limit(limit + 1).all()
+        rows = query.add_columns(legacy_kind()).order_by(*DESC).limit(limit + 1).all()
         children_by_id = {}
         if rows:
             for a in self.db.query(Attachment.message_id, Attachment.media_type,
                                    Attachment.caption, Attachment.filename).filter(
-                    Attachment.message_id.in_([r.id for r in rows[:limit]])).order_by(Attachment.id):
+                    Attachment.message_id.in_([r.id for r, _ in rows[:limit]])).order_by(Attachment.id):
                 children_by_id.setdefault(a.message_id, []).append(a)
         results = []
-        for row in rows[:limit]:
+        for row, fallback in rows[:limit]:
             files = children_by_id.get(row.id, [])
-            kind = media or ("audio" if row.media_id or row.response_kind in VOICE else
-                             files[0].media_type if files else "product" if row.product_title else "text")
+            kind = media or (files[0].media_type if files else fallback)
             values = [row.message_text, row.product_title, row.variant_title, row.product_sku]
             details = [v for a in files for v in (a.caption, a.filename)]
             candidates = values + details if term else details + values
@@ -132,4 +146,4 @@ class Window:
             excerpt = ("…" if left else "") + value[left:right] + ("…" if right < len(value) else "")
             results.append(dict(id=row.id, direction=row.direction, type=kind, excerpt=excerpt,
                                 timestamp=row.created_at.replace(tzinfo=timezone.utc).isoformat()))
-        return {"results": results, "before_cursor": self.cursor(rows[limit - 1]) if len(rows) > limit else None}
+        return {"results": results, "before_cursor": self.cursor(rows[limit - 1][0]) if len(rows) > limit else None}

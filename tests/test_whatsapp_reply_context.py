@@ -221,7 +221,9 @@ def test_reply_product_thumbnail_rejects_untrusted_urls(replies,monkeypatch,url)
     assert quote['preview_url'] is None and quote['message_id']==target
 
 
-def test_chromium_jump_loads_old_product_and_retains_it_across_poll(replies,monkeypatch):
+@pytest.mark.parametrize("pagination", [False, True])
+def test_chromium_jump_loads_old_product_and_retains_it_across_poll(replies,monkeypatch,pagination):
+    monkeypatch.setattr(main.settings,"WHATSAPP_HISTORY_PAGINATION_ENABLED", pagination)
     playwright=pytest.importorskip('playwright.sync_api');chromium=shutil.which('chromium')
     if not chromium:pytest.skip('Chromium unavailable')
     client,sessions,ids,_,_,_,_=replies
@@ -252,7 +254,8 @@ def test_chromium_jump_loads_old_product_and_retains_it_across_poll(replies,monk
             assert destination.count()==1 and not errors
             page.set_viewport_size({'width':375,'height':800})
             # The bounded context replaces the live tail. Return to the quote before jumping again.
-            page.locator('#history-latest').click()
+            if pagination:
+                page.locator("#history-latest").click()
             playwright.expect(quote).to_be_visible()
             quote.scroll_into_view_if_needed();quote.click()
             playwright.expect(destination).to_have_class(re.compile('reply-target'))

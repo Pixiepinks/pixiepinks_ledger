@@ -28,3 +28,6 @@
  #history-status{order:1;flex-basis:100%;text-align:center}
  #history-status:empty{display:none}
 }
+#history-dialog [hidden],.history-tools [hidden]{display:none!important}
+#history-count:empty{display:none}
+#history-count{font-variant-numeric:tabular-nums}

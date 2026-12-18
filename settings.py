@@ -5,6 +5,11 @@ from pydantic_settings import BaseSettings
 from pydantic import Field
 
 class Settings(BaseSettings):
+    WHATSAPP_HISTORY_PAGINATION_ENABLED: bool = False
+    WHATSAPP_HISTORY_SEARCH_ENABLED: bool = False
+    WHATSAPP_HISTORY_DATE_NAVIGATION_ENABLED: bool = False
+    WHATSAPP_HISTORY_MEDIA_FILTER_ENABLED: bool = False
+    WHATSAPP_HISTORY_IDENTITY_MAPPING_ENABLED: bool = False
     WHATSAPP_MEDIA_ARCHIVE_ENABLED: bool = False
     WHATSAPP_MEDIA_ARCHIVE_INCOMING_ENABLED: bool = False
     WHATSAPP_MEDIA_ARCHIVE_OUTGOING_ENABLED: bool = False

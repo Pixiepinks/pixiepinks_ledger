@@ -7,7 +7,9 @@
   const isAdmin = root.dataset.admin === "true";
   let mailbox = isAdmin ? "all" : "mine", assignees = [], assignmentDirty = false, assignmentExpected = 0;
   let replyQueue = "all", inboxFilters=null;
-  const timeline = window.createConversationHistory({
+  const historyFlags = JSON.parse(root.dataset.history || "{}");
+  const timeline = !Object.values(historyFlags).some(Boolean) ? null : window.createConversationHistory({
+    flags: historyFlags,
     messages, selected: () => selected, viewer: Number(root.dataset.userId), api,
     render: reconcileMessages, revoked: clearRevokedConversation, formatTime: inboxTime
   });
@@ -133,7 +135,7 @@
   window.addEventListener('pagehide',()=>textDrafts.clear());
   function clearRevokedConversation() {
     clearQuotedReply();textDrafts.clear();
-    conversationGeneration++; timeline.reset(); selected = null; currentConversationData = null;
+    conversationGeneration++; resetTimeline(); selected = null; currentConversationData = null;
     conversationController?.abort(); conversationController = null; conversationLoading = false;
     root.dataset.activeConversation = ""; root.classList.remove("chat-open");
     document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
@@ -260,11 +262,39 @@
     }
     return card;
   }
-  function withReplyHistory(incoming) {
-    return timeline.poll(incoming, currentConversationData?.history);
+  const replyHistory = new Map();
+  let replyJump = 0;
+  function resetTimeline() {
+    timeline?.reset();
+    replyHistory.clear();
+    replyJump++;
   }
-  function jumpToReply(messageId) {
-    timeline.jump(messageId);
+  function withReplyHistory(incoming) {
+    if (timeline) return timeline.poll(incoming, currentConversationData?.history);
+    const merged = new Map(replyHistory);
+    incoming.forEach(message => { merged.set(String(message.id), message); if (replyHistory.has(String(message.id))) replyHistory.set(String(message.id), message); });
+    return [...merged.values()].sort((a,b) => new Date(a.timestamp)-new Date(b.timestamp) || a.id-b.id);
+  }
+  async function jumpToReply(messageId) {
+    if (timeline) return timeline.jump(messageId);
+    if (!Number.isSafeInteger(messageId) || messageId < 1) return;
+    const cid = selected, generation = conversationGeneration, jump = ++replyJump;
+    let node = messages.querySelector(`[data-message-id="${messageId}"]`);
+    try {
+      if (!node) {
+        const data = await api(`/crm/whatsapp/api/conversations/${cid}?around_message_id=${messageId}`);
+        if (selected !== cid || generation !== conversationGeneration || jump !== replyJump) return;
+        data.messages.forEach(message => replyHistory.set(String(message.id),message));
+        while (replyHistory.size > 800) replyHistory.delete(replyHistory.keys().next().value);
+        reconcileMessages(withReplyHistory(currentConversationData?.messages || []));
+        node = messages.querySelector(`[data-message-id="${messageId}"]`);
+      }
+      if (!node) throw new Error("Original message unavailable in CRM.");
+      messages.querySelectorAll(".reply-target").forEach(item => item.classList.remove("reply-target"));
+      node.classList.add("reply-target"); node.tabIndex = -1;
+      node.scrollIntoView({block:"center", behavior:"auto"}); node.focus({preventScroll:true});
+      setTimeout(() => node.classList.remove("reply-target"),3000);
+    } catch (_) { if (selected === cid && jump === replyJump) showComposerMessage("Original message unavailable or could not be loaded.",true); }
   }
   function appendMessageText(element, value) {
     const body=String(value || '');
@@ -405,11 +435,12 @@
     const previous=selected,switching = selected !== id;if(switching)switchTextDraft(previous,id); selected = id;
     root.dataset.activeConversation = String(id);
     if (switching) root.dispatchEvent(new CustomEvent("inbox-conversation", {detail: {id}})); if (navigate) root.classList.add("chat-open"); document.getElementById("chat-empty").hidden = true; document.getElementById("chat").hidden = false;
-    if (switching) { clearQuotedReply(); conversationGeneration += 1; timeline.reset(); assignmentDirty = false; currentConversationData=null; conversationController?.abort(); conversationLoading = false; orderSignature = ""; clearCustomerDetails(); messages.querySelectorAll("audio,video").forEach(media=>media.pause()); messages.replaceChildren(); const feedback=document.getElementById("assignment-feedback"); if(feedback) { feedback.textContent=""; document.getElementById("assignment-owner").disabled=true; document.getElementById("assignment-save").disabled=true; } }
+    if (switching) { clearQuotedReply(); conversationGeneration += 1; resetTimeline(); assignmentDirty = false; currentConversationData=null; conversationController?.abort(); conversationLoading = false; orderSignature = ""; clearCustomerDetails(); messages.querySelectorAll("audio,video").forEach(media=>media.pause()); messages.replaceChildren(); const feedback=document.getElementById("assignment-feedback"); if(feedback) { feedback.textContent=""; document.getElementById("assignment-owner").disabled=true; document.getElementById("assignment-save").disabled=true; } }
     if (conversationLoading) return;
     const generation = conversationGeneration, controller = new AbortController(); conversationController = controller; conversationLoading = true; conversationMarkRead = markRead;
     try {
-      if (markRead) await api(`/crm/whatsapp/api/conversations/${id}/read`, {method: "POST", signal: controller.signal}); const data = await api(`/crm/whatsapp/api/conversations/${id}`, {signal: controller.signal});
+      if (markRead) await api(`/crm/whatsapp/api/conversations/${id}/read`, {method: "POST", signal: controller.signal}); const countQuery = historyFlags.pagination && !currentConversationData ? "?include_total=true" : "";
+      const data = await api(`/crm/whatsapp/api/conversations/${id}${countQuery}`, {signal: controller.signal});
       if (generation !== conversationGeneration || selected !== id) return;
       if(data.viewer_id!==undefined&&data.viewer_id!==Number(root.dataset.userId)){clearRevokedConversation();location.reload();return;}
       currentConversationData = data;
@@ -421,7 +452,7 @@
       root.dispatchEvent(new CustomEvent("inbox-conversation-data", {detail: {id, conversation: data.conversation, customer_id:data.sales_order?.customer_id}}));
       text(document.getElementById("chat-name"), data.conversation.customer_name); text(document.getElementById("chat-phone"), data.conversation.phone_number); const modeBadge=document.getElementById("mode-badge");if(modeBadge.dataset.mode!==data.conversation.mode){modeBadge.dataset.mode=data.conversation.mode;modeBadge.replaceChildren(badge(data.conversation.mode,data.conversation.mode.toLowerCase()));}
       const action = document.getElementById("mode-action"); text(action, data.conversation.mode === "AI" ? "Take Over" : "Return to AI"); action.dataset.mode = data.conversation.mode; document.getElementById("payment-banner").hidden = !data.conversation.payment_required;
-      reconcileMessages(withReplyHistory(data.messages)); timeline.controls(); renderDetails(data);
+      reconcileMessages(withReplyHistory(data.messages)); timeline?.controls(); renderDetails(data);
       if (markRead || switching) loadList();
     } catch (error) { if ([403,404].includes(error.status) && selected === id && generation === conversationGeneration) clearRevokedConversation(); else if (error.name !== "AbortError" && !messages.children.length) messages.innerHTML = '<div class="empty">Conversation not found or could not be loaded.</div>'; }
     finally { if (conversationController === controller) { conversationLoading = false; conversationMarkRead = false; conversationController = null; } }

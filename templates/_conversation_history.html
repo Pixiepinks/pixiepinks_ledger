@@ -1,21 +1,23 @@
+{% if history_flags.values()|select|list %}
 <nav class="history-tools" aria-label="Message history">
-  <button type="button" id="history-open" aria-haspopup="dialog" aria-controls="history-dialog">Search &amp; media</button>
+  <button type="button" id="history-open" {% if not (history_flags.search or history_flags.date or history_flags.media) %}hidden{% endif %} aria-haspopup="dialog" aria-controls="history-dialog">{{ ["Search" if history_flags.search, "Media" if history_flags.media, "Date" if history_flags.date]|select|join(" · ") }}</button>
   <button type="button" id="history-older" hidden>Load older messages</button>
+  <span id="history-count"></span>
   <span id="history-status" role="status"></span>
   <button type="button" id="history-newer" hidden>Newer ↓</button>
   <button type="button" id="history-latest" hidden>Jump to latest ↓</button>
 </nav>
 <dialog id="history-dialog" aria-labelledby="history-title">
   <header><strong id="history-title">Find in conversation</strong><button type="button" id="history-close" aria-label="Close message search">×</button></header>
-  <form id="history-form" role="search">
-    <input id="history-query" type="search" autocomplete="off" maxlength="120" placeholder="Search messages, captions or filenames" aria-label="Search messages">
-    <select id="history-type" aria-label="Shared media">
-      <option value="">All messages</option><option value="audio">Voice</option>
+  <form id="history-form" {% if not (history_flags.search or history_flags.media) %}hidden{% endif %} role="search">
+    <input id="history-query" {% if not history_flags.search %}hidden disabled{% endif %} type="search" autocomplete="off" maxlength="120" placeholder="Search messages, captions or filenames" aria-label="Search messages">
+    <select id="history-type" {% if not history_flags.media %}hidden disabled{% endif %} aria-label="Shared media">
+      <option value="">{{ "All messages" if history_flags.search else "Choose media" }}</option><option value="audio">Voice</option>
       <option value="image">Images</option><option value="video">Videos</option><option value="document">Documents</option>
     </select>
     <button type="submit">Search</button>
   </form>
-  <form id="history-calendar">
+  <form id="history-calendar" {% if not history_flags.date %}hidden{% endif %}>
     <label for="history-date">Colombo date</label>
     <input type="date" id="history-date" required>
     <button type="submit">Go to date</button>
@@ -24,3 +26,4 @@
   <div id="history-results"></div>
   <button type="button" id="history-more" hidden>Older results</button>
 </dialog>
+{% endif %}
