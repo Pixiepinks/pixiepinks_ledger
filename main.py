@@ -639,10 +639,10 @@ def _send_product_message(sender: str, product: dict, text: str) -> str | None:
             try:
                 result = _send_ai_image(sender, image_url, text)
             except Exception:
-                logger.exception("Unexpected WhatsApp product image failure sender=%s", sender)
+                logger.error("Unexpected WhatsApp product image failure")
                 result = None
         except Exception:
-            logger.exception("Unexpected WhatsApp product image failure sender=%s", sender)
+            logger.error("Unexpected WhatsApp product image failure")
     if not result:
         result = _send_text_with_id(sender, text)
     message_id = result if isinstance(result, str) else None
@@ -915,7 +915,7 @@ def _reply_to_text_message(
         reply = HUMAN_HANDOVER_REPLY
         response_kind = "handover"
         _set_conversation_mode(sender, "HUMAN")
-        logger.info("WhatsApp human handover requested message_id=%s sender=%s", message_id, sender)
+        logger.info("WhatsApp human handover requested message_id=%s", message_id)
     else:
         response_kind = None
         try:
@@ -1258,7 +1258,7 @@ def _reply_to_text_message(
             reply = FALLBACK_REPLY
         response_kind = (response_kind if response_kind == "product_reply" else
                          "fallback" if reply in (FALLBACK_REPLY, SHOPIFY_FALLBACK_REPLY) else "ai")
-        logger.info("WhatsApp reply path=%s message_id=%s sender=%s", response_kind, message_id, sender)
+        logger.info("WhatsApp reply path=%s message_id=%s", response_kind, message_id)
 
     if bicycle_delivery:
         if image_reply_language and not _image_can_reply(sender):
@@ -1312,8 +1312,8 @@ def _reply_to_text_message(
         follow_up_id = _send_text_with_id(sender, follow_up)
         _store_conversation_message(sender, "outbound", follow_up, whatsapp_message_id=_real_message_id(follow_up_id),
                                     customer_name=profile_name, response_kind="image_bicycle" if image_reply_language else "bicycle")
-        logger.info("WhatsApp bicycle results sent count=%s message_id=%s sender=%s",
-                    len(products), message_id, sender)
+        logger.info("WhatsApp bicycle results sent count=%s message_id=%s",
+                    len(products), message_id)
         return
     if product_image_delivery:
         reply_id = _send_text_with_id(sender, reply)
@@ -1325,8 +1325,8 @@ def _reply_to_text_message(
             _store_conversation_message(sender, "outbound", product_text, whatsapp_message_id=product_message_id,
                                         customer_name=profile_name,
                                         response_kind="product_image")
-        logger.info("WhatsApp product images sent count=%s message_id=%s sender=%s",
-                    len(product_image_delivery), message_id, sender)
+        logger.info("WhatsApp product images sent count=%s message_id=%s",
+                    len(product_image_delivery), message_id)
         return
     if image_reply_language and response_kind != "handover" and not _image_can_reply(sender):
         return
@@ -1336,7 +1336,7 @@ def _reply_to_text_message(
         elif "How old is" in reply or "child's age" in reply:
             reply = _image_copy("age", image_reply_language)
     sent = _send_text_with_id(sender, reply)
-    logger.info("WhatsApp outbound result=%s message_id=%s sender=%s", sent, message_id, sender)
+    logger.info("WhatsApp outbound result=%s message_id=%s", sent, message_id)
     _store_conversation_message(
         sender, "outbound", reply, customer_name=profile_name, whatsapp_message_id=_real_message_id(sent),
         response_kind="image_bicycle" if image_reply_language and response_kind != "handover" else response_kind
@@ -1512,7 +1512,7 @@ def _reply_to_image_message(sender: str, message_id: str, profile_name: str | No
 @global_ai_control.automatic_job(lambda: SessionLocal, message_index=2)
 def _send_unsupported_reply(sender: str, profile_name: str | None, message_id: str | None = None) -> None:
     sent = _send_text_with_id(sender, UNSUPPORTED_MESSAGE_REPLY)
-    logger.info("WhatsApp unsupported-message outbound result=%s sender=%s", sent, sender)
+    logger.info("WhatsApp unsupported-message outbound result=%s", sent)
     _store_conversation_message(
         sender,
         "outbound",
@@ -1808,13 +1808,7 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
                             logger.error("Could not record WhatsApp message")
                             raise HTTPException(status_code=503, detail="Message registration unavailable") from None
                 context_message_id = reply_id
-                logger.info(
-                    "WhatsApp inbound message_id=%s sender=%s type=%s profile_name=%s",
-                    message_id,
-                    sender,
-                    message_type,
-                    profile_name,
-                )
+                logger.info("WhatsApp inbound message processed")
                 if message_type == "text" and isinstance(text_body, str):
                     if not cleaned_body:
                         logger.info("Ignored empty WhatsApp text message message_id=%s", message_id)
@@ -2630,6 +2624,8 @@ def whatsapp_referral_preview(conversation_id: int, message_id: int, referral_id
 @app.get("/crm/whatsapp/api/conversations/{conversation_id}/messages/{message_id}/attachments/{attachment_id}/media")
 def whatsapp_attachment_media(conversation_id: int, message_id: int, attachment_id: int, request: Request,
                               db: Session = Depends(get_db), user: User = Depends(require_user)):
+    if settings.WHATSAPP_MEDIA_ARCHIVE_ENABLED and settings.WHATSAPP_MEDIA_ARCHIVE_PLAYBACK_ENABLED:
+        conversation_access.require_visible(db, user, conversation_id)
     conversation = _get_conversation(db, conversation_id)
     attachment = db.query(WhatsAppMessageAttachment).join(
         WhatsAppConversationMessage, WhatsAppMessageAttachment.message_id == WhatsAppConversationMessage.id
@@ -2642,24 +2638,40 @@ def whatsapp_attachment_media(conversation_id: int, message_id: int, attachment_
         raise HTTPException(status_code=404, detail="Attachment not found")
     headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
                "Content-Security-Policy": "sandbox; default-src 'none'", "Referrer-Policy": "no-referrer"}
+    import media_archive
+    parent = db.get(WhatsAppConversationMessage, message_id)
+    if parent.response_kind == "courier_dispatch":
+        from courier_models import CourierSend, CourierImage
+        import courier_service
+        attempt = db.query(CourierSend).filter_by(message_id=message_id).one_or_none()
+        if not attempt:
+            raise HTTPException(404, "Courier image unavailable")
+        courier_service.load(db, user, attempt.slip_id)
     try:
-        parent=db.get(WhatsAppConversationMessage,message_id)
-        if parent.response_kind=='courier_dispatch':
-            from courier_models import CourierSend,CourierImage
-            import courier_service
-            attempt=db.query(CourierSend).filter_by(message_id=message_id).one_or_none()
-            if not attempt:raise HTTPException(404,'Courier image unavailable')
-            courier_service.load(db,user,attempt.slip_id)
-            image=db.get(CourierImage,attempt.snapshot['image_id'])
-            if not image:raise HTTPException(404,'Courier image unavailable')
-            content,mime=image.raw,image.mime
-        elif parent.response_kind=='automation_image':
-            from question_uploaded_images import image_for_message
-            content,mime=image_for_message(db,conversation_id,parent.whatsapp_message_id)
-        elif parent.response_kind=='payment_image':
-            from question_payment_followup import image_for_message
-            content,mime=image_for_message(db,conversation_id,parent.whatsapp_message_id)
-        else:content, mime = download_whatsapp_attachment(attachment.media_id, attachment.media_type)
+        archived = media_archive.playback(db, message_id, attachment.media_id, attachment.media_type)
+        if archived:
+            content, mime = archived
+        else:
+            try:
+                if parent.response_kind == "courier_dispatch":
+                    image = db.get(CourierImage, attempt.snapshot["image_id"])
+                    if not image:
+                        raise HTTPException(404, "Courier image unavailable")
+                    content, mime = image.raw, image.mime
+                elif parent.response_kind in {"automation_image", "payment_image"}:
+                    if parent.response_kind == "automation_image":
+                        from question_uploaded_images import image_for_message
+                    else:
+                        from question_payment_followup import image_for_message
+                    content, mime = image_for_message(db, conversation_id, parent.whatsapp_message_id)
+                else:
+                    with private_image_processing():
+                        content, mime = download_whatsapp_attachment(attachment.media_id, attachment.media_type)
+            except HTTPException as exc:
+                if not media_archive.playback_enabled() or exc.status_code not in (404, 409, 503):
+                    raise
+                with private_image_processing():
+                    content, mime = download_whatsapp_attachment(attachment.media_id, attachment.media_type)
     except AttachmentMediaError as exc:
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=headers)
     filename = attachment.filename or f"whatsapp-{attachment.media_type}"
@@ -2696,41 +2708,65 @@ def whatsapp_attachment_media(conversation_id: int, message_id: int, attachment_
 @app.get("/crm/whatsapp/api/conversations/{conversation_id}/messages/{message_id}/media")
 def whatsapp_message_media(conversation_id: int, message_id: int, request: Request,
                            db: Session = Depends(get_db), user: User = Depends(require_user)):
+    if settings.WHATSAPP_MEDIA_ARCHIVE_ENABLED and settings.WHATSAPP_MEDIA_ARCHIVE_PLAYBACK_ENABLED:
+        conversation_access.require_visible(db, user, conversation_id)
     conversation = _get_conversation(db, conversation_id)
     message = db.query(WhatsAppConversationMessage).filter_by(
         id=message_id, phone_number=conversation.phone_number
     ).one_or_none()
     if message is None or not message.media_id:
         raise HTTPException(status_code=404, detail="Audio message not found")
-    if message.response_kind in {'question_voice','payment_voice'}:
-        from question_greasing_service import playback
-        from saved_voice_routes import audio_response
-        return audio_response(playback(db,conversation_id,message.whatsapp_message_id),'audio/ogg',request)
-    if message.response_kind == "monara_voice":
-        import monara_service as monara
-        from monara_models import MonaraSend
-        from saved_voice_routes import audio_response
-        conversation_access.require_visible(db,user,conversation_id)
-        attempt=db.query(MonaraSend).filter_by(conversation_id=conversation_id,message_id=message_id).one_or_none()
-        if not attempt:raise HTTPException(404,'Voice not found')
-        return audio_response(monara.playback(db,user,conversation_id,message_id),'audio/ogg',request)
+    import media_archive
     if message.response_kind == "staff_saved_voice":
         quick_messages.authorize(user)
-        from models import SavedVoice, SavedVoiceSend
-        from saved_voice_service import read_audio, _read_file
+    if message.response_kind == "monara_voice":
+        from outbound_media_service import authorize
+        from monara_models import MonaraSend
+        authorize(user)
+        conversation_access.require_visible(db, user, conversation_id)
+        attempt = db.query(MonaraSend).filter_by(conversation_id=conversation_id,
+                                                 message_id=message_id, status="SENT").one_or_none()
+        if not attempt:
+            raise HTTPException(404, "Voice not found")
+    archived = media_archive.playback(db, message_id, message.media_id, "audio")
+    if archived:
         from saved_voice_routes import audio_response
-        attempt=db.query(SavedVoiceSend).filter_by(conversation_id=conversation_id,message_id=message_id).one_or_none()
-        snapshot=(attempt.audio_trace or {}).get('staff_output_snapshot') if attempt else None
-        if snapshot:
-            raw=_read_file(snapshot['storage_name'])
-            if voice_trace.fingerprint(raw)!={k:snapshot.get(k) for k in ('sha256','size_bytes')}:
-                raise HTTPException(409,'Sent audio snapshot failed integrity validation')
-            return audio_response(raw,'audio/ogg',request)
-        voice = db.query(SavedVoice).join(SavedVoiceSend, SavedVoiceSend.voice_id == SavedVoice.id).filter(
-            SavedVoiceSend.conversation_id == conversation_id, SavedVoiceSend.message_id == message_id).one_or_none()
-        if voice is not None:
-            return audio_response(read_audio(voice), "audio/ogg", request)
-    downloaded = download_whatsapp_media(message.media_id)
+        return audio_response(*archived, request, filename="voice")
+    try:
+        if message.response_kind in {'question_voice','payment_voice'}:
+            from question_greasing_service import playback
+            from saved_voice_routes import audio_response
+            return audio_response(playback(db,conversation_id,message.whatsapp_message_id),'audio/ogg',request)
+        if message.response_kind == "monara_voice":
+            import monara_service as monara
+            from saved_voice_routes import audio_response
+            return audio_response(monara.playback(db,user,conversation_id,message_id),'audio/ogg',request)
+        if message.response_kind == "staff_saved_voice":
+            from models import SavedVoice, SavedVoiceSend
+            from saved_voice_service import read_audio, _read_file
+            from saved_voice_routes import audio_response
+            attempt=db.query(SavedVoiceSend).filter_by(conversation_id=conversation_id,message_id=message_id).one_or_none()
+            snapshot=(attempt.audio_trace or {}).get('staff_output_snapshot') if attempt else None
+            if snapshot:
+                raw=_read_file(snapshot['storage_name'])
+                if voice_trace.fingerprint(raw)!={k:snapshot.get(k) for k in ('sha256','size_bytes')}:
+                    raise HTTPException(409,'Sent audio snapshot failed integrity validation')
+                return audio_response(raw,'audio/ogg',request)
+            voice = db.query(SavedVoice).join(SavedVoiceSend, SavedVoiceSend.voice_id == SavedVoice.id).filter(
+                SavedVoiceSend.conversation_id == conversation_id, SavedVoiceSend.message_id == message_id).one_or_none()
+            if voice is not None:
+                return audio_response(read_audio(voice), "audio/ogg", request)
+    except HTTPException as exc:
+        if not media_archive.playback_enabled() or exc.status_code not in (404, 409, 410, 422, 503):
+            raise
+    with private_image_processing():
+        if media_archive.playback_enabled():
+            try:
+                downloaded = download_whatsapp_attachment(message.media_id, "audio")
+            except AttachmentMediaError as exc:
+                raise HTTPException(exc.status_code, "Voice recording unavailable") from None
+        else:
+            downloaded = download_whatsapp_media(message.media_id)
     if downloaded is None:
         raise HTTPException(status_code=502, detail="Audio is temporarily unavailable")
     content, mime_type = downloaded
@@ -3198,7 +3234,7 @@ async def whatsapp_manual_audio_send(
     attempt.whatsapp_message_id = outbound_id
     db.add(WhatsAppConversationMessage(
         phone_number=conversation.phone_number, direction="outbound",
-        message_text="Voice message", whatsapp_message_id=outbound_id,
+        _archive_bytes=voice_note, message_text="Voice message", whatsapp_message_id=outbound_id,
         response_kind="staff_audio", send_status="sent", sent_by=user.username,
         media_id=media_id, media_mime_type="audio/ogg",
         media_duration_seconds=duration,

@@ -335,7 +335,7 @@ def perform_send(db, conversation, user, key, raw, data):
             response_kind='staff_media', send_status='sent', sent_by=user.username)
         db.add(message)
         db.flush()
-        db.add(WhatsAppMessageAttachment(message_id=message.id, media_id=media_id, **data))
+        db.add(WhatsAppMessageAttachment(_archive_bytes=raw, message_id=message.id, media_id=media_id, **data))
         attempt.message_id = message.id
         conversation.last_message_at = datetime.utcnow()
     db.commit()  # Atomically persist history, attachment and success receipt.

@@ -134,7 +134,7 @@ def send_claimed(db,run,conversation):
     item.status='SENT';item.provider_id=provider;item.reason=None
     message=Message(phone_number=conversation.phone_number,direction='outbound',message_text=text,whatsapp_message_id=provider,response_kind='automation_image' if data else 'customer_question',send_status='sent',analytics_actor_kind='automatic')
     db.add(message);db.flush()
-    if data:db.add(Attachment(message_id=message.id,media_type='image',media_id=media_id,mime_type=data['mime_type'],filename=data['filename'],caption=text,file_size_bytes=len(raw)))
+    if data:db.add(Attachment(_archive_bytes=raw, message_id=message.id,media_type='image',media_id=media_id,mime_type=data['mime_type'],filename=data['filename'],caption=text,file_size_bytes=len(raw)))
     conversation.last_message_at=max(conversation.last_message_at or datetime.utcnow(),datetime.utcnow())
     audit(db,run,'UPLOADED_IMAGE_SENT' if data else 'IMAGE_INTRO_SENT','System',step=run.step,position=item.position,provider_id=provider)
     # One durable claim/commit per image. Only advance after the final accepted message.

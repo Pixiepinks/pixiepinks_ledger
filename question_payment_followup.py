@@ -187,7 +187,7 @@ def send_claimed(db, run, conversation, item):
         whatsapp_message_id=provider, response_kind='payment_image', send_status='sent', analytics_actor_kind='automatic')
     db.add(message)
     db.flush()
-    db.add(Attachment(message_id=message.id, media_type='image', media_id=media_id, mime_type=mime,
+    db.add(Attachment(_archive_bytes=raw, message_id=message.id, media_type='image', media_id=media_id, mime_type=mime,
         filename=data['filename'], caption=data['caption'], file_size_bytes=len(raw)))
     conversation.last_message_at = max(conversation.last_message_at or run.updated_at, run.updated_at)
     audit(db, run, 'BANK_IMAGE_SENT', 'System', provider_id=provider)

@@ -180,7 +180,7 @@ def submitted(db,send,provider_id):
     db.add(message);db.flush();send.message_id=message.id;send.whatsapp_message_id=provider_id;send.sent_at=send.sent_at or datetime.utcnow();send.status='SUBMITTED';send.error=None
     from models import WhatsAppMessageAttachment,WhatsAppConversation
     image=db.get(Image,s['image_id'])
-    db.add(WhatsAppMessageAttachment(message_id=message.id,media_id=send.media_id or 'courier-'+send.id,media_type='image',mime_type='image/jpeg',filename='courier-slip.jpg',caption=message.message_text,sha256=s['sha256'],file_size_bytes=len(image.raw)))
+    db.add(WhatsAppMessageAttachment(_archive_bytes=image.raw, message_id=message.id,media_id=send.media_id or 'courier-'+send.id,media_type='image',mime_type='image/jpeg',filename='courier-slip.jpg',caption=message.message_text,sha256=s['sha256'],file_size_bytes=len(image.raw)))
     c=db.get(WhatsAppConversation,s['cid'])
     if c and c.phone_number==s['recipient']:c.last_message_at=message.created_at
     event(db,None,'NOTIFICATION_SUBMITTED',send=send,detail={'method':send.method})
