@@ -7,7 +7,12 @@
   const isAdmin = root.dataset.admin === "true";
   let mailbox = isAdmin ? "all" : "mine", assignees = [], assignmentDirty = false, assignmentExpected = 0;
   let replyQueue = "all", inboxFilters=null;
-  let replyHistory = new Map(), replyJump = 0;
+  const historyFlags = JSON.parse(root.dataset.history || "{}");
+  const timeline = !Object.values(historyFlags).some(Boolean) ? null : window.createConversationHistory({
+    flags: historyFlags,
+    messages, selected: () => selected, viewer: Number(root.dataset.userId), api,
+    render: reconcileMessages, revoked: clearRevokedConversation, formatTime: inboxTime
+  });
   let conversationController, conversationLoading = false, conversationMarkRead = false, conversationGeneration = 0, listLoading = false, orderSignature = "", currentConversationData = null, listGeneration = 0;
   const text = (el, value) => { const next=value == null ? "—" : String(value);if(el.textContent!==next)el.textContent=next; };
   const clock = seconds => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -130,7 +135,7 @@
   window.addEventListener('pagehide',()=>textDrafts.clear());
   function clearRevokedConversation() {
     clearQuotedReply();textDrafts.clear();
-    conversationGeneration++; replyJump++; replyHistory.clear(); selected = null; currentConversationData = null;
+    conversationGeneration++; resetTimeline(); selected = null; currentConversationData = null;
     conversationController?.abort(); conversationController = null; conversationLoading = false;
     root.dataset.activeConversation = ""; root.classList.remove("chat-open");
     document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
@@ -257,12 +262,21 @@
     }
     return card;
   }
+  const replyHistory = new Map();
+  let replyJump = 0;
+  function resetTimeline() {
+    timeline?.reset();
+    replyHistory.clear();
+    replyJump++;
+  }
   function withReplyHistory(incoming) {
+    if (timeline) return timeline.poll(incoming, currentConversationData?.history);
     const merged = new Map(replyHistory);
     incoming.forEach(message => { merged.set(String(message.id), message); if (replyHistory.has(String(message.id))) replyHistory.set(String(message.id), message); });
     return [...merged.values()].sort((a,b) => new Date(a.timestamp)-new Date(b.timestamp) || a.id-b.id);
   }
   async function jumpToReply(messageId) {
+    if (timeline) return timeline.jump(messageId);
     if (!Number.isSafeInteger(messageId) || messageId < 1) return;
     const cid = selected, generation = conversationGeneration, jump = ++replyJump;
     let node = messages.querySelector(`[data-message-id="${messageId}"]`);
@@ -353,11 +367,16 @@
     const wrapper = document.createElement("div"), bubble = document.createElement("div"), metadata = document.createElement("small"); wrapper.className = `message ${message.direction}`; bubble.className = "bubble";
     if (message.product) {
       bubble.classList.add("product-bubble");
-      if (message.product.image?.startsWith("https://")) { const image = new Image(); image.src = message.product.image; image.alt = message.product.title; bubble.append(image); }
+      if (message.product.image?.startsWith("https://")) { const image = new Image(); image.loading = "lazy"; image.src = message.product.image; image.alt = message.product.title; bubble.append(image); }
       const copy = document.createElement("div"), title = document.createElement("strong"), variant = document.createElement("span"), price = document.createElement("span"), link = document.createElement("a"); copy.className = "product-copy"; const match=message.source==="question_product"?message.text?.match(/^(\d{1,2})\. /):null; const number=match&&message.text.startsWith(match[1]+". "+message.product.title+"\n")?match[1]:null; text(title, (number?number+". ":"")+message.product.title); text(variant, message.product.variant && message.product.variant !== "Default Title" ? message.product.variant : ""); text(price, money(message.product.price));
       if (message.product.url?.startsWith("https://")) { link.href = message.product.url; link.target = "_blank"; link.rel = "noopener noreferrer"; text(link, "View product ↗"); }
       copy.append(title); if (variant.textContent) copy.append(variant); copy.append(price); if (link.href) copy.append(link); bubble.append(copy);
-    } else if (message.message_type === "audio" && message.media_url) { bubble.classList.add("audio-bubble"); const label = document.createElement("span"), audio = document.createElement("audio"); text(label, `Voice message${message.duration_seconds ? ` · ${clock(message.duration_seconds)}` : ""}`); audio.controls = true; audio.preload = "metadata"; audio.src = message.media_url; bubble.append(label, audio); if (["staff_saved_voice","question_voice","payment_voice","monara_voice"].includes(message.source)) { const transcript = document.createElement("p"); transcript.textContent = message.text; bubble.append(transcript); } }
+    } else if (message.message_type === "audio" && message.media_url) { bubble.classList.add("audio-bubble"); const label = document.createElement("span"), audio = document.createElement("audio"); text(label, `Voice message${message.duration_seconds ? ` · ${clock(message.duration_seconds)}` : ""}`); audio.controls = true; audio.preload = "none";
+      const unavailable = document.createElement("small");
+      unavailable.className = "history-unavailable";
+      audio.onerror = () => { unavailable.textContent = "Recording unavailable"; };
+      audio.onplaying = () => { unavailable.textContent = ""; };
+      audio.src = message.media_url; bubble.append(label, audio, unavailable); if (["staff_saved_voice","question_voice","payment_voice","monara_voice"].includes(message.source)) { const transcript = document.createElement("p"); transcript.textContent = message.text; bubble.append(transcript); } }
     else if (message.attachments?.length) { bubble.classList.add("attachment-bubble"); bubble.append(...message.attachments.map(renderAttachment)); }
     else appendMessageText(bubble, message.text);
     if(message.template_preview){
@@ -391,7 +410,7 @@
   }
   const messageContentKey = message => JSON.stringify([message.direction, message.text, message.source, message.timestamp, message.message_type, message.duration_seconds, message.media_url, message.product, message.attachments, message.referral, message.reply_context, message.can_reply, message.interactive_buttons, message.template_preview, message.delivery_failure]);
   const messageMetadata = message => `${message.direction === "inbound" ? "Customer" : ["customer_question","question_product","question_voice","payment_voice","payment_image"].includes(message.source) ? "Customer questions" : (message.source.startsWith("staff") || ["courier_dispatch","payment_reminder"].includes(message.source)) ? "Staff" : "AI"} · ${inboxTime(message.timestamp)} · ${message.status}${message.delivery_failure ? ` · ${message.delivery_failure.code ? `Meta ${message.delivery_failure.code}: ` : ""}${message.delivery_failure.message}` : ""}`;
-  function reconcileMessages(incoming) {
+  function reconcileMessages(incoming, preserve = false) {
     const wasNearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 80;
     const containerTop = messages.getBoundingClientRect().top;
     const anchor = [...messages.children].find(node => node.getBoundingClientRect().bottom >= containerTop);
@@ -405,7 +424,7 @@
       else if (node.dataset.status !== message.status) { node.dataset.status = message.status; text(node.querySelector(".message-meta"), messageMetadata(message)); }
       const current = messages.children[index]; if (current !== node) messages.insertBefore(node, current || null);
     });
-    if (wasNearBottom) messages.scrollTop = messages.scrollHeight;
+    if (!preserve && wasNearBottom) messages.scrollTop = messages.scrollHeight;
     else if (anchorId) { const retained = messages.querySelector(`[data-message-id="${CSS.escape(anchorId)}"]`); if (retained) messages.scrollTop += retained.getBoundingClientRect().top - containerTop - anchorOffset; }
   }
   async function openConversation(id, markRead = false, navigate = false) {
@@ -416,11 +435,12 @@
     const previous=selected,switching = selected !== id;if(switching)switchTextDraft(previous,id); selected = id;
     root.dataset.activeConversation = String(id);
     if (switching) root.dispatchEvent(new CustomEvent("inbox-conversation", {detail: {id}})); if (navigate) root.classList.add("chat-open"); document.getElementById("chat-empty").hidden = true; document.getElementById("chat").hidden = false;
-    if (switching) { clearQuotedReply(); conversationGeneration += 1; replyJump++; replyHistory.clear(); assignmentDirty = false; currentConversationData=null; conversationController?.abort(); conversationLoading = false; orderSignature = ""; clearCustomerDetails(); messages.querySelectorAll("audio,video").forEach(media=>media.pause()); messages.replaceChildren(); const feedback=document.getElementById("assignment-feedback"); if(feedback) { feedback.textContent=""; document.getElementById("assignment-owner").disabled=true; document.getElementById("assignment-save").disabled=true; } }
+    if (switching) { clearQuotedReply(); conversationGeneration += 1; resetTimeline(); assignmentDirty = false; currentConversationData=null; conversationController?.abort(); conversationLoading = false; orderSignature = ""; clearCustomerDetails(); messages.querySelectorAll("audio,video").forEach(media=>media.pause()); messages.replaceChildren(); const feedback=document.getElementById("assignment-feedback"); if(feedback) { feedback.textContent=""; document.getElementById("assignment-owner").disabled=true; document.getElementById("assignment-save").disabled=true; } }
     if (conversationLoading) return;
     const generation = conversationGeneration, controller = new AbortController(); conversationController = controller; conversationLoading = true; conversationMarkRead = markRead;
     try {
-      if (markRead) await api(`/crm/whatsapp/api/conversations/${id}/read`, {method: "POST", signal: controller.signal}); const data = await api(`/crm/whatsapp/api/conversations/${id}`, {signal: controller.signal});
+      if (markRead) await api(`/crm/whatsapp/api/conversations/${id}/read`, {method: "POST", signal: controller.signal}); const countQuery = historyFlags.pagination && !currentConversationData ? "?include_total=true" : "";
+      const data = await api(`/crm/whatsapp/api/conversations/${id}${countQuery}`, {signal: controller.signal});
       if (generation !== conversationGeneration || selected !== id) return;
       if(data.viewer_id!==undefined&&data.viewer_id!==Number(root.dataset.userId)){clearRevokedConversation();location.reload();return;}
       currentConversationData = data;
@@ -432,7 +452,7 @@
       root.dispatchEvent(new CustomEvent("inbox-conversation-data", {detail: {id, conversation: data.conversation, customer_id:data.sales_order?.customer_id}}));
       text(document.getElementById("chat-name"), data.conversation.customer_name); text(document.getElementById("chat-phone"), data.conversation.phone_number); const modeBadge=document.getElementById("mode-badge");if(modeBadge.dataset.mode!==data.conversation.mode){modeBadge.dataset.mode=data.conversation.mode;modeBadge.replaceChildren(badge(data.conversation.mode,data.conversation.mode.toLowerCase()));}
       const action = document.getElementById("mode-action"); text(action, data.conversation.mode === "AI" ? "Take Over" : "Return to AI"); action.dataset.mode = data.conversation.mode; document.getElementById("payment-banner").hidden = !data.conversation.payment_required;
-      reconcileMessages(withReplyHistory(data.messages)); renderDetails(data);
+      reconcileMessages(withReplyHistory(data.messages)); timeline?.controls(); renderDetails(data);
       if (markRead || switching) loadList();
     } catch (error) { if ([403,404].includes(error.status) && selected === id && generation === conversationGeneration) clearRevokedConversation(); else if (error.name !== "AbortError" && !messages.children.length) messages.innerHTML = '<div class="empty">Conversation not found or could not be loaded.</div>'; }
     finally { if (conversationController === controller) { conversationLoading = false; conversationMarkRead = false; conversationController = null; } }

@@ -269,3 +269,27 @@ def test_bad_key_never_reaches_storage(env, wire, monkeypatch, capsys):
     text = capsys.readouterr().out
     assert "private-malformed-json" not in text and "PRIVATE_SECRET" not in text
     assert not json.loads(text)["encryption_ready"] and not wire[1]
+
+
+@pytest.mark.parametrize("revision", ["20261214_72", "20261215_73"])
+def test_history_index_does_not_gate_archive_worker(env, monkeypatch, revision):
+    from contextlib import contextmanager
+
+    class RevisionCursor:
+        def execute(self, sql):
+            assert sql.startswith("SELECT version_num FROM alembic_version")
+
+        def fetchall(self):
+            return [(revision,)]
+
+    @contextmanager
+    def revision_snapshot(url):
+        yield RevisionCursor()
+
+    monkeypatch.setattr(diagnostic, "snapshot", revision_snapshot)
+    env.update(DATABASE_URL="postgresql://synthetic", META_WHATSAPP_ACCESS_TOKEN="mock",
+               WHATSAPP_MEDIA_ARCHIVE_ENABLED="true", WHATSAPP_MEDIA_ARCHIVE_INCOMING_ENABLED="true")
+    report = {}
+    diagnostic.assess(env, report)
+    assert report["worker_configuration_ready"] and report["worker_sources_enabled"]
+    assert not report["archive_flags"]["WHATSAPP_MEDIA_ARCHIVE_BACKFILL_ENABLED"]
