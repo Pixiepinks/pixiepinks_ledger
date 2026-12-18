@@ -2456,27 +2456,28 @@ def whatsapp_customer_panel(conversation_id:int,response:Response,db:Session=Dep
     return {'viewer_id':user.id,**inbox_customer_panel.snapshot(db,user,conversation_access.require_visible(db,user,conversation_id))}
 
 
+@app.get("/crm/whatsapp/api/conversations/{conversation_id}/history-search")
+def whatsapp_history_search(conversation_id: int, request: Request, response: Response,
+                            media: str = "", before: str | None = None, limit: int = 25,
+                            db: Session = Depends(get_db), user: User = Depends(require_user)):
+    from conversation_history import Window
+    response.headers["Cache-Control"] = "private, no-store"
+    conversation = conversation_access.require_visible(db, user, conversation_id)
+    # Keep private search text out of URLs, referrers and access logs.
+    result = Window(db, conversation).search(request.headers.get("X-History-Query", ""), media, before, limit)
+    return {"viewer_id": user.id, **result}
+
+
 @app.get("/crm/whatsapp/api/conversations/{conversation_id}")
 def whatsapp_conversation_detail(conversation_id: int, response: Response, limit: int = 100,
-                                 around_message_id: int | None = None,
+                                 around_message_id: int | None = None, before: str | None = None,
+                                 after: str | None = None, on_date: str | None = None,
                                  db: Session = Depends(get_db), user: User = Depends(require_user)):
+    from conversation_history import Window
     response.headers["Cache-Control"] = "private, no-store"
-    conversation = _get_conversation(db, conversation_id)
-    message_query = db.query(WhatsAppConversationMessage).filter(
-        WhatsAppConversationMessage.phone_number == conversation.phone_number
-    )
-    if around_message_id is not None:
-        target=message_query.filter(WhatsAppConversationMessage.id==around_message_id).one_or_none()
-        if target is None:raise HTTPException(404,'Original message unavailable in this conversation')
-        earlier=message_query.filter(or_(WhatsAppConversationMessage.created_at<target.created_at,
-            and_(WhatsAppConversationMessage.created_at==target.created_at,WhatsAppConversationMessage.id<=target.id))
-            ).order_by(WhatsAppConversationMessage.created_at.desc(),WhatsAppConversationMessage.id.desc()).limit(41).all()
-        later=message_query.filter(or_(WhatsAppConversationMessage.created_at>target.created_at,
-            and_(WhatsAppConversationMessage.created_at==target.created_at,WhatsAppConversationMessage.id>target.id))
-            ).order_by(WhatsAppConversationMessage.created_at.asc(),WhatsAppConversationMessage.id.asc()).limit(40).all()
-        messages=sorted(earlier+later,key=lambda row:(row.created_at,row.id),reverse=True)
-    else:
-        messages=message_query.order_by(WhatsAppConversationMessage.created_at.desc(),WhatsAppConversationMessage.id.desc()).limit(min(max(limit, 1), 200)).all()
+    conversation = conversation_access.require_visible(db, user, conversation_id)
+    window = Window(db, conversation)
+    messages, history = window.page(limit, before, after, around_message_id, on_date)
     referrals_by_message = {}
     inbound_ids = [message.id for message in messages if message.direction == "inbound"]
     if inbound_ids:
@@ -2533,7 +2534,7 @@ def whatsapp_conversation_detail(conversation_id: int, response: Response, limit
     media_failures = {r.message_id: media_failure(r) for r in db.query(MediaDeliveryStatus).filter(
         MediaDeliveryStatus.message_id.in_([m.id for m in messages]), MediaDeliveryStatus.status == 'failed').all()}
     message_data = [{
-        "id": item.id,
+        "cursor": window.cursor(item), "id": item.id,
         "direction": item.direction, "text": item.message_text,
         "source": item.response_kind or ("customer" if item.direction == "inbound" else "ai"),
         "status": item.send_status or ("received" if item.direction == "inbound" else "sent"),
@@ -2585,7 +2586,7 @@ def whatsapp_conversation_detail(conversation_id: int, response: Response, limit
     }
     import conversation_work_service
     return {"viewer_id":user.id,"conversation": {**_conversation_payload(db, conversation),"work":conversation_work_service.snapshots(db,[conversation])[conversation.id],
-                             "phone_country": phone_country(conversation.phone_number)}, "messages": message_data,
+                             "phone_country": phone_country(conversation.phone_number)}, "messages": message_data, "history": history,
             "courier_enabled":settings.COURIER_DISPATCH_ENABLED,"order": order_data, "sales_order": sales_order_data}
 
 

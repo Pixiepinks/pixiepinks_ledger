@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Integer, String, Date, DateTime, ForeignKey, Numeric, Text, Float, Enum, JSON, UniqueConstraint, CheckConstraint, event, func, false
+from sqlalchemy import Index, Boolean, Column, Integer, String, Date, DateTime, ForeignKey, Numeric, Text, Float, Enum, JSON, UniqueConstraint, CheckConstraint, event, func, false
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from datetime import datetime
 from database import Base
@@ -545,6 +545,7 @@ class WhatsAppConversationMessage(Base):
     """A small, provider-token-free history used for customer-service context."""
 
     __tablename__ = "whatsapp_conversation_messages"
+    __table_args__ = (Index("ix_wam_history", "phone_number", "created_at", "id"),)
 
     id = Column(Integer, primary_key=True)
     phone_number = Column(String(50), nullable=False, index=True)

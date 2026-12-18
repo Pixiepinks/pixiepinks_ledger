@@ -46,7 +46,7 @@ def assess(env, report):
         worker_sources_enabled=flags["WHATSAPP_MEDIA_ARCHIVE_ENABLED"] and any(
             flags[f"WHATSAPP_MEDIA_ARCHIVE_{source}_ENABLED"] for source in ("INCOMING", "OUTGOING", "MONARA")))
     report["worker_configuration_ready"] = (
-        report["migration_revision"] == "20261214_72" and report["meta_configured"]
+        report["migration_revision"] in {"20261214_72", "20261215_73"} and report["meta_configured"]
         and (not railway or env.get("DATABASE_URL", "").startswith(
             ("postgresql://", "postgresql+psycopg2://", "postgres://")))
         and not flags["WHATSAPP_MEDIA_ARCHIVE_BACKFILL_ENABLED"])

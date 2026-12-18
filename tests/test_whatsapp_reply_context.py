@@ -251,6 +251,9 @@ def test_chromium_jump_loads_old_product_and_retains_it_across_poll(replies,monk
             page.wait_for_timeout(4300)
             assert destination.count()==1 and not errors
             page.set_viewport_size({'width':375,'height':800})
+            # The bounded context replaces the live tail. Return to the quote before jumping again.
+            page.locator('#history-latest').click()
+            playwright.expect(quote).to_be_visible()
             quote.scroll_into_view_if_needed();quote.click()
             playwright.expect(destination).to_have_class(re.compile('reply-target'))
         finally:browser.close()

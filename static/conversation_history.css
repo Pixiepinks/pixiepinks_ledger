@@ -1,0 +1,30 @@
+.history-tools{display:flex;align-items:center;gap:5px;flex:0 0 auto;padding:4px 10px;min-width:0;overflow-x:auto;white-space:nowrap;background:#f8fafc;color:#586578;border-bottom:1px solid #e3e8ef;font-size:12px}
+.history-tools button,#history-dialog button{font:inherit;font-weight:600;cursor:pointer;color:#87305c;background:white;border:1px solid #e5d6df;border-radius:9px;padding:6px 10px;line-height:1.35}
+.history-tools button:disabled,#history-dialog button:disabled{opacity:.7;cursor:wait}
+.history-tools button:hover,#history-dialog button:hover{background:#fff2f8}
+#history-latest{margin-left:auto;color:white;background:#963664;border-color:#963664}
+#history-dialog{box-sizing:border-box;width:min(530px,95vw);max-height:85dvh;overflow:auto;border:1px solid #eadce4;border-radius:16px;padding:18px;color:#253044;background:#fff;box-shadow:0 16px 60px #23152f30;font-size:14px}
+#history-dialog::backdrop{background:#1f203a59}
+#history-dialog header,#history-dialog form{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+#history-dialog header{justify-content:space-between;font-size:17px}
+#history-dialog input,#history-dialog select{min-width:0;padding:8px;border:1px solid #d6dce4;border-radius:8px;font:inherit;background:white;color:inherit}
+#history-query{flex:1 1 100%}
+#history-type,#history-date{flex:1}
+#history-feedback,#history-results small{color:#5b6778;font-size:12px}
+#history-results button{display:block;text-align:left;width:100%;padding:11px 8px;border:0;border-radius:6px;border-bottom:1px solid #edf0f5;color:inherit;font-weight:400;overflow-wrap:anywhere}
+#history-results small{display:block;margin-bottom:5px}
+#history-results mark{background:#ffe2ab;color:#442f13;border-radius:3px}
+#history-more{margin-top:10px}
+#messages .history-unavailable{display:block;font-size:12px}
+@media(max-width:700px){
+ .history-tools{padding:3px 6px;font-size:11px;gap:4px}
+ .history-tools button{padding:8px 6px}
+ #history-dialog{padding:12px}
+ #history-dialog input{font-size:16px}
+ #history-calendar label{flex-basis:100%}
+}
+@media(max-width:700px){
+ .history-tools{flex-wrap:wrap;justify-content:flex-start}
+ #history-status{order:1;flex-basis:100%;text-align:center}
+ #history-status:empty{display:none}
+}
