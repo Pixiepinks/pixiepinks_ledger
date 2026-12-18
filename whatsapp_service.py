@@ -54,12 +54,12 @@ def send_whatsapp_image(
 ) -> bool | str | tuple[str, str | None] | None:
     """Send a verified Shopify image through the existing Meta Cloud API."""
     if not is_shopify_image_url(image_url):
-        logger.warning("WhatsApp image skipped recipient=%s reason=untrusted_url", recipient)
+        logger.warning("WhatsApp image skipped reason=untrusted_url")
         return ("FAILED", None) if return_outcome else False
     access_token = settings.META_WHATSAPP_ACCESS_TOKEN
     phone_number_id = settings.META_WHATSAPP_PHONE_NUMBER_ID
     if not access_token or not phone_number_id:
-        logger.error("WhatsApp image skipped recipient=%s reason=missing_configuration", recipient)
+        logger.error("WhatsApp image skipped reason=missing_configuration")
         return ("FAILED", None) if return_outcome else False
     version = settings.META_GRAPH_API_VERSION.strip().lstrip("/") or "v26.0"
     url = f"https://graph.facebook.com/{version}/{phone_number_id}/messages"
@@ -75,16 +75,13 @@ def send_whatsapp_image(
         )
         response.raise_for_status()
     except httpx.HTTPStatusError as exc:
-        logger.error("WhatsApp image failed recipient=%s status_code=%s",
-                     recipient, exc.response.status_code)
+        logger.error("WhatsApp image failed status_code=%s", exc.response.status_code)
         state = "FAILED" if 400 <= exc.response.status_code < 500 and exc.response.status_code not in {408, 429} else "UNKNOWN"
         return (state, None) if return_outcome else False
     except httpx.RequestError as exc:
-        logger.error("WhatsApp image failed recipient=%s error_type=%s",
-                     recipient, type(exc).__name__)
+        logger.error("WhatsApp image failed error_type=%s", type(exc).__name__)
         return ("UNKNOWN", None) if return_outcome else False
-    logger.info("WhatsApp image succeeded recipient=%s status_code=%s",
-                recipient, response.status_code)
+    logger.info("WhatsApp image succeeded status_code=%s", response.status_code)
     message_id = _message_id(response)
     if return_outcome:
         return ("SENT", message_id) if message_id else ("UNKNOWN", None)
@@ -100,8 +97,7 @@ def send_whatsapp_text(
     phone_number_id = settings.META_WHATSAPP_PHONE_NUMBER_ID
     if not access_token or not phone_number_id:
         logger.error(
-            "WhatsApp outbound skipped recipient=%s: access token or phone number ID is not configured",
-            recipient,
+            "WhatsApp outbound skipped: access token or phone number ID is not configured",
         )
         return False
 
@@ -125,22 +121,19 @@ def send_whatsapp_text(
         response.raise_for_status()
     except httpx.HTTPStatusError as exc:
         logger.error(
-            "WhatsApp outbound failed recipient=%s status_code=%s",
-            recipient,
+            "WhatsApp outbound failed status_code=%s",
             exc.response.status_code,
         )
         return False
     except httpx.RequestError as exc:
         logger.error(
-            "WhatsApp outbound failed recipient=%s error_type=%s",
-            recipient,
+            "WhatsApp outbound failed error_type=%s",
             type(exc).__name__,
         )
         return False
 
     logger.info(
-        "WhatsApp outbound succeeded recipient=%s status_code=%s",
-        recipient,
+        "WhatsApp outbound succeeded status_code=%s",
         response.status_code,
     )
     message_id = _message_id(response)
@@ -360,6 +353,7 @@ def download_whatsapp_attachment(media_id: str, media_type: str, *,
     version = settings.META_GRAPH_API_VERSION.strip().lstrip("/") or "v26.0"
     headers = {"Authorization": f"Bearer {token}"}
     deadline = time.monotonic() + timeout_seconds
+    resolving_id = True
     try:
         limit = min(max_bytes, MAX_DOWNLOAD_BYTES)
         with httpx.Client(timeout=httpx.Timeout(timeout_seconds, connect=min(10, timeout_seconds)), follow_redirects=False) as client:
@@ -367,7 +361,10 @@ def download_whatsapp_attachment(media_id: str, media_type: str, *,
                 metadata = json.loads(_bounded_media_body(response, 64 * 1024, deadline))
             if not isinstance(metadata, dict):
                 raise ValueError("Invalid metadata")
+            resolving_id = False
             mime = metadata.get("mime_type")
+            if isinstance(mime, str):
+                mime = mime.split(";", 1)[0].strip().lower()
             if mime not in ATTACHMENT_MIME_TYPES[media_type]:
                 raise AttachmentMediaError(415, "Attachment format is not supported")
             declared_size = metadata.get("file_size")
@@ -392,7 +389,7 @@ def download_whatsapp_attachment(media_id: str, media_type: str, *,
                 raise AttachmentMediaError(415, "Attachment content does not match its format")
             return content, mime
     except httpx.HTTPStatusError as exc:
-        if exc.response.status_code in {404, 410}:
+        if resolving_id and exc.response.status_code in {404, 410}:
             raise AttachmentMediaError(410, "Attachment is no longer available from WhatsApp") from None
         raise AttachmentMediaError(502, "Attachment is temporarily unavailable") from None
     except (httpx.HTTPError, httpx.InvalidURL, ValueError, TypeError):

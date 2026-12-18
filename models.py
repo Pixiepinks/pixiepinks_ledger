@@ -1301,3 +1301,35 @@ from payment_reminder_models import (PaymentReminderPolicy,PaymentReminderPermis
 from meta_intelligence_models import (MetaReferralEvidence,MetaOpportunityAttribution,MetaPurchaseIntent,MetaConversionAttempt,MetaIntelligencePolicy,MetaIntelligenceAudit)
 
 from meta_phase2_models import (MetaReadinessEvidence,MetaFxRate,MetaAdDestination,MetaPurchaseOwnership,MetaEventVerification,MetaCapiReceipt,MetaAdsMetricEvidence)
+
+# Capture only new rows, in the same transaction as message persistence.
+from media_archive_models import MediaArchive
+
+WhatsAppConversationMessage._archive_bytes = None
+WhatsAppMessageAttachment._archive_bytes = None
+
+
+@event.listens_for(WhatsAppConversationMessage, "after_insert")
+def _archive_voice(mapper, connection, message):
+    raw = message.__dict__.pop("_archive_bytes", None)
+    if message.media_id:
+        from media_archive import enqueue
+        enqueue(connection, message, message.media_id, "audio", message.media_mime_type,
+                raw)
+
+
+@event.listens_for(WhatsAppMessageAttachment, "after_insert")
+def _archive_attachment(mapper, connection, attachment):
+    raw = attachment.__dict__.pop("_archive_bytes", None)
+    from settings import settings
+    if not settings.WHATSAPP_MEDIA_ARCHIVE_ENABLED:
+        return
+    from sqlalchemy import select
+    from media_archive import enqueue
+    m = WhatsAppConversationMessage
+    parent = connection.execute(select(m.id, m.direction, m.response_kind, m.media_id,
+                                       m.created_at).where(m.id == attachment.message_id)).one()
+    if parent.media_id == attachment.media_id:
+        return  # incoming audio is also represented on the parent
+    enqueue(connection, parent, attachment.media_id, attachment.media_type,
+            attachment.mime_type, raw)

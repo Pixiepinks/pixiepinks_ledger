@@ -79,6 +79,61 @@ WITH files AS (
 """
 
 
+def archive_assessment(cur):
+    """Phase 4 planning only. Count one identity per (message, provider ID)."""
+    if isinstance(cur.connection, sqlite3.Connection):
+        cur.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='whatsapp_media_archive'")
+    else:
+        cur.execute("SELECT 1 WHERE to_regclass('whatsapp_media_archive') IS NOT NULL")
+    migrated = bool(cur.fetchone())
+    # Keep the pre-migration path independent of the new relation.
+    join = ("LEFT JOIN whatsapp_media_archive j ON j.message_id=e.id AND j.media_id=e.media"
+            if migrated else "")
+    status = "coalesce(j.status,'LEGACY_UNVERIFIED')" if migrated else "'LEGACY_UNVERIFIED'"
+    size = "j.size_bytes" if migrated else "0"
+    restriction = "j.restricted_at" if migrated else "NULL"
+    cur.execute(f"""
+        WITH eligible AS (
+          SELECT id, media_id AS media, response_kind FROM whatsapp_conversation_messages
+          WHERE nullif(trim(media_id),'') IS NOT NULL
+          UNION
+          SELECT m.id,a.media_id,m.response_kind FROM whatsapp_message_attachments a
+          JOIN whatsapp_conversation_messages m ON m.id=a.message_id
+          WHERE nullif(trim(a.media_id),'') IS NOT NULL
+        ), coverage AS (
+          SELECT {status} AS state, {size} AS bytes_stored, e.response_kind, {restriction} AS restricted
+          FROM eligible e {join}
+        )
+        SELECT state,count(*),coalesce(sum(bytes_stored),0),
+               count(CASE WHEN response_kind='monara_voice' THEN 1 END),count(restricted)
+        FROM coverage GROUP BY state LIMIT 8
+    """)
+    states = {k: 0 for k in ("ARCHIVED", "PENDING", "PROCESSING", "RETRY_SCHEDULED",
+                             "FAILED", "PROVIDER_UNAVAILABLE", "LEGACY_UNVERIFIED")}
+    monara = monara_done = archived_bytes = restricted = 0
+    for state, count, size_bytes, generated, held in cur:
+        restricted += held
+        if state not in states:
+            raise ValueError("Unexpected archive state")
+        states[state] = count
+        monara += generated
+        if state == "ARCHIVED":
+            monara_done, archived_bytes = generated, int(size_bytes)
+    eligible = sum(states.values())
+    flags = {}
+    for suffix in ("ENABLED", "INCOMING_ENABLED", "OUTGOING_ENABLED", "MONARA_ENABLED",
+                   "PLAYBACK_ENABLED", "BACKFILL_ENABLED"):
+        name = "WHATSAPP_MEDIA_ARCHIVE_" + suffix
+        flags[name] = os.getenv(name, "").lower() in ("true", "1", "yes", "on", "y", "t")
+    return dict(archive_restricted=restricted, archive_table_present=migrated, archive_eligible=eligible, archive_states=states,
+                archive_coverage_percent=round(100 * states["ARCHIVED"] / eligible, 2) if eligible else None,
+                archived_bytes=archived_bytes, monara_eligible=monara, monara_archived=monara_done,
+                monara_coverage_percent=round(100 * monara_done / monara, 2) if monara else None,
+                archive_storage_provider="s3" if os.getenv("MEDIA_ARCHIVE_BUCKET") else "unconfigured",
+                archive_flags=flags, archive_objects_independently_checked=0,
+                historical_backfill_available=False)
+
+
 def inventory(cur, directory=None):
     result = dict(database_write_count=0, external_api_requests=0,
                   archived_conversations=None, soft_deleted_messages=None,
@@ -126,6 +181,8 @@ def inventory(cur, directory=None):
                        ("monara_cap_days", os.getenv("MONARA_TTS_RETENTION_DAYS", "7"))):
         result[key] = int(value) if re.fullmatch(r"[0-9]{1,4}", str(value)) else None
 
+    if result["monara_policy_days"] is not None and result["monara_cap_days"] is not None:
+        result["monara_effective_working_days"] = min(result["monara_policy_days"], max(1, result["monara_cap_days"]))
     checked = missing = unknown = 0
     if directory is not None:
         root = Path(directory).resolve(strict=True)
@@ -151,6 +208,7 @@ def inventory(cur, directory=None):
                     unknown += 1
     result.update(local_regular_files=checked, local_unverified=unknown,
                   confirmed_missing_local_files=missing if directory is not None else None)
+    result.update(archive_assessment(cur))
     return result
 
 

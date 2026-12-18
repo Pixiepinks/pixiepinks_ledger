@@ -191,7 +191,7 @@ def send(db,user,cid,jid,values,key,upload,deliver):
     try:outcome,mid=deliver(recipient,media)
     except Exception:outcome,mid='UNKNOWN',None
     if outcome!='SENT' or not isinstance(mid,str) or not mid.strip():row.status='FAILED' if outcome=='FAILED' else 'UNKNOWN_REVIEW';event(db,user,'SEND_'+row.status,jid,send_id=row.id);db.commit();return send_status(db,row)
-    message=M(phone_number=recipient,direction='outbound',message_text='AI-generated Monara voice\n'+job.transcript,whatsapp_message_id=mid,response_kind='monara_voice',send_status='sent',sent_by=user.username,media_id=media,media_mime_type='audio/ogg',media_duration_seconds=job.duration)
+    message=M(_archive_bytes=raw,phone_number=recipient,direction='outbound',message_text='AI-generated Monara voice\n'+job.transcript,whatsapp_message_id=mid,response_kind='monara_voice',send_status='sent',sent_by=user.username,media_id=media,media_mime_type='audio/ogg',media_duration_seconds=job.duration)
     db.add(message);db.flush();row.status='SENT';row.whatsapp_message_id=mid;row.message_id=message.id;row.updated_at=datetime.utcnow();c.last_message_at=datetime.utcnow();event(db,user,'SEND_ACCEPTED',jid,send_id=row.id);db.commit();return send_status(db,row)
 
 def maintain(db,user):
@@ -199,6 +199,22 @@ def maintain(db,user):
     lock_policy(db)
     for job in db.query(J).options(defer(J.ogg),defer(J.mp3),defer(J.transcript)).filter(J.expires_at<=now,J.status!='EXPIRED').with_for_update():
         if db.query(S).filter(S.job_id==job.id,S.status.in_(['UPLOADING','SENDING'])).first():continue
+        # A working-file TTL cannot authorize removal of customer history.
+        # Hold every confirmed send, including pre-migration history, until
+        # all recipients have a verified copy. Unknown deliveries need review.
+        if db.query(S).filter_by(job_id=job.id,status='UNKNOWN_REVIEW').first():continue
+        sent = db.query(S.message_id).filter_by(job_id=job.id,status="SENT").all()
+        if sent:
+            from sqlalchemy import inspect
+            from media_archive_models import MediaArchive
+            if not inspect(db.connection()).has_table(MediaArchive.__tablename__):
+                continue
+            verified = db.query(MediaArchive).filter(
+                MediaArchive.message_id.in_([mid for mid, in sent]),
+                MediaArchive.source == "monara", MediaArchive.status == "ARCHIVED",
+                MediaArchive.sha256 == job.sha256, MediaArchive.archived_at.isnot(None)).count()
+            if verified != len(sent):
+                continue
         job.ogg=None;job.mp3=None;job.transcript='';job.status='EXPIRED';job.active=False;event(db,user,'RETENTION_EXPIRED',job.id);expired+=1
     for job in db.query(J).filter(J.status.in_(['PENDING','GENERATING']),J.created_at<now-timedelta(minutes=5)).with_for_update():
         job.status='FAILED';job.failure='INTERRUPTED_OUTCOME_REVIEW_NO_RETRY';event(db,user,'INTERRUPTED_GENERATION_REVIEW',job.id);uncertain+=1
@@ -220,6 +236,8 @@ def playback(db,user,cid,message_id):
     attempt=db.query(S).filter_by(conversation_id=cid,message_id=message_id,status='SENT').one_or_none()
     if not attempt:raise HTTPException(404,'Sent voice not found')
     job=db.get(J,attempt.job_id)
-    if not job or not job.ogg or job.expires_at<=datetime.utcnow():raise HTTPException(410,'Voice retention has expired')
+    from media_archive import playback_enabled
+    if not job or not job.ogg or (job.expires_at<=datetime.utcnow() and not playback_enabled()):
+        raise HTTPException(410,'Voice retention has expired')
     if hashlib.sha256(job.ogg).hexdigest()!=job.sha256:raise HTTPException(503,'Voice integrity check failed')
     return job.ogg

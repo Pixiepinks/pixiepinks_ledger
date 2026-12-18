@@ -1,0 +1,6 @@
+# Select only for a separately approved, continuous archive worker.
+# No HTTP port, web startup, migration command or cron schedule.
+[deploy]
+startCommand = "python -m media_archive"
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10

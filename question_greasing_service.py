@@ -103,7 +103,7 @@ def send_explanation(db,run,conversation,item,*,config=None,source='question_voi
     item.status='SENT';item.provider_id=provider
     db.add(Message(phone_number=conversation.phone_number,direction='outbound',message_text=f'{voice.title}\n{voice.transcript}',
         whatsapp_message_id=provider,response_kind=source,send_status='sent',analytics_actor_kind='automatic',
-        media_id=media,media_mime_type='audio/ogg',media_duration_seconds=duration))
+        _archive_bytes=raw,media_id=media,media_mime_type='audio/ogg',media_duration_seconds=duration))
     run.status='QUEUED';run.version+=1;run.updated_at=datetime.utcnow();conversation.last_message_at=max(conversation.last_message_at or run.updated_at,run.updated_at)
     audit(db,run,event,'System',voice_id=voice.id,revision=voice.revision,provider_id=provider)
 

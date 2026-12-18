@@ -285,7 +285,7 @@ def send(db, user, conversation, values, key, upload, deliver):
         attempt.status = "FAILED" if outcome == "FAILED" else "UNKNOWN"
         db.commit()
         return status(attempt)
-    message = WhatsAppConversationMessage(phone_number=conversation.phone_number, direction="outbound",
+    message = WhatsAppConversationMessage(_archive_bytes=raw, phone_number=conversation.phone_number, direction="outbound",
         message_text=f"{title}\n{transcript}", whatsapp_message_id=message_id, response_kind="staff_saved_voice",
         send_status="sent", sent_by=user.username, media_id=media_id, media_mime_type="audio/ogg",
         media_duration_seconds=duration)

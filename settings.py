@@ -5,6 +5,18 @@ from pydantic_settings import BaseSettings
 from pydantic import Field
 
 class Settings(BaseSettings):
+    WHATSAPP_MEDIA_ARCHIVE_ENABLED: bool = False
+    WHATSAPP_MEDIA_ARCHIVE_INCOMING_ENABLED: bool = False
+    WHATSAPP_MEDIA_ARCHIVE_OUTGOING_ENABLED: bool = False
+    WHATSAPP_MEDIA_ARCHIVE_MONARA_ENABLED: bool = False
+    WHATSAPP_MEDIA_ARCHIVE_PLAYBACK_ENABLED: bool = False
+    WHATSAPP_MEDIA_ARCHIVE_BACKFILL_ENABLED: bool = False
+    MEDIA_ARCHIVE_BUCKET: str = ""
+    MEDIA_ARCHIVE_REGION: str = ""
+    MEDIA_ARCHIVE_ENDPOINT: str = ""
+    MEDIA_ARCHIVE_ACCESS_KEY: str = Field("", repr=False)
+    MEDIA_ARCHIVE_SECRET_KEY: str = Field("", repr=False)
+
     META_AD_PAYMENTS_ENABLED: bool = False
     META_DEFAULT_FX_FALLBACK_ENABLED: bool = False
     META_UNIFIED_REPORTING_ENABLED: bool = False
