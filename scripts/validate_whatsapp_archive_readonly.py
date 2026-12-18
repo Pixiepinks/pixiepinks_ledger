@@ -4,8 +4,12 @@ import os
 import re
 import sqlite3
 import stat
+import sys
 from contextlib import contextmanager
 from pathlib import Path
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 @contextmanager
@@ -125,11 +129,17 @@ def archive_assessment(cur):
                    "PLAYBACK_ENABLED", "BACKFILL_ENABLED"):
         name = "WHATSAPP_MEDIA_ARCHIVE_" + suffix
         flags[name] = os.getenv(name, "").lower() in ("true", "1", "yes", "on", "y", "t")
+    from media_archive_config import resolve
+    storage = {}
+    try:
+        resolve(os.environ, storage)
+    except Exception:
+        pass
     return dict(archive_restricted=restricted, archive_table_present=migrated, archive_eligible=eligible, archive_states=states,
                 archive_coverage_percent=round(100 * states["ARCHIVED"] / eligible, 2) if eligible else None,
                 archived_bytes=archived_bytes, monara_eligible=monara, monara_archived=monara_done,
                 monara_coverage_percent=round(100 * monara_done / monara, 2) if monara else None,
-                archive_storage_provider="s3" if os.getenv("MEDIA_ARCHIVE_BUCKET") else "unconfigured",
+                archive_storage_provider=storage["provider"], archive_storage=storage,
                 archive_flags=flags, archive_objects_independently_checked=0,
                 historical_backfill_available=False)
 

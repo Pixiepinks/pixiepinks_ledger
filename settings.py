@@ -11,6 +11,14 @@ class Settings(BaseSettings):
     WHATSAPP_MEDIA_ARCHIVE_MONARA_ENABLED: bool = False
     WHATSAPP_MEDIA_ARCHIVE_PLAYBACK_ENABLED: bool = False
     WHATSAPP_MEDIA_ARCHIVE_BACKFILL_ENABLED: bool = False
+    WHATSAPP_MEDIA_S3_PROVIDER: str = ""
+    WHATSAPP_MEDIA_S3_ENDPOINT_URL: str = ""
+    WHATSAPP_MEDIA_S3_BUCKET_NAME: str = ""
+    WHATSAPP_MEDIA_S3_REGION: str = ""
+    WHATSAPP_MEDIA_S3_ACCESS_KEY_ID: str = Field("", repr=False)
+    WHATSAPP_MEDIA_S3_SECRET_ACCESS_KEY: str = Field("", repr=False)
+    WHATSAPP_MEDIA_S3_KEY_ID: str = Field("", repr=False)
+    WHATSAPP_MEDIA_S3_KEYS: str = Field("", repr=False)
     MEDIA_ARCHIVE_BUCKET: str = ""
     MEDIA_ARCHIVE_REGION: str = ""
     MEDIA_ARCHIVE_ENDPOINT: str = ""

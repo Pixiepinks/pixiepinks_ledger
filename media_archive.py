@@ -127,9 +127,17 @@ def process_one(sessions=SessionLocal, storage=PrivateS3, now=None):
             return False
         if not job.sha256:
             store = storage()
-        store.put(job.object_key, raw, mime)
+        key = job.object_key
+        if getattr(store, "railway", False):
+            # Persist a fresh candidate under the lease *before* its one PUT.
+            # PROCESSING keys are invisible to playback. A new owner can verify
+            # this candidate after a crash but must never write to it again.
+            key = store.candidate()
+            if not save(sessions, identity, object_key=key, provider="railway"):
+                return False
+        store.put(key, raw, mime)
         reason = "VERIFICATION"
-        verified(store, job.object_key, len(raw), digest)
+        verified(store, key, len(raw), digest)
     except Exception as exc:
         if isinstance(exc, AttachmentMediaError) and exc.status_code == 410:
             unavailable = job.unavailable_count + 1
@@ -172,15 +180,19 @@ def playback(db, message_id, media_id, category):
 
 def run():
     import sys
-    if sys.argv[1:] == ["--check-storage"]:
-        try:
-            PrivateS3()
-        except Exception:
-            raise SystemExit("Archive storage check failed") from None
-        print("Archive privacy controls verified")
-        return
-    if sys.argv[1:] or not sources():
-        raise SystemExit("No enabled archive sources or invalid arguments")
+    if sys.argv[1:] in (["--check-storage"], ["--check-config"]):
+        from scripts.validate_media_storage import main
+        raise SystemExit(main(["--connect"] if sys.argv[1] == "--check-storage" else []))
+    if sys.argv[1:] or not sources() or settings.WHATSAPP_MEDIA_ARCHIVE_BACKFILL_ENABLED:
+        raise SystemExit("Invalid worker flags or arguments")
+    from media_archive_config import resolve
+    try:
+        cfg = resolve(vars(settings))
+        if cfg.provider == "railway" and not settings.DATABASE_URL.startswith(
+                ("postgresql://", "postgresql+psycopg2://", "postgres://")):
+            raise ValueError("Railway requires PostgreSQL")
+    except Exception:
+        raise SystemExit("Archive configuration invalid") from None
     while True:
         try:
             if not process_one():
