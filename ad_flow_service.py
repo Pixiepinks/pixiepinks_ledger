@@ -153,7 +153,10 @@ def guard_run(db,run,c,*,claimed_unsent=False):
     return reason is None
 
 
-def stop(db,c,actor):
+def stop(db,c,actor,*,retain_bicycle=False):
+    if retain_bicycle:
+        from bicycle_flow_reliability import staff_takeover
+        if staff_takeover(db,c,actor):return
     run=questions.latest(db,c.id,True)
     if run and run.status not in questions.TERMINAL and db.query(Execution.id).filter_by(run_id=run.id).first():
         run.status='STOPPED';run.version+=1;run.updated_at=datetime.utcnow()

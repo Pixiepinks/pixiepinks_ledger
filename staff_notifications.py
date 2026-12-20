@@ -202,13 +202,15 @@ def serialize(db, notice, user, *, checked=False):
         return None
     c = db.get(Conversation, notice.conversation_id) if notice.conversation_id else None
     body = safe_text(c.customer_name, 60) or 'Customer' if c else 'Your device is ready for staff alerts.'
-    if notice.kind == 'MESSAGE':
+    if notice.event_key.startswith('bicycle-assistance:'):
+        body += ': Bicycle delivery details need staff assistance. Open the flow to review and resume.'
+    elif notice.kind == 'MESSAGE':
         m = db.get(Message, notice.message_id)
         body += ': ' + (preview(m) if m else 'New customer message')
     elif notice.kind == 'ASSIGNMENT':
         actor = db.get(User, notice.actor_id) if notice.actor_id else None
         body += ' · Assigned by ' + safe_text(actor.username if actor else 'Administrator', 50)
-    return {'id': notice.id, 'type': notice.kind, 'title': 'PixiePinks CRM — ' + ('Sales commitment follow-up' if notice.event_key.startswith('pipeline:') else TITLES[notice.kind]),
+    return {'id': notice.id, 'type': notice.kind, 'title': 'PixiePinks CRM — ' + ('Bicycle flow needs staff assistance' if notice.event_key.startswith('bicycle-assistance:') else 'Sales commitment follow-up' if notice.event_key.startswith('pipeline:') else TITLES[notice.kind]),
             'body': body, 'customer': safe_text(c.customer_name, 60) if c else '',
             'url': ('/crm/sales-pipeline?selected='+notice.event_key.split(':')[1]) if notice.event_key.startswith('pipeline:') else f'/crm/whatsapp?conversation={c.id}' if c else '/crm/notifications',
             'created_at': notice.created_at.isoformat() + 'Z', 'read': bool(notice.read_at),

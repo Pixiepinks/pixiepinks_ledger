@@ -48,7 +48,9 @@ def save(run, details):
 
 
 def begin(run):
-    save(run, {'stage': 'name', 'sequence': 0, 'status': 'COLLECTING', 'schema_version': 2})
+    from bicycle_flow_reliability import checkout_options
+    features=checkout_options(run)
+    save(run, {'stage': 'name', 'sequence': 0, 'status': 'COLLECTING', 'schema_version': 2, **({'reliability':features} if any(features.values()) else {})})
     run.status = 'QUEUED'
     run.provider_id = None
     run.token = secrets.token_urlsafe(24)
@@ -59,6 +61,8 @@ def position(run):
 
 
 def claim(db, run):
+    from bicycle_flow_reliability import enrolled,guard
+    if enrolled(run) and not guard(run):return False
     item = db.query(Item).filter_by(run_id=run.id, step=run.step, position=position(run)).one_or_none()
     if item is None:
         db.add(Item(run_id=run.id, step=run.step, position=position(run), status='SENDING'))
@@ -77,6 +81,10 @@ def summary(answer):
     title=answer['title'];variant=answer.get('variant_title','')
     title=title if len(title)<=80 else title[:79]+'…'
     variant=variant if len(variant)<=40 else variant[:39]+'…'
+    separate=bool(details.get('reliability',{}).get('recipient_separation'))
+    purchaser_line=(f"Purchaser: {details.get('purchaser_name','WhatsApp purchaser')[:60]} · {details.get('purchaser_whatsapp','')}\n" if separate else '')
+    extra_line=''.join(f'{label}: {details[key]}\n' for key,label in [('purchaser_contact','Purchaser contact'),('international_recipient_contact','Other recipient contact')] if details.get(key))
+    if details.get('other_contacts'):extra_line+='Other contacts: '+', '.join(details['other_contacts'])+'\n'
     city_line=f"නගරය: {details['city'] or '—'}\n" if 'city' in details else ''
     return (
         'ඔබගේ ඇණවුමේ විස්තර පරීක්ෂා කරන්න 💖\n'
@@ -85,9 +93,9 @@ def summary(answer):
         f"භාණ්ඩයේ මිල: Rs. {Decimal(answer['price']):,.2f}\n" +
         (f"ග්‍රීස් සේවාව: {'ඔව්' if service['accepted'] else 'නැහැ'} · Rs. {Decimal(service['charge']):,.2f}\n" if 'greasing_service' in answer else '') +
         'Delivery: FREE\n'
-        f"මුළු මුදල: Rs. {Decimal(service['quoted_total']):,.2f}\n\n"
-        f"නම: {details['name']}\nලිපිනය: {details['address']}\n"
-        f"{city_line}Phone 1: {details['phone1']}\nPhone 2: {details.get('phone2') or '—'}\n\n"
+        f"මුළු මුදල: Rs. {Decimal(service['quoted_total']):,.2f}\n\n" +
+        purchaser_line + f"{'Recipient' if separate else 'නම'}: {details['name']}\nලිපිනය: {details['address']}\n" +
+        extra_line + f"{city_line}Phone 1: {details['phone1']}\nPhone 2: {details.get('phone2') or '—'}\n\n"
         'විස්තර නිවැරදි නම් Confirm order තෝරන්න. වෙනස් කිරීමට Edit details තෝරන්න.'
     )
 
@@ -97,11 +105,21 @@ def send_claimed(db, run, conversation, item):
     answer = selected(run)
     details = answer['delivery_details']
     stage = details['stage']
-    body = summary(answer) if stage == 'review' else ((ERRORS[stage] + '\n\n') if details.get('invalid') else '') + (run.definition['steps'][run.step].get('address_prompt',PROMPTS[stage]) if stage=='address' else PROMPTS[stage])
-    labels = ['Confirm order', 'Edit details'] if stage == 'review' else ['Skip'] if stage in {'city','phone2'} else []
+    from bicycle_flow_reliability import enrolled,guard,prepare,prompt
+    upgraded=enrolled(run)
+    if upgraded and not guard(run):item.status='QUEUED';return
+    if upgraded:details=prepare(run,conversation)
+    if upgraded:
+        body,labels,listing=prompt(run,details)
+    else:
+        body = summary(answer) if stage == 'review' else ((ERRORS[stage] + '\n\n') if details.get('invalid') else '') + (run.definition['steps'][run.step].get('address_prompt',PROMPTS[stage]) if stage=='address' else PROMPTS[stage])
+        labels = ['Confirm order', 'Edit details'] if stage == 'review' else ['Skip'] if stage in {'city','phone2'} else []
+        listing=False
+    summary_only=upgraded and bool(labels) and len(body)>1024
+    if summary_only:labels=[]
     options = [{'id': f'ppq:{run.token}:{run.step}:{i}', 'title': label} for i, label in enumerate(labels)]
     try:
-        provider = (send_buttons(conversation.phone_number, body, options) if labels else
+        provider = (send_buttons(conversation.phone_number, body, options, **({'list_button':'Edit field'} if listing else {})) if labels else
                     send_whatsapp_text(conversation.phone_number, body, return_message_id=True))
     except Exception:
         provider = None
@@ -113,10 +131,15 @@ def send_claimed(db, run, conversation, item):
         item.status = 'SENT'
         item.provider_id = provider
         run.provider_id = provider
-        run.status = 'WAITING'
+        run.status = 'PAUSED' if upgraded and stage=='assistance' else 'WAITING'
         db.add(Message(phone_number=conversation.phone_number, direction='outbound', message_text=body,
             whatsapp_message_id=provider, response_kind='customer_question', send_status='sent', analytics_actor_kind='automatic'))
         conversation.last_message_at = max(conversation.last_message_at or datetime.utcnow(), datetime.utcnow())
+    if summary_only and item.status=='SENT':
+        from bicycle_flow_reliability import transition
+        continuation=dict(details)
+        if stage!='review':continuation['continuation_stage']=stage
+        transition(run,continuation,'review_confirm' if stage=='review' else 'continued_prompt')
     run.updated_at = datetime.utcnow()
     run.version += 1
     audit(db, run, 'SENT' if item.status == 'SENT' else 'UNCERTAIN', 'System',
@@ -150,8 +173,11 @@ def sent_prompt(db, run, incoming):
         (not incoming.reply_to_whatsapp_message_id or incoming.reply_to_whatsapp_message_id == run.provider_id))
 
 
-def advance(db, run, incoming, value=None, choice=None):
+def advance(db, run, incoming, value=None, choice=None, *, checked=False):
     from customer_questions import audit
+    from bicycle_flow_reliability import enrolled,receive_button as upgraded_button
+    if enrolled(run) and not checked:
+        return upgraded_button(db,run,incoming,choice)
     details = dict(selected(run)['delivery_details'])
     stage = details['stage']
     if stage == 'review':
@@ -170,7 +196,7 @@ def advance(db, run, incoming, value=None, choice=None):
             if run.status == 'COMPLETE':audit(db, run, 'COMPLETE', 'System', note='Customer confirmed delivery details and quote. Staff can prepare the invoice; payment is not verified.')
             return
         # Re-enter all fields without altering the product or service decision.
-        details = {'stage': 'name', 'status': 'COLLECTING', 'sequence': details['sequence'], 'schema_version':2}
+        details = {'stage': 'name', 'status': 'COLLECTING', 'sequence': details['sequence'], 'schema_version':2, **({'reliability':details['reliability']} if details.get('reliability') else {})}
         audit(db, run, 'DELIVERY_EDIT', 'Customer', inbound_id=incoming.id)
     elif value is None:
         details['invalid'] = True
@@ -211,7 +237,9 @@ def receive_text(db, conversation, incoming, *, verified=True):
     if not verified or not control.enabled or run.status != 'WAITING' or not sent_prompt(db, run, incoming):
         return True
     stage = selected(run)['delivery_details']['stage']
-    if stage != 'review':
+    from bicycle_flow_reliability import enrolled,receive_text as upgraded_text
+    if enrolled(run):upgraded_text(db,run,incoming)
+    elif stage != 'review':
         advance(db, run, incoming, valid_text(stage, incoming.message_text or ''))
     return True
 
@@ -219,6 +247,8 @@ def receive_text(db, conversation, incoming, *, verified=True):
 def receive_button(db, run, incoming, choice):
     if incoming.response_kind != 'question_reply' or not sent_prompt(db, run, incoming):
         return
+    from bicycle_flow_reliability import enrolled,receive_button as upgraded_button
+    if enrolled(run):return upgraded_button(db,run,incoming,choice)
     stage = selected(run)['delivery_details']['stage']
     if stage in {'city','phone2'} and choice == 0:
         advance(db, run, incoming, '')

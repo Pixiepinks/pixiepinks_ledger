@@ -174,6 +174,8 @@ def change(db,c,user,action,version):
     elif action=='pause' and run.status in {'QUEUED','WAITING'}:
         run.status='PAUSED'
     elif action=='resume' and run.status=='PAUSED':
+        from bicycle_flow_reliability import enrolled,resume
+        if enrolled(run):resume(run)
         require_reply_window(db,c)
         # Keep the same already-sent question. Never resend it on resume.
         run.status='WAITING' if run.provider_id else 'QUEUED'
