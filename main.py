@@ -561,7 +561,7 @@ def _set_conversation_mode(phone: str, mode: str, staff: str | None = None) -> N
         conversation.mode = mode
         conversation.updated_at = datetime.utcnow()
         if mode == "HUMAN":
-            ad_flow_service.stop(db,conversation,staff or "System")
+            ad_flow_service.stop(db,conversation,staff or "System",retain_bicycle=True)
             conversation.taken_over_at = datetime.utcnow()
             conversation.taken_over_by = staff
         else:
@@ -2835,7 +2835,7 @@ def whatsapp_takeover(conversation_id: int, db: Session = Depends(get_db),
     import ad_flow_service
     ad_flow_service.lock(db)
     conversation = _get_conversation(db, conversation_id)
-    ad_flow_service.stop(db,conversation,user.username)
+    ad_flow_service.stop(db,conversation,user.username,retain_bicycle=True)
     conversation.mode = "HUMAN"
     conversation.taken_over_at = datetime.utcnow()
     conversation.taken_over_by = user.username

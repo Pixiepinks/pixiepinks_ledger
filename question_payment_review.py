@@ -55,11 +55,14 @@ def normalize(value):
 
 def matching(order,conversation,answer):
     details=answer['delivery_details'];service=quote(answer)
-    return (order.crm_conversation_id==conversation.id and re.sub(r'\D','',order.whatsapp_phone)==conversation.phone_number and
+    separate=bool(details.get('reliability',{}).get('recipient_separation'))
+    purchaser=details.get('purchaser_name') if separate else details['name']
+    recipient_ok=not separate or (normalize(order.delivery_contact_person)==normalize(details['name']) and order.delivery_phone==details['phone1'] and (order.delivery_alternative_phone or '')==(details.get('phone2') or '') and normalize(order.city)==normalize(details.get('city')))
+    return (recipient_ok and order.crm_conversation_id==conversation.id and re.sub(r'\D','',order.whatsapp_phone)==conversation.phone_number and
         order.currency=='LKR' and order.order_status not in {'CANCELLED','RETURNED'} and
         Decimal(order.grand_total)==Decimal(service['quoted_total']) and Decimal(order.service_total or 0)==Decimal(service['charge']) and
         Decimal(order.shipping_total)==0 and Decimal(order.tax_total)==0 and Decimal(order.discount_total)==0 and Decimal(order.subtotal)==Decimal(answer['price']) and
-        normalize(order.customer_name)==normalize(details['name']) and normalize(order.delivery_address)==normalize(details['address']) and
+        normalize(order.customer_name)==normalize(purchaser) and normalize(order.delivery_address)==normalize(details['address']) and
         len(order.lines)==1 and order.lines[0].shopify_product_id==answer['product_id'] and
         order.lines[0].shopify_variant_id==answer['variant_id'] and Decimal(order.lines[0].quantity)==1 and
         Decimal(order.lines[0].unit_price)==Decimal(answer['price']) and Decimal(order.lines[0].line_total)==Decimal(answer['price']) and
@@ -102,6 +105,9 @@ def prepare(db,conversation,run,key,answer,user):
         'lines':[{'shopify_product_id':product['id'],'shopify_variant_id':product['variant_id'],'sku':product.get('sku'),
             'product_name':product['title'],'variant_name':product.get('variant_title'),'quantity':'1','unit_price':str(product['price']),
             'product_image_url':product.get('image'),'product_url':product.get('url')}]}
+    if d.get('reliability',{}).get('recipient_separation'):
+        payload.update(customer_name=d.get('purchaser_name') or 'WhatsApp purchaser',alternative_phone=d.get('purchaser_contact') or '',
+            delivery_phone=d['phone1'],delivery_alternative_phone=d.get('phone2') or '',delivery_country='LK')
     order,_=create_draft(db,payload,user.username,f'question-order-{run.id}',commit=False)
     for target in ['AWAITING_CUSTOMER_CONFIRMATION','AWAITING_PAYMENT']:
         transition_order(db,order,target,user.username,f'Customer confirmed question run {run.id}',commit=False)
