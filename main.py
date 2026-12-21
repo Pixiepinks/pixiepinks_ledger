@@ -5030,3 +5030,6 @@ def _start_meta_intelligence_worker():
 def _stop_meta_intelligence_worker():
     _meta_intelligence_stop.set()
     if _meta_intelligence_thread:_meta_intelligence_thread.join(timeout=2)
+
+from crm_invoice_routes import build_router as build_crm_invoice_router
+app.include_router(build_crm_invoice_router(get_db,require_user,_require_csrf,_csrf_token,templates))

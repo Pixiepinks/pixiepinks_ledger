@@ -1334,3 +1334,6 @@ def _archive_attachment(mapper, connection, attachment):
         return  # incoming audio is also represented on the parent
     enqueue(connection, parent, attachment.media_id, attachment.media_type,
             attachment.mime_type, raw)
+
+# Additive immutable CRM document models, isolated from accounting/POS.
+import crm_invoice_models

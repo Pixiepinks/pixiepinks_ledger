@@ -111,6 +111,9 @@ def prepare(db,conversation,run,key,answer,user):
     order,_=create_draft(db,payload,user.username,f'question-order-{run.id}',commit=False)
     for target in ['AWAITING_CUSTOMER_CONFIRMATION','AWAITING_PAYMENT']:
         transition_order(db,order,target,user.username,f'Customer confirmed question run {run.id}',commit=False)
+    from crm_invoice_service import link_checkout
+    from settings import settings
+    if settings.CRM_INVOICE_ENABLED:link_checkout(db,run,order)
     state['sales_order_id']=order.id;save(run,key,state)
     questions.audit(db,run,'ORDER_PREPARED',user.username,sales_order_id=order.id)
     return order
