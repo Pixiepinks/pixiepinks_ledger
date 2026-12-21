@@ -73,15 +73,15 @@ def test_partial_and_verified_full_payments_use_ledger_evidence(invoices):
     f=invoices
     with f[1]() as db:
         db.add(SalesPayment(sales_order_id=f[4],payment_method='BANK_TRANSFER',amount=400,payment_date=date.today(),verification_status='VERIFIED',verified_by='quick-admin'));db.commit()
-    partial=issue(f,'INV').json();assert partial['paid']=='400.00' and partial['outstanding']=='720.00' and partial['payment_status']=='PARTIALLY PAID'
+    assert issue(f,'INV').status_code==409
+    partial=issue(f,'PI').json();assert partial['paid']=='400.00' and partial['outstanding']=='720.00' and partial['payment_status']=='PARTIALLY PAID'
     with f[1]() as db:
         db.add(SalesPayment(sales_order_id=f[4],payment_method='BANK_TRANSFER',amount=720,payment_date=date.today(),verification_status='PENDING'));db.commit()
-    assert issue(f,'INV').json()['id']==partial['id'] # Pending claims are not paid.
+    assert issue(f,'PI').json()['id']==partial['id'] # Pending claims are not paid.
     with f[1]() as db:
         db.query(SalesPayment).filter_by(verification_status='PENDING').one().verification_status='VERIFIED';db.commit()
-    assert issue(f,'INV').status_code==422
-    full=issue(f,'INV',revision_reason='Verified full payment now received').json()
-    assert full['payment_status']=='PAID' and full['paid']=='1120.00' and full['outstanding']=='0.00' and full['revision']==2
+    full=issue(f,'INV').json();assert issue(f,'INV').json()['id']==full['id']
+    assert full['payment_status']=='PAID' and full['paid']=='1120.00' and full['outstanding']=='0.00' and full['revision']==1
     old=f[0].get(BASE+'/'+partial['id']+'/pdf').content;assert sha256(old).hexdigest()==partial['sha256']
 
 

@@ -2,10 +2,11 @@
 import os
 import re
 import time
+from hashlib import sha256
 from dataclasses import replace
 from datetime import datetime,timedelta
 from uuid import uuid4
-from sqlalchemy import select
+from sqlalchemy import select,or_,and_
 from settings import settings
 from crm_invoice_models import Invoice,InvoiceArtifact
 from media_archive_config import resolve
@@ -32,7 +33,10 @@ class InvoiceStore(PrivateS3):
 def process_one(sessions,storage=InvoiceStore):
     if not settings.CRM_INVOICE_ENABLED or not settings.CRM_INVOICE_ARCHIVE_ENABLED:return False
     with sessions() as db:
-        row=db.execute(select(InvoiceArtifact).where(InvoiceArtifact.state=='PENDING').order_by(InvoiceArtifact.updated_at).with_for_update(skip_locked=True)).scalars().first()
+        from customer_questions import write_transaction
+        write_transaction(db)
+        due=or_(InvoiceArtifact.state=='PENDING',and_(InvoiceArtifact.state=='PROCESSING',InvoiceArtifact.updated_at<datetime.utcnow()-timedelta(minutes=30)))
+        row=db.execute(select(InvoiceArtifact).where(due).order_by(InvoiceArtifact.updated_at).with_for_update(skip_locked=True)).scalars().first()
         if not row:return False
         # Failed storage requires explicit staff requeue; no unbounded worker retry loop.
         if row.state=='FAILED':return False
@@ -41,13 +45,20 @@ def process_one(sessions,storage=InvoiceStore):
         with sessions() as db:
             row=db.get(InvoiceArtifact,iid);doc=db.get(Invoice,iid);raw=row.staged
             if row.lease!=token or not raw:raise ValueError('Source unavailable')
-            size,checksum=doc.size_bytes,doc.sha256
-        store=storage(write=True);key=store.candidate()
+            size,checksum=doc.size_bytes,doc.sha256;previous=row.object_key
+            if len(raw)!=size or sha256(raw).hexdigest()!=checksum:raise ValueError('Staged invoice integrity mismatch')
+        store=storage(write=True)
+        recovered=False
+        if previous:
+            try:verified(store,previous,size,checksum);recovered=True
+            except Exception:pass
+        key=previous if recovered else store.candidate()
         with sessions() as db:
             row=db.get(InvoiceArtifact,iid)
             if row.lease!=token:return True
             row.object_key=key;db.commit()  # Fresh one-write candidate persisted before PUT.
-        store.put(key,raw,'application/pdf');verified(store,key,size,checksum)
+        if not recovered:store.put(key,raw,'application/pdf')
+        verified(store,key,size,checksum)
         with sessions() as db:
             row=db.get(InvoiceArtifact,iid)
             if row.lease==token:

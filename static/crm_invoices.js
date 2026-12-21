@@ -12,7 +12,7 @@
  function button(text,handler){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=()=>perform(handler);return b;}
  async function perform(action){if(busy)return;busy=true;try{await action();}catch(e){say(e.message);}finally{busy=false;}}
  function render(){
-  $('invoice-actions').hidden=!order;$('invoice-generate').disabled=!state.permissions.generate;$('invoice-final').hidden=!state.final_enabled||!state.permissions.generate;
+  $('invoice-actions').hidden=!order;$('invoice-generate').disabled=!state.permissions.generate;$('invoice-final').hidden=!state.final_enabled||!state.permissions.generate;$('invoice-final-preview').hidden=$('invoice-final').hidden;
   const history=$('invoice-history');history.replaceChildren();
   if(!state.invoices.length)history.textContent='No issued documents in this scope.';
   state.invoices.forEach(doc=>{
@@ -35,8 +35,18 @@
    history.append(card);
   });
  }
- async function refresh(){state=await api('state'+(order?'?order_id='+order:conversation?'?conversation_id='+conversation:''));csrf=state.csrf_token;render();}
+ async function jobsState(){
+  const jobs=await api('jobs');$('invoice-jobs').replaceChildren();jobs.jobs.forEach(item=>{
+   const box=document.createElement('article');box.className='invoice-document';const p=document.createElement('p');p.textContent=item.source_key+' · '+item.state+(item.failure?' · '+item.failure:'');box.append(p);
+   if(['FAILED','WAITING_STORAGE','GENERATED'].includes(item.state))for(const [action,label]of [['retry','Retry reviewed processing'],['release_to_staff','Release paused checkout to staff']])box.append(button(label,async()=>{
+    const reason=prompt('Factual review and recovery reason (at least five characters). No uncertain PDF will be resent.');if(!reason)return;
+    const result=await api('jobs/recover',{source_key:item.source_key,action,reason});say('Checkout: '+result.state);await refresh();
+   }));$('invoice-jobs').append(box);
+  });
+ }
+ async function refresh(){state=await api('state'+(order?'?order_id='+order:conversation?'?conversation_id='+conversation:''));csrf=state.csrf_token;render();if(state.permissions.generate)await jobsState();}
  $('invoice-order-select').onsubmit=event=>{event.preventDefault();location.assign('/crm/invoices?order_id='+encodeURIComponent(new FormData(event.target).get('order_id')));};
+ $('invoice-final-preview').onclick=()=>window.open('/api/crm-invoices/orders/'+order+'/preview.pdf?kind=INV','_blank','noopener');
  $('invoice-order-preview').onclick=()=>window.open('/api/crm-invoices/orders/'+order+'/preview.pdf','_blank','noopener');
  for(const [id,kind]of [['invoice-generate','PI'],['invoice-final','INV']])$(id).onclick=()=>perform(async()=>{const result=await api('orders/'+order+'/issue',{kind});say(result.number+' · '+result.state);await refresh();});
  const form=$('invoice-settings-form');
@@ -46,7 +56,7 @@
   if(form)form.elements.confirm_bank_change.checked=false;
   $('invoice-settings-status').textContent=`Version ${policy.version} · Bank ${policy.settings.bank_verified?'VERIFIED':'NOT VERIFIED'} · Approved samples: ${Object.keys(policy.settings.approved_samples).join(', ')||'none'} · Automatic sending flag: ${policy.flags.CRM_INVOICE_AUTO_WHATSAPP_SEND_ENABLED?'on':'off'}`;
   $('invoice-settings-audit').replaceChildren();policy.audit.forEach(item=>{const p=document.createElement('p');p.textContent=item.created_at+' · '+item.action+' · '+JSON.stringify(item.detail);$('invoice-settings-audit').append(p);});
-  const jobs=await api('jobs');$('invoice-jobs').replaceChildren();jobs.jobs.forEach(item=>{const p=document.createElement('p');p.textContent=item.source_key+' · '+item.state+(item.failure?' · '+item.failure:'');$('invoice-jobs').append(p);});
+
  }
  if(form){
   form.onsubmit=event=>{event.preventDefault();perform(async()=>{

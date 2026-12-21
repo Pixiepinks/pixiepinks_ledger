@@ -68,7 +68,7 @@ def save(db,user,data):
     first=row is None
     if row is None:row=InvoicePolicy(id=1,version=0);db.add(row)
     before=service.binding(p);row.data=next_data;row.version=version+1
-    # Bank audit contains only field names/bindings; private values remain in the versioned policy/doc snapshots.
+    # Bank before/after values stay in the private administrator-only audit; diagnostics emit no bank values.
     service.audit(db,user,'INVOICE_SETTINGS_CHANGED',changed_fields=sorted(changed),before=before,after=service.binding(next_data),version=row.version)
     if first or changed & service.BANK:service.audit(db,user,'INVOICE_BANK_CHANGED',changed_fields=sorted(changed & service.BANK),before={k:p[k] for k in service.BANK},after={k:next_data[k] for k in service.BANK})
     db.commit();return row

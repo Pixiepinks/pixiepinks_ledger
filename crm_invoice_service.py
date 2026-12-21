@@ -159,6 +159,7 @@ def issue(db,user,snapshot,source_key,kind,*,order=None,run=None,step=None,revis
     authorize(user,'generate');require(kind in {'PI','INV'},'Unsupported invoice kind',422)
     if kind=='INV':
         require(settings.CRM_INVOICE_FINAL_ENABLED,'Final invoices are disabled')
+        require(Decimal(snapshot['outstanding'])==0 and Decimal(snapshot['paid'])==Decimal(snapshot['total']) and Decimal(snapshot['total'])>0,'Final invoice requires independently verified full payment')
         require(order and order.order_status in {'CONFIRMED','PACKED_READY','DISPATCHED','DELIVERED','COMPLETED'},'Final invoice requires an authorized confirmed order')
     # Caller locks the canonical order/run; policy and sequence locks serialize cross-worker issuance.
     row,p=policy(db,True);require(row is not None,'Administrator must review invoice settings first')

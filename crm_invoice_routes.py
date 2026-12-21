@@ -79,12 +79,16 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
         doc=service.issue(db,user,snapshot,key,kind,order=order if not run else None,run=run,step=step,revision_reason=data.get('revision_reason'))
         db.commit();return service.public(db,doc)
     @router.get('/api/crm-invoices/orders/{oid}/preview.pdf')
-    def preview_order(oid:int,db=Depends(get_db),user=Depends(require_user)):
+    def preview_order(oid:int,kind:str='PI',db=Depends(get_db),user=Depends(require_user)):
         service.authorize(user,'generate');order=service.source_order(db,user,oid);snapshot=service.order_snapshot(db,order)
+        service.require(kind in {'PI','INV'},'Choose PI or INV',422)
+        if kind=='INV':
+            from decimal import Decimal
+            service.require(settings.CRM_INVOICE_FINAL_ENABLED and order.order_status in {'CONFIRMED','PACKED_READY','DISPATCHED','DELIVERED','COMPLETED'} and Decimal(snapshot['outstanding'])==0 and Decimal(snapshot['total'])>0,'Final invoice requires an authorized order and independently verified full payment')
         snapshot['issued_date']=datetime.now(__import__('zoneinfo').ZoneInfo('Asia/Colombo')).strftime('%d %b %Y %H:%M')
         _,policy=service.policy(db);images,_=service.product_images(snapshot)
         from crm_invoice_pdf import render
-        return pdf_response(render(snapshot,policy,'PREVIEW — NOT ISSUED','PI',images,sample=True),'PixiePinks-preview.pdf')
+        return pdf_response(render(snapshot,policy,'PREVIEW — NOT ISSUED',kind,images,sample=True),'PixiePinks-preview.pdf')
     @router.get('/api/crm-invoices/{iid}/pdf')
     def download(iid:str,inline:bool=True,db=Depends(get_db),user=Depends(require_user)):
         doc=service.load(db,user,iid,'download')
@@ -123,8 +127,21 @@ def build_router(get_db,require_user,csrf,csrf_token,templates):
     async def approve(request:Request,db=Depends(get_db),user=Depends(require_user)):
         data=await body(request);service.require(not set(data)-{'version','proof','reviewed_pdf','beneficiary_verified','account_verified','bank'},'Unexpected approval fields',422)
         row=config.approve(db,user,data,bank=data.get('bank') is True);return {'version':row.version,'saved':True}
+    @router.post('/api/crm-invoices/jobs/recover')
+    async def recover_job(request:Request,db=Depends(get_db),user=Depends(require_user)):
+        data=await body(request);service.require(not set(data)-{'source_key','action','reason'},'Unexpected recovery fields',422)
+        from crm_invoice_flow import recover
+        job=recover(db,user,data.get('source_key'),data.get('action'),data.get('reason'))
+        return {'state':job.state}
     @router.get('/api/crm-invoices/jobs')
     def jobs(db=Depends(get_db),user=Depends(require_user)):
-        service.authorize(user,'settings');service.require(user.role=='ADMIN','Administrator required',403)
-        return {'jobs':[{'source_key':j.source_key,'run_id':j.run_id,'invoice_id':j.invoice_id,'state':j.state,'failure':j.failure} for j in db.query(InvoiceCheckoutJob).order_by(InvoiceCheckoutJob.created_at.desc()).limit(50)]}
+        service.authorize(user,'generate')
+        from conversation_access import require_owned
+        visible=[]
+        for job in db.query(InvoiceCheckoutJob).order_by(InvoiceCheckoutJob.created_at.desc()).limit(50):
+            run=db.get(CustomerQuestionRun,job.run_id)
+            try:require_owned(db,user,run.conversation_id)
+            except HTTPException:continue
+            visible.append(job)
+        return {'jobs':[{'source_key':j.source_key,'run_id':j.run_id,'invoice_id':j.invoice_id,'state':j.state,'failure':j.failure} for j in visible]}
     return router
