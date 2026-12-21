@@ -51,17 +51,28 @@ def test_postgres_migration_default_flags_readonly_and_history_rollback(postgres
         assert db.get(Cart,rid).version==7 and db.get(Cart,rid).data==retained
 
 
-def test_postgres_concurrent_signed_cart_reply_adds_once(postgres_review,monkeypatch):
+@pytest.mark.parametrize('legacy',[False,True])
+def test_postgres_concurrent_signed_cart_reply_adds_once(postgres_review,monkeypatch,legacy):
     engine,sessions=postgres_review;migrate(engine)
     for flag in shop.FLAGS.values():monkeypatch.setattr(settings,flag,True)
     monkeypatch.setattr('shopify_catalog_service.resolve_inbox_product',lambda *a,**kw:product(1))
     with sessions() as db:
         c=db.query(C).one();cid=c.id;uid=db.query(User.id).scalar()
         definition={'title':'Bicycle shopping','steps':[{'key':'bicycles','type':'products','products':[],'choose':True,'service':{'collect_delivery':True,'charge':'1000'}}]}
+        if legacy:
+            from test_bicycle_shopping import production_definition
+            definition=production_definition()
         run=Run(conversation_id=cid,flow_id=1,definition=definition,status='WAITING',step=0,answers={'_bicycle_shopping':True},token='original-run-token',created_by='review-admin');db.add(run);db.flush();rid=run.id
         pending={'product_id':'gid://shopify/Product/1','variant_id':'gid://shopify/ProductVariant/101','title':'Bicycle 1','variant_title':'Red','image':'https://cdn.shopify.com/one.png','age':'4 years','gender':'Boy','size':'16','quantity':1,'price':'45000.00','service_unit_charge':'1000.00','id':'line-capability'}
+        if legacy:pending.update(age='අවුරුදු 2 - 3',gender='පිරිමි ළමයාට',size='12')
         sid=uuid4().hex
-        db.add(Cart(run_id=rid,conversation_id=cid,version=1,data={'flags':{k:True for k in shop.FLAGS},'language':'en','mode':'BROWSE','groups':{},'lines':[],'preferences':{},'sequence':1,'halted':False,'active':sid}));db.flush()
+        data={'flags':{k:True for k in shop.FLAGS},'language':'en','mode':'BROWSE','groups':{},'lines':[],'preferences':{},'sequence':1,'halted':False,'active':sid}
+        if legacy:
+            run.answers={};shop.enroll(db,run);db.flush();cart=db.get(Cart,rid);assert cart is not None
+            data['preferences']={'product':'පිරිමි ළමයාට','boyage':'අවුරුදු 2 - 3'}
+            cart.version=1;cart.data=data
+        else:db.add(Cart(run_id=rid,conversation_id=cid,version=1,data=data))
+        db.flush()
         db.add(Send(id=sid,run_id=rid,sequence=1,version=1,kind='GREASE',data={'pending':pending,'rows':[['yes','Yes'],['no','No']]},state='SENT',provider_id='wamid.genuine.grease',sent_at=datetime.utcnow()));db.commit()
     def deliver(index):
         m={'id':'wamid.concurrent.cart.'+str(index),'from':'94770000001','type':'interactive','timestamp':str(int(datetime.utcnow().timestamp())),'context':{'id':'wamid.genuine.grease'},'interactive':{'type':'list_reply','list_reply':{'id':f'ppb:{sid}:0','title':'Untrusted text'}}}
@@ -71,4 +82,30 @@ def test_postgres_concurrent_signed_cart_reply_adds_once(postgres_review,monkeyp
     with ThreadPoolExecutor(max_workers=2) as pool:assert list(pool.map(deliver,[1,2]))==[200,200]
     with sessions() as db:
         assert len(db.get(Cart,rid).data['lines'])==1 and db.query(Send).filter_by(state='QUEUED').count()==1
+        if legacy:assert db.get(Cart,rid).data['lines'][0]['gender']=='පිරිමි ළමයාට'
+        assert not db.query(SalesOrder).count() and not db.query(SalesPayment).count()
+
+
+def test_postgres_legacy_flow_diagnostic_eligibility_and_takeover(postgres_review,monkeypatch,capsys):
+    from test_bicycle_shopping import production_definition
+    from scripts import validate_bicycle_shopping_readonly as diagnostic
+    from bicycle_flow_reliability import staff_takeover
+    engine,sessions=postgres_review;migrate(engine)
+    for flag in shop.FLAGS.values():monkeypatch.setattr(settings,flag,True)
+    good=production_definition();bad=deepcopy(good);bad['steps'][0]['options']=['Unrelated private product','Other private product']
+    with sessions() as db:
+        db.get(CustomerQuestionFlow,1).definition=good
+        db.add(CustomerQuestionFlow(id=2,definition=bad,created_by='review-admin',archived=False))
+        c=db.query(C).one();run=Run(conversation_id=c.id,flow_id=1,definition=good,status='WAITING',step=1,answers={},token='private-diagnostic-token',created_by='review-admin')
+        db.add(run);db.flush();shop.enroll(db,run);db.flush();rid=run.id
+        assert staff_takeover(db,c,'review-admin');db.commit()
+    monkeypatch.setattr(diagnostic,'SessionLocal',sessions);diagnostic.main()
+    raw=capsys.readouterr().out;out=json.loads(raw);flows=out['enrollment']['flows']
+    assert out['transaction_read_only'] and out['enrollment']['new_runs_only']
+    assert flows[0]['eligible'] and flows[0]['enrollment_enabled'] and flows[0]['preference_counts']=={'age':2,'gender':1}
+    assert not flows[1]['eligible'] and flows[1]['rejection_reasons']==['LEGACY_GENDER_OPTIONS_NOT_BOY_GIRL']
+    assert 'private' not in raw and 'අවුරුදු' not in raw and out['database_write_count']==out['external_api_request_count']==0
+    with sessions() as db:
+        assert db.get(CustomerQuestionFlow,1).definition==good and db.get(CustomerQuestionFlow,2).definition==bad
+        assert db.get(Cart,rid).data['halted'] and db.get(Run,rid).status=='PAUSED'
         assert not db.query(SalesOrder).count() and not db.query(SalesPayment).count()

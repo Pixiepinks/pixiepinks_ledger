@@ -1,3 +1,5 @@
+Current legacy-key hotfix evidence and deployment checks: [Legacy compatibility](LEGACY_COMPATIBILITY.md). The results below are the original PR #271 baseline.
+
 # Smart bicycle shopping validation
 
 All customer conversations, purchases and child details are synthetic. WhatsApp, Shopify and storage transports use controlled fixtures/mocks. PostgreSQL tests use unique disposable schemas in a localhost database explicitly restricted to `pixiepinks_test`. No production record, environment variable or external order/message was modified.

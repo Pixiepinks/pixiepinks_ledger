@@ -26,9 +26,59 @@ WORDS={
 def flags():return {k:bool(getattr(settings,v)) for k,v in FLAGS.items()}
 def marked(run):return bool(run and run.answers.get('_bicycle_shopping'))
 def get(db,run):return db.get(Session,run.id) if marked(run) else None
-def preference(step):
-    key=step['key']
+def standard_preference(key):
+    if key in {'boyage','girlage'}:return 'age'
     return next((kind for kind in ['age','gender'] if key==kind or key.startswith(kind+'_') or key.endswith('_'+kind)),None)
+
+
+def legacy_gender_rejection(step,definition):
+    """The ambiguous legacy `product` key needs verified bicycle routing context."""
+    from bicycle_recommendation import is_bicycle_request,BOY_TERMS,GIRL_TERMS
+    if not definition or not is_bicycle_request(definition.get('title','')):return 'LEGACY_GENDER_REQUIRES_BICYCLE_FLOW'
+    options=step.get('options',[]);routes=step.get('next',[])
+    if step.get('type','buttons') not in {'buttons','list'} or len(options)!=2 or len(routes)!=2:return 'LEGACY_GENDER_REQUIRES_TWO_OPTIONS_AND_ROUTES'
+    def gender(label):
+        normalized=label.casefold()
+        matched=[]
+        for kind,terms in [('boy',BOY_TERMS+('පිරිමි','පුතෙ')),('girl',GIRL_TERMS+('ගැහැණු','ගැහැනු'))]:
+            if any(term in normalized if any(ord(c)>127 for c in term) else re.search(r'(?<!\w)'+re.escape(term)+r'(?!\w)',normalized) for term in terms):matched.append(kind)
+        return matched[0] if len(matched)==1 else None
+    genders=[gender(label) for label in options]
+    if set(genders)!={'boy','girl'}:return 'LEGACY_GENDER_OPTIONS_NOT_BOY_GIRL'
+    by_key={x['key']:x for x in definition['steps']}
+    for kind,target in zip(genders,routes):
+        age=by_key.get(target,{})
+        if target not in {kind+'age',kind+'_age','age_'+kind} or standard_preference(target)!='age':return 'LEGACY_GENDER_ROUTE_NOT_MATCHING_AGE'
+        choices=age.get('options',[]);leaves=age.get('next',[])
+        if not choices or len(choices)!=len(leaves):return 'LEGACY_AGE_ROUTES_INCOMPLETE'
+        for key in leaves:
+            product=by_key.get(key,{})
+            if not (product.get('type')=='products' and product.get('choose') and product.get('service',{}).get('collect_delivery')):return 'LEGACY_AGE_ROUTE_NOT_ELIGIBLE_PRODUCT'
+    return None
+
+
+def preference(step,definition=None):
+    if step['key']=='product':return 'gender' if legacy_gender_rejection(step,definition) is None else None
+    return standard_preference(step['key'])
+
+
+def enrollment_eligibility(definition):
+    """Shared structural checks; safe reason codes for the read-only diagnostic."""
+    from bicycle_recommendation import is_bicycle_request
+    steps=definition.get('steps',[]);products=[x for x in steps if x.get('type')=='products']
+    reasons=[]
+    if not is_bicycle_request(definition.get('title','')):reasons.append('NOT_BICYCLE_FLOW')
+    counts={kind:sum(preference(x,definition)==kind for x in steps) for kind in ['age','gender']}
+    if not any(counts.values()):reasons.append('NO_RECOGNIZED_PREFERENCES')
+    for step in steps:
+        if step['key']=='product' and step.get('type','buttons') in {'buttons','list'}:
+            reason=legacy_gender_rejection(step,definition)
+            if reason:reasons.append(reason)
+    if not products:reasons.append('NO_PRODUCT_STEPS')
+    if any(not (x.get('choose') and x.get('service',{}).get('collect_delivery')) for x in products):reasons.append('UNSUPPORTED_PRODUCT_STEP')
+    return {'eligible':not reasons,'rejection_reasons':reasons,'preference_counts':counts,'product_steps':len(products)}
+
+
 def t(s,index):return WORDS[s.data.get('language','en')][index]
 def audit(db,run,action,**data):
     from customer_questions import audit as record
@@ -40,10 +90,7 @@ def require(ok,message):
 
 def enroll(db,run):
     if not any(flags().values()):return
-    from bicycle_recommendation import is_bicycle_request
-    steps=run.definition['steps']
-    products=[x for x in steps if x.get('type')=='products']
-    if not is_bicycle_request(run.definition['title']) or not any(preference(x) for x in steps) or not products or any(not (x.get('choose') and x.get('service',{}).get('collect_delivery')) for x in products):return
+    if not enrollment_eligibility(run.definition)['eligible']:return
     db.add(Session(run_id=run.id,conversation_id=run.conversation_id,data={'flags':flags(),'language':'en','mode':'BROWSE','groups':{},'lines':[],'preferences':{},'sequence':0,'halted':False}))
     run.answers={**run.answers,'_bicycle_shopping':True}
 
@@ -63,13 +110,13 @@ def permitted(db,run,s):
 
 
 def record_question(db,run,step,provider):
-    s=get(db,run);kind=preference(step)
+    s=get(db,run);kind=preference(step,run.definition)
     if s and kind and provider:db.add(Receipt(run_id=run.id,token=run.token,step=run.step,provider_id=provider,options=deepcopy(step['options']),kind=kind))
 
 
 def retain_answer(db,run,step):
     s=get(db,run)
-    if not s or not preference(step):return
+    if not s or not preference(step,run.definition):return
     d=deepcopy(s.data);d['preferences'][step['key']]=run.answers[step['key']];touch(s,d)
 
 
@@ -108,7 +155,7 @@ def active_preferences(run,answers):
         if step.get('type') in {'voice','text','details','images'}:index+=1;continue
         value=answers.get(step['key'])
         if value not in step.get('options',[]):break
-        if preference(step):result[step['key']]=value
+        if preference(step,run.definition):result[step['key']]=value
         target=step.get('next',[steps[index+1]['key'] if index+1<len(steps) else None]*len(step['options']))[step['options'].index(value)]
         if target is None:break
         index=next(i for i,x in enumerate(steps) if x['key']==target)
@@ -150,13 +197,13 @@ def correction(db,c,run,incoming,button):
         d=deepcopy(s.data);d['deferred_correction']={'button':button,'inbound_id':incoming.id};touch(s,d)
         audit(db,run,'CORRECTION_RETAINED',receipt_id=receipt.id,inbound_id=incoming.id);return True
     answers=deepcopy(s.data['preferences'])
-    if receipt.kind=='gender':answers={k:v for k,v in answers.items() if preference(next(x for x in run.definition['steps'] if x['key']==k))!='gender'}
+    if receipt.kind=='gender':answers={k:v for k,v in answers.items() if preference(next(x for x in run.definition['steps'] if x['key']==k),run.definition)!='gender'}
     # Map an old age answer to the active branch only by exact retained label;
     # otherwise ask the current branch's genuine age question again.
     if receipt.kind=='age':
-        target=leaf(run,{k:v for k,v in answers.items() if not (k=='age' or k.startswith('age_') or k.endswith('_age'))})
+        target=leaf(run,{k:v for k,v in answers.items() if preference(next(x for x in run.definition['steps'] if x['key']==k),run.definition)!='age'})
         candidate=run.definition['steps'][target] if target is not None else None
-        if candidate and preference(candidate)=='age':
+        if candidate and preference(candidate,run.definition)=='age':
             if value not in candidate['options']:return True
             step=candidate
     answers[step['key']]=value
@@ -329,18 +376,19 @@ def preferred_step(run,s,kind):
     answers=deepcopy(s.data['preferences'])
     for key in list(answers):
         original=next((x for x in run.definition['steps'] if x['key']==key),None)
-        if original and preference(original)==kind:answers.pop(key)
+        if original and preference(original,run.definition)==kind:answers.pop(key)
     index=leaf(run,answers)
     step=run.definition['steps'][index] if index is not None else None
-    if not step or preference(step)!=kind:
-        step=next((x for x in run.definition['steps'] if preference(x)==kind),None)
+    if not step or preference(step,run.definition)!=kind:
+        step=next((x for x in run.definition['steps'] if preference(x,run.definition)==kind),None)
     require(step is not None,'This saved flow has no matching preference question')
     return step
 
 
-def dimensions(s,product):
-    age=next((v for k,v in s.data['preferences'].items() if k=='age' or k.startswith('age_') or k.endswith('_age')),'Not specified')
-    gender=next((v for k,v in s.data['preferences'].items() if k=='gender' or k.startswith('gender_') or k.endswith('_gender')),'Not specified')
+def dimensions(s,product,run=None):
+    definition=run.definition if run else {'steps':[{'key':key} for key in s.data['preferences']]}
+    values={preference(step,definition):s.data['preferences'][step['key']] for step in definition['steps'] if step['key'] in s.data['preferences']}
+    age=values.get('age','Not specified');gender=values.get('gender','Not specified')
     match=re.search(r'(?<![\d.])([1-9]\d?(?:\.\d)?)\s*(?:[- ]?inch|["″]|අඟල්|அங்குலம்)',product['title']+' '+(product.get('variant_title') or ''),re.I)
     size=match[1] if match else ''
     if not size:
@@ -412,7 +460,7 @@ def receive(db,c,run,incoming,button):
             group=s.data['groups'][s.data['current_group']];retained=group['products'][int(action)]
             sent=db.query(Message).filter_by(phone_number=c.phone_number,whatsapp_message_id=retained['provider_id'],response_kind='question_product',shopify_product_reference=retained['product_id'],shopify_variant_reference=retained['variant_id']).one_or_none()
             require(sent is not None and sent.send_status!='failed','Selected card history requires review')
-            product=catalogue(retained);age,gender,size=dimensions(s,product)
+            product=catalogue(retained);age,gender,size=dimensions(s,product,run)
             fee=run.definition['steps'][group['step']]['service']['charge']
             pending={**retained,'id':row.id,'age':age,'gender':gender,'size':size,'quantity':1,'price':f"{Decimal(str(product['price'])):.2f}",'service_unit_charge':fee,'image':product['image']}
             if s.data['flags']['cart']:prompt(db,run,s,'GREASE',{'pending':pending})
