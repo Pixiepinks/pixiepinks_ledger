@@ -16,17 +16,17 @@ def current_snapshot(db,doc):
     if doc.checkout_run_id is not None:
         from models import CustomerQuestionRun,SalesOrder
         from sales_payment_service import verified_total
-        run=db.get(CustomerQuestionRun,doc.checkout_run_id)
+        run=db.get(CustomerQuestionRun,doc.checkout_run_id,populate_existing=True)
         snapshot=service.checkout_snapshot(db,run,doc.checkout_step)
         association=db.get(InvoiceAssociation,doc.source_key)
         if association:
-            order=db.get(SalesOrder,association.order_id);paid=verified_total(db,order.id)
+            order=db.get(SalesOrder,association.order_id,populate_existing=True);paid=verified_total(db,order.id)
             total=__import__('decimal').Decimal(snapshot['total'])
             service.require(0<=paid<=total and order.crm_conversation_id==run.conversation_id,'Linked order/payment requires review')
             snapshot.update(paid=service.amount(paid),outstanding=service.amount(total-paid),payment_status='PAID' if paid==total else 'PARTIALLY PAID' if paid else 'PAYMENT PENDING')
         return snapshot
     from models import SalesOrder
-    return service.order_snapshot(db,db.get(SalesOrder,doc.order_id))
+    return service.order_snapshot(db,db.get(SalesOrder,doc.order_id,populate_existing=True))
 
 
 def send(db,user,document,*,reviewed=False,conversation_id=None,language='si',automatic_guard=None):
@@ -65,7 +65,7 @@ def send(db,user,document,*,reviewed=False,conversation_id=None,language='si',au
         service.require(now['approved_samples'].get(document.kind,{}).get('template')==pdf.binding() and now['approved_samples'].get(document.kind,{}).get('binding')==service.binding(now),'PDF approval changed; sending blocked')
         service.require(service.digest([current_snapshot(db,document),service.binding(now),pdf.binding()])==document.fingerprint,'Invoice source changed; sending blocked')
     data={'filename':f'PixiePinks-{document.number}.pdf','media_type':'document','mime_type':'application/pdf',
-          'caption':CAPTION_EN if language=='en' else CAPTION_SI,'file_size_bytes':len(raw)}
+          'caption':('Your invoice is attached. Payment is fully verified. No further payment is due.' if language=='en' else 'ඔබගේ ඉන්වොයිස් පත අමුණා ඇත. ගෙවීම සම්පූර්ණයෙන් තහවුරු කර ඇත. නැවත ගෙවීමක් අවශ්‍ය නොවේ.') if snapshot['payment_status']=='PAID' else CAPTION_EN if language=='en' else CAPTION_SI,'file_size_bytes':len(raw)}
     try:
         result=media.perform_send(db,c,user,attempt.attempt_key,raw,data,pre_send_guard=guard)
         attempt=db.get(InvoiceSend,document.id);attempt.state=result['status']

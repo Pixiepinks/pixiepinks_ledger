@@ -1,6 +1,8 @@
 # Universal CRM Invoice Management
 
-This draft adds immutable proforma and final invoice PDFs, an authenticated invoice workspace, administrator company/bank settings, private storage staging and explicit WhatsApp PDF delivery. It also includes a feature-gated checkout invoice queue. It does not activate production sending.
+Phase 2 changes, current validation, screenshots and operator instructions are documented in [Phase 2](phase2/README.md). Earlier evidence in `VALIDATION.md` describes the original PR #269 run.
+
+This implementation adds immutable proforma and final invoice PDFs, an authenticated invoice workspace, administrator company/bank settings, private storage staging and explicit WhatsApp PDF delivery. It also includes a feature-gated checkout invoice queue. It does not activate production sending.
 
 ## Approved design and company identity
 
@@ -13,7 +15,7 @@ Review the generated [proforma sample](samples/proforma-sample.pdf) and [paid fi
 ## Behavior and access
 
 - Separate annual `PI-YYYY-000001` and `INV-YYYY-000001` sequences; existing CRM order and POS numbering remain intact.
-- PDFs snapshot order amounts and independently verified payments. Pending payment claims do not count as paid; partial payment remains partial. Final invoices require the final-invoice flag and an authorized confirmed order.
+- PDFs snapshot order amounts and independently verified payments. Pending payment claims do not count as paid; partial payment remains partial. Final invoices require the final-invoice flag, an authorized confirmed order and independently verified full payment.
 - Issued documents, their canonical checkout/order associations and invoice audit history are immutable. Changed content requires an explicitly authorized revision with a reason. Old PDFs remain available.
 - Confirmed checkout proformas can precede creation of the commercial order. Later staff preparation links the existing canonical order without modifying the issued snapshot.
 - `/crm/invoices` is accessible from the sidebar, an existing order and the WhatsApp Inbox when enabled. Backend `invoice.view`, `generate`, `download`, `send`, `revise`, `settings` and `bank` checks apply alongside order/conversation access. Settings and bank verification require an active administrator.
@@ -47,14 +49,14 @@ Preserve those defaults for initial deployment. Enabling manual access, final in
 
 ## Private storage worker
 
-Keep the web application's existing read-only archive credentials and encryption keyring unchanged. Invoice downloads reuse that read path. An independently configured worker uses the existing reviewed Railway archive configuration plus separate secret-storage credentials:
+Keep the web application's existing read-only archive credentials and encryption keyring unchanged. Invoice downloads reuse that read path. The existing `python -m media_archive` worker can process both queues without another Railway service. Its invoice pass uses the existing reviewed Railway archive configuration plus separate secret-storage credentials:
 
 ```text
 CRM_INVOICE_STORAGE_WRITE_ACCESS_KEY_ID
 CRM_INVOICE_STORAGE_WRITE_SECRET_ACCESS_KEY
 ```
 
-The operator must verify their storage policy permits only the necessary read/write operations on `invoice/v1/*`, with no public access or unrelated object mutation. Presence of credentials does not establish their policy scope. Do not copy these writer secrets into the web service or logs. The worker command is:
+The operator must verify their storage policy permits only the necessary read/write operations on `invoice/v1/*`, with no public access or unrelated object mutation. Presence of credentials does not establish their policy scope. Do not copy these writer secrets into the web service or logs. The invoice-only worker remains available as an alternative, but is not required when using the shared media worker:
 
 ```sh
 python -m crm_invoice_storage
@@ -64,8 +66,8 @@ The existing question dispatcher processes the checkout invoice queue. A configu
 
 ## Rollback and remaining acceptance work
 
-Disarm automatic invoice sending and generation first, then stop the separate invoice archive worker. Roll back application code through the normal process while retaining invoice history and sequence reservations. The migration downgrade intentionally leaves the isolated invoice tables and history intact. Do not drop them or rewrite financial records to roll back. Check paused checkout invoice jobs before resuming existing payment workflows; this draft exposes job states but does not yet provide a general reviewed checkout-job recovery action.
+Disarm automatic invoice sending and generation first, then stop the separate invoice archive worker. Roll back application code through the normal process while retaining invoice history and sequence reservations. The migration downgrade intentionally leaves the isolated invoice tables and history intact. Do not drop them or rewrite financial records to roll back. Check paused checkout invoice jobs before resuming existing payment workflows; authorized invoice staff who own the conversation can use reviewed retry or release-to-staff actions; uncertain send claims are never cleared.
 
-This draft is not an activation approval. Remaining validation includes invoice-specific PostgreSQL concurrency/read-only enforcement, responsive browser screenshots, real private-storage policy/readback acceptance and end-to-end checkout invoice ordering/recovery. No live WhatsApp, Shopify or production database operation was performed during development. The automated suites listed in [validation](VALIDATION.md) use local fixtures and mocked external services.
+This draft is not an activation approval. Phase 2 adds PostgreSQL concurrency/read-only tests, responsive screenshots and end-to-end controlled checkout ordering/recovery tests. Live private-storage policy/readback acceptance remains an operator task; see the current Phase 2 evidence. No live WhatsApp, Shopify or production database operation was performed during development. The automated suites listed in [validation](VALIDATION.md) use local fixtures and mocked external services.
 
 Outside the WhatsApp customer-service reply window, sending is blocked because an approved document-header template has not been configured. Alternate recipients and POS invoice replacement are not implemented; the existing POS receipt workflow remains authoritative. The first samples deliberately show unavailable product images rather than inventing catalogue photographs.

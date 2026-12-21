@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parent
 LOGO=ROOT/'static/invoices/logo.png'
 FONTS=ROOT/'static/retail-fonts'
 PINK=(193,24,104); INK=(36,49,66); MUTED=(105,119,139); LINE=(225,220,225)
-VERSION='approved-a4-v1'
+VERSION='approved-a4-v2'
 
 
 def binding():
@@ -20,6 +20,10 @@ def binding():
 
 
 def money(value):return format(Decimal(str(value)),',.2f')
+
+def quantity(value):
+    value=format(Decimal(str(value)), 'f')
+    return value.rstrip('0').rstrip('.') if '.' in value else value
 
 class Document(FPDF):
     def __init__(self,snapshot,company,number,kind,sample):
@@ -53,12 +57,14 @@ class Document(FPDF):
         self.set_font('Noto','B',20);width=self.get_string_width(title)+4
         self.textblock(197.3-width,38,width,title,20,True,PINK);self.set_char_spacing(0)
         self.set_draw_color(*PINK);self.set_line_width(1);self.line(12.7,54.2,197.3,54.2)
-        for x,label,value,w in [(12.7,'INVOICE NO.',self.number,60),(75,'ISSUED DATE',self.s['issued_date'],52),(131,'ORDER REF.',self.s['reference'],40)]:
+        for x,label,value,w in [(12.7,'INVOICE NO.',self.number,60),(75,'ISSUED DATE',self.s['issued_date'],70)]:
             self.textblock(x,59.5,w,label,6.5,True,MUTED);self.textblock(x,65,w,value,9,True)
-        self.set_fill_color(253,238,246);self.rect(158,64,39,7,style='F',round_corners=True,corner_radius=2)
-        self.textblock(160,65,36,self.s['payment_status'],6.2,True,PINK)
-        self.rule(74)
-        self.set_y(79)
+        self.set_fill_color(253,238,246);self.rect(153,59,44,13,style='F',round_corners=True,corner_radius=2)
+        self.textblock(155,62,40,self.s['payment_status'],6.2,True,PINK)
+        self.textblock(12.7,75,25,'ORDER REF.',6.5,True,MUTED)
+        end=self.textblock(39,74.5,158,self.s['reference'],8,True)
+        self.body_top=max(86,end+6)
+        self.rule(self.body_top-5);self.set_y(self.body_top)
 
     def footer(self):
         self.rule(257)
@@ -81,20 +87,22 @@ class Document(FPDF):
 def render(snapshot,company,number,kind,images,*,sample=False):
     p=Document(snapshot,company,number,kind,sample);p.add_page()
     buyer=snapshot['purchaser'];recipient=snapshot['recipient']
-    p.textblock(12.7,79,88,'BILL TO',7,True,PINK);p.textblock(107,79,90,'DELIVER TO',7,True,PINK)
-    by=p.textblock(12.7,85,88,buyer['name']+'\nWhatsApp: '+buyer['phone'],8.5)
+    top=p.body_top
+    p.textblock(12.7,top,88,'BILL TO',7,True,PINK);p.textblock(107,top,90,'DELIVER TO',7,True,PINK)
+    by=p.textblock(12.7,top+6,88,buyer['name']+'\nWhatsApp: '+buyer['phone'],8.5)
     recipient_text=recipient['name']+'\n'+recipient['address']+('\n'+recipient['city'] if recipient['city'].casefold() not in recipient['address'].casefold() else '')+'\nPhone: '+recipient['phone1']+(' / '+recipient['phone2'] if recipient.get('phone2') else '')
     p.set_font('Noto',size=8)
     recipient_lines=p.multi_cell(90,4.24,recipient_text,dry_run=True,output=MethodReturnValue.LINES)
-    ry=85
+    ry=top+6
     for start in range(0,len(recipient_lines),35):
-        if start:p.add_page();p.textblock(107,79,90,'DELIVER TO (CONTINUED)',7,True,PINK);by=79
-        ry=p.textblock(107,85,90,'\n'.join(recipient_lines[start:start+35]),8)
-    p.set_y(max(101.5,by+4,ry+4));p.table_header()
+        if start:p.add_page();top=p.body_top;p.textblock(107,top,90,'DELIVER TO (CONTINUED)',7,True,PINK);by=top
+        ry=p.textblock(107,top+6,90,'\n'.join(recipient_lines[start:start+35]),8)
+    p.set_y(max(top+22.5,by+4,ry+4));p.table_header()
     for index,row in enumerate(snapshot['lines']):
-        description=row['title']+('\n'+row['variant'] if row.get('variant') else '')
+        variant=(row.get('variant') or '').strip()
+        description=row['title']+('\n'+variant if variant and variant.casefold()!='default title' else '')
         if Decimal(row.get('discount','0')):description+='\nLine discount: LKR '+money(row['discount'])
-        h=max(30,p.height(68,description,8.5)+8)
+        h=max(28,p.height(68,description,8.5,True)+8)
         p.ensure(h,table=True);y=p.get_y()
         raw=images[index] if index<len(images) else None
         if raw:
@@ -102,27 +110,28 @@ def render(snapshot,company,number,kind,images,*,sample=False):
         else:
             p.set_fill_color(249,246,249);p.rect(16,y+2,28,25,style='F');p.textblock(18,y+8,24,'Image\nunavailable',6.5,False,MUTED)
         p.textblock(49,y+4,68,description,8.5,True)
-        for x,w,value in [(122,12,row['quantity']),(139,25,money(row['unit_price'])),(173,24,money(row['amount']))]:p.textblock(x,y+10,w,value,8)
+        for x,w,value in [(122,12,quantity(row['quantity'])),(139,25,money(row['unit_price'])),(173,24,money(row['amount']))]:p.textblock(x,y+10,w,value,8)
         p.rule(y+h);p.set_y(y+h+2)
     if Decimal(snapshot['service']):
         p.ensure(11,table=True);y=p.get_y();p.textblock(16,y+1,105,'Initial greasing / additional service charges',8);p.textblock(173,y+1,24,money(snapshot['service']),8);p.rule(y+8);p.set_y(y+10)
-    summary=[('Subtotal',money(snapshot['subtotal'])),('Discounts','− '+money(snapshot['discount'])),('Tax',money(snapshot['tax'])),('Delivery','FREE' if not Decimal(snapshot['shipping']) else money(snapshot['shipping'])),('Verified paid',money(snapshot['paid'])),('Outstanding',money(snapshot['outstanding']))]
+    summary=[('Subtotal',money(snapshot['subtotal'])),('Discounts','− '+money(snapshot['discount'])),('Tax',money(snapshot['tax'])),('Delivery','FREE' if not Decimal(snapshot['shipping']) else money(snapshot['shipping'])),('Verified Payment',money(snapshot['paid'])),('Balance Due',money(snapshot['outstanding']))]
     summary=[r for r in summary if r[0] not in {'Discounts','Tax'} or Decimal(snapshot['discount' if r[0]=='Discounts' else 'tax'])]
-    instruction_text=(company['payment_instructions']+'\n' if kind=='PI' else '')+company['delivery_instructions']
-    instruction_height=6+sum(p.height(184,line,7.5)+1 for line in instruction_text.splitlines())
-    required=len(summary)*4.2+17+(43 if kind=='PI' else 0)+instruction_height
+    balance=Decimal(snapshot['outstanding']);request_payment=kind=='PI' and balance>0
+    instruction_text=(company['payment_instructions']+'\n' if request_payment else 'Payment fully verified. No further payment is due.\n' if balance==0 else '')+company['delivery_instructions']
+    instruction_height=4+sum(p.height(184,line,7.5)+1 for line in instruction_text.splitlines())
+    required=len(summary)*4.2+17+(40 if request_payment else 0)+instruction_height
     p.ensure(required);y=p.get_y()
     for label,value in summary:
         p.textblock(132,y,38,label,8,False,MUTED);p.textblock(173,y,24,value,8);y+=4.2
     p.set_fill_color(253,238,246);p.rect(12.7,y+2,184.6,13,style='F',round_corners=True,corner_radius=2)
-    p.textblock(17,y+6,85,'TOTAL PAYABLE / LKR' if kind=='PI' else 'INVOICE TOTAL / LKR',9,True,PINK)
+    p.textblock(17,y+6,85,'TOTAL AMOUNT / LKR',9,True,PINK)
     p.textblock(142,y+4,54,'Rs. '+money(snapshot['total']),17,True,PINK);p.set_y(y+17)
-    if kind=='PI':
-        p.ensure(43);y=p.get_y();p.textblock(12.7,y,184,'BANK TRANSFER DETAILS',8,True,PINK)
+    if request_payment:
+        p.ensure(40);y=p.get_y();p.textblock(12.7,y,184,'BANK TRANSFER DETAILS',8,True,PINK)
         p.set_fill_color(255,246,237);p.rect(12.7,y+7,184.6,32,style='F',round_corners=True,corner_radius=2)
         p.textblock(17,y+10,120,company['bank_name'].upper(),10,True,(184,77,0));p.textblock(17,y+17,110,company['bank_branch'],7.5)
         p.textblock(17,y+24,120,'Beneficiary\n'+company['bank_beneficiary'],7.5,True)
-        p.textblock(151,y+14,44,'ACCOUNT NUMBER',6.5,True,MUTED);p.textblock(145,y+20,51,company['bank_account'],14,True);p.set_y(y+43)
+        p.textblock(151,y+14,44,'ACCOUNT NUMBER',6.5,True,MUTED);p.textblock(145,y+20,51,company['bank_account'],14,True);p.set_y(y+40)
     p.ensure(instruction_height);y=p.get_y();p.textblock(12.7,y,184,'PAYMENT & DELIVERY',8,True,PINK)
     text=instruction_text
     # Keep long administrator-reviewed instructions flowing without clipping.

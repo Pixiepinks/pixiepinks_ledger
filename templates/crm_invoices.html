@@ -6,8 +6,9 @@
 <p>Proforma and final documents use order amounts and verified payments. Generating a PDF does not create revenue, payment or stock movements.</p>
 <p id="invoice-feedback" role="status" aria-live="polite"></p>
 <form id="invoice-order-select" class="invoice-actions"><label>CRM order ID<input name="order_id" type="number" min="1" required value="{{ order_id or '' }}"></label><button>Open order</button></form>
-<div id="invoice-actions" class="invoice-actions" hidden><button type="button" id="invoice-order-preview">Preview Proforma Invoice</button><button type="button" id="invoice-generate">Generate Proforma Invoice</button><button type="button" id="invoice-final">Generate Final Invoice</button></div>
+<div id="invoice-actions" class="invoice-actions" hidden><button type="button" id="invoice-order-preview">Preview Proforma Invoice</button><button type="button" id="invoice-generate">Generate Proforma Invoice</button><button type="button" id="invoice-final-preview">Preview Final Invoice</button><button type="button" id="invoice-final">Generate Final Invoice</button></div>
 <h3>Invoice history and delivery status</h3><div id="invoice-history"></div>
+<h3>Checkout invoice recovery</h3><p>Retries never replay uncertain messages. Release to staff keeps the checkout paused for the existing reviewed resume workflow.</p><div id="invoice-jobs"></div>
 {% if is_admin %}
 <details id="invoice-settings"><summary>Administrator Invoice Settings</summary>
 <p>The legal name and bank beneficiary are separate fields. Only Sampath Bank is approved. Bank changes require explicit confirmation and verification against the reference image.</p>
@@ -30,7 +31,7 @@
 <button id="invoice-bank-approve" type="button">Verify reviewed bank details</button><button id="invoice-design-approve" type="button">Owner: approve this generated PDF sample</button>
 </div>
 <p id="invoice-settings-status"></p><h3>Settings and bank audit</h3><div id="invoice-settings-audit"></div>
-<h3>Automatic checkout processing</h3><div id="invoice-jobs"></div>
+
 </details>
 {% endif %}
 </section>

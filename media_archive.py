@@ -178,12 +178,25 @@ def playback(db, message_id, media_id, category):
             return None
 
 
+def process_queues(sessions=SessionLocal):
+    """One pass per isolated queue; neither queue can starve the other."""
+    import sys
+    worked=False
+    try:worked=process_one(sessions)
+    except Exception:print("Archive worker iteration failed",file=sys.stderr,flush=True)
+    try:
+        from crm_invoice_storage import process_one as invoice_archive
+        worked=invoice_archive(sessions) or worked
+    except Exception:print("Invoice archive iteration failed",file=sys.stderr,flush=True)
+    return worked
+
+
 def run():
     import sys
     if sys.argv[1:] in (["--check-storage"], ["--check-config"]):
         from scripts.validate_media_storage import main
         raise SystemExit(main(["--connect"] if sys.argv[1] == "--check-storage" else []))
-    if sys.argv[1:] or not sources() or settings.WHATSAPP_MEDIA_ARCHIVE_BACKFILL_ENABLED:
+    if sys.argv[1:] or (not sources() and not (settings.CRM_INVOICE_ENABLED and settings.CRM_INVOICE_ARCHIVE_ENABLED)) or settings.WHATSAPP_MEDIA_ARCHIVE_BACKFILL_ENABLED:
         raise SystemExit("Invalid worker flags or arguments")
     from media_archive_config import resolve
     try:
@@ -194,12 +207,7 @@ def run():
     except Exception:
         raise SystemExit("Archive configuration invalid") from None
     while True:
-        try:
-            if not process_one():
-                time.sleep(3)
-        except Exception:
-            print("Archive worker iteration failed", file=sys.stderr, flush=True)
-            time.sleep(10)
+        if not process_queues():time.sleep(3)
 
 
 if __name__ == "__main__":

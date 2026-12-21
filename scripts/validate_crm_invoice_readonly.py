@@ -1,11 +1,11 @@
 """Invoice readiness/counts only. No startup, rendering, external requests or writes."""
 import json
 import sys
-from pathlib import Path
+from datetime import datetime,timedelta
 from sqlalchemy import inspect,text,func,or_
 from database import SessionLocal
 from settings import settings
-from crm_invoice_models import Invoice,InvoiceArtifact,InvoiceSend,InvoiceAssociation,InvoicePolicy
+from crm_invoice_models import Invoice,InvoiceArtifact,InvoiceSend,InvoiceAssociation,InvoicePolicy,InvoiceCheckoutJob
 from models import SalesOrder,CustomerQuestionRun
 
 FLAGS=['CRM_INVOICE_ENABLED','CRM_INVOICE_AUTO_GENERATE_ENABLED','CRM_INVOICE_AUTO_WHATSAPP_SEND_ENABLED','CRM_INVOICE_FINAL_ENABLED','CRM_INVOICE_ARCHIVE_ENABLED']
@@ -28,9 +28,14 @@ def report(db):
         'company_settings_ready':bool(p and db.get(InvoicePolicy,1)),'bank_details_verified':bool(p.get('bank_verified')),
         'logo_ready':LOGO.is_file(),'pdf_generation_ready':pdf_ready,'owner_pdf_approval_current':approved,
         'private_storage_configuration_ready':storage_ready,'separate_worker_write_credentials_present':bool(os.getenv('CRM_INVOICE_STORAGE_WRITE_ACCESS_KEY_ID') and os.getenv('CRM_INVOICE_STORAGE_WRITE_SECRET_ACCESS_KEY')),
-        'write_credential_scope_requires_operator_review':True,'database_write_count':0,'external_api_request_count':0}
+        'shared_media_worker_supported':True,'invoice_prefix':'invoice/v1/','temporary_media_cleanup_excluded':True,
+        'final_requires_verified_full_payment':True,'write_credential_scope_requires_operator_review':True,'database_write_count':0,'external_api_request_count':0}
     if result['schema_ready']:
-        result.update(total_invoices=db.query(Invoice).count(),proforma_invoices=db.query(Invoice).filter_by(kind='PI').count(),final_invoices=db.query(Invoice).filter_by(kind='INV').count(),
+        result.update(checkout_jobs={state:count for state,count in db.query(InvoiceCheckoutJob.state,func.count()).group_by(InvoiceCheckoutJob.state)},
+            stale_archive_jobs=db.query(InvoiceArtifact).filter(InvoiceArtifact.state=='PROCESSING',InvoiceArtifact.updated_at<datetime.utcnow()-timedelta(minutes=30)).count(),
+            retained_failed_archive_jobs=db.query(InvoiceArtifact).filter_by(state='FAILED').count(),
+            legacy_final_documents_with_balance=sum(1 for (snapshot,) in db.query(Invoice.snapshot).filter_by(kind='INV') if __import__('decimal').Decimal(snapshot.get('outstanding','0'))>0),
+            total_invoices=db.query(Invoice).count(),proforma_invoices=db.query(Invoice).filter_by(kind='PI').count(),final_invoices=db.query(Invoice).filter_by(kind='INV').count(),
             issued_documents=db.query(Invoice).filter_by(state='ISSUED').count(),failed_documents=db.query(Invoice).filter_by(state='FAILED').count(),
             whatsapp_transmissions={state:count for state,count in db.query(InvoiceSend.state,func.count()).group_by(InvoiceSend.state)},
             storage_states={state:count for state,count in db.query(InvoiceArtifact.state,func.count()).group_by(InvoiceArtifact.state)},
