@@ -9,3 +9,10 @@ Licensed under SIL Open Font License 1.1, included in `LICENSE`, with its origin
 copyright/license records also embedded in the font name table. Only the compact
 SKU/price profile loads it. No runtime download or Windows font installation is
 required; PDFs embed the used subset. Existing regular/Sinhala files are unchanged.
+
+## Invoice Tamil support
+
+`NotoSansTamil-Regular.ttf` is copied unmodified from the managed Debian
+`fonts-noto-core` package (`/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf`).
+The font's embedded copyright and SIL Open Font License metadata are retained.
+The included SIL OFL license also applies; the font is embedded/subset in PDFs.

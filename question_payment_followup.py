@@ -161,6 +161,14 @@ def send_claimed(db, run, conversation, item):
     if voice is None or voice.send_status == 'failed':
         fail(db, run, item, 'Payment voice was not accepted or failed delivery. Bank image was not sent.')
         return
+    from crm_invoice_flow import replacement
+    replacement_provider=replacement(db,run)
+    if replacement_provider:
+        item.status='SENT';item.provider_id=replacement_provider;run.status='WAITING';run.provider_id=replacement_provider
+        run.updated_at=datetime.utcnow();run.version+=1
+        save(run,{'status':'AWAITING_SLIP','instructions_sent_at':run.updated_at.isoformat()+'Z','bank_image_replaced_by_invoice':True})
+        audit(db,run,'BANK_IMAGE_REPLACED_BY_INVOICE','System',provider_id=replacement_provider)
+        return
     try:
         raw, mime = read_image(config['image_ref'])
         data = {'filename': 'bank-details.png' if mime == 'image/png' else 'bank-details.jpg',

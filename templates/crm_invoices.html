@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block content %}
+<link rel="stylesheet" href="/static/crm_invoices.css?v=1">
+<section class="card invoice-workspace" id="invoice-workspace" data-order="{{ order_id or '' }}" data-conversation="{{ conversation_id or '' }}">
+<h2>Invoice management</h2>
+<p>Proforma and final documents use order amounts and verified payments. Generating a PDF does not create revenue, payment or stock movements.</p>
+<p id="invoice-feedback" role="status" aria-live="polite"></p>
+<form id="invoice-order-select" class="invoice-actions"><label>CRM order ID<input name="order_id" type="number" min="1" required value="{{ order_id or '' }}"></label><button>Open order</button></form>
+<div id="invoice-actions" class="invoice-actions" hidden><button type="button" id="invoice-order-preview">Preview Proforma Invoice</button><button type="button" id="invoice-generate">Generate Proforma Invoice</button><button type="button" id="invoice-final">Generate Final Invoice</button></div>
+<h3>Invoice history and delivery status</h3><div id="invoice-history"></div>
+{% if is_admin %}
+<details id="invoice-settings"><summary>Administrator Invoice Settings</summary>
+<p>The legal name and bank beneficiary are separate fields. Only Sampath Bank is approved. Bank changes require explicit confirmation and verification against the reference image.</p>
+<form id="invoice-settings-form" class="invoice-settings-grid">
+{% for name,label in [('shop_name','Online shop'),('legal_name','Legal company name'),('address','Business address'),('website','Website'),('email','Email'),('whatsapp','WhatsApp numbers'),('bank_name','Bank name'),('bank_branch','Bank branch'),('bank_beneficiary','Bank beneficiary'),('bank_account','Bank account'),('pi_prefix','Proforma prefix (reserved PI)'),('final_prefix','Final prefix (reserved INV)'),('automation_actor_id','Administrator automation owner: user ID')] %}
+<label>{{ label }}<input name="{{ name }}" {% if name=='automation_actor_id' %}type="number" min="1"{% endif %} {% if name in ['pi_prefix','final_prefix'] %}readonly{% endif %}></label>
+{% endfor %}
+{% for name,label in [('payment_instructions','Payment instructions'),('delivery_instructions','Delivery instructions'),('footer','Approved footer')] %}<label class="wide">{{ label }}<textarea name="{{ name }}" rows="3"></textarea></label>{% endfor %}
+<label class="wide">Original company logo (PNG/JPEG, up to 1 MB)<input type="file" name="logo_file" accept="image/png,image/jpeg"></label>
+<label class="check wide"><input type="checkbox" name="confirm_bank_change"> I explicitly confirm these bank information changes.</label>
+<label class="check wide"><input type="checkbox" name="replace_bank_image"> Replace the separate bank image only after this checkout's invoice PDF is accepted by WhatsApp. Payment voice remains enabled.</label>
+<button type="submit">Save reviewed settings</button>
+</form>
+<div class="invoice-actions"><button id="invoice-preview-pi" type="button">Preview actual Proforma PDF</button><button id="invoice-preview-inv" type="button">Preview actual Final PDF</button></div>
+<p id="invoice-preview-status"></p><a id="invoice-preview-link" target="_blank" rel="noopener" hidden>Open generated PDF preview</a>
+<div class="invoice-approval">
+<label class="check"><input type="checkbox" id="invoice-reviewed"> I reviewed the actual generated PDF.</label>
+<label class="check"><input type="checkbox" id="invoice-beneficiary"> I verified the beneficiary spelling against the bank reference.</label>
+<label class="check"><input type="checkbox" id="invoice-account"> I verified the Sampath account and branch.</label>
+<button id="invoice-bank-approve" type="button">Verify reviewed bank details</button><button id="invoice-design-approve" type="button">Owner: approve this generated PDF sample</button>
+</div>
+<p id="invoice-settings-status"></p><h3>Settings and bank audit</h3><div id="invoice-settings-audit"></div>
+<h3>Automatic checkout processing</h3><div id="invoice-jobs"></div>
+</details>
+{% endif %}
+</section>
+<script src="/static/crm_invoices.js?v=1" defer></script>
+{% endblock %}

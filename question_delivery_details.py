@@ -184,7 +184,9 @@ def advance(db, run, incoming, value=None, choice=None, *, checked=False):
         if choice == 0:
             details.update(status='CONFIRMED', confirmed_at=datetime.utcnow().isoformat() + 'Z', confirmation_message_id=incoming.id)
             save(run, details)
-            if checkout_config(run.definition['steps'][run.step]).get('payment'):
+            from crm_invoice_flow import enqueue as enqueue_invoice
+            if enqueue_invoice(db,run):pass
+            elif checkout_config(run.definition['steps'][run.step]).get('payment'):
                 from question_payment_followup import begin as begin_payment
                 begin_payment(run)
             else:
@@ -230,6 +232,8 @@ def receive_text(db, conversation, incoming, *, verified=True):
         return False
     run = latest(db, conversation.id, True)
     if run and run.status not in {'STOPPED','COMPLETE'}:
+        from crm_invoice_flow import waiting
+        if waiting(run):return True
         from question_flow_actions import receive_text as receive_typed
         if receive_typed(db,run,incoming,verified,control.enabled):return True
     if not run or run.status in {'STOPPED', 'COMPLETE'} or not pending(run):

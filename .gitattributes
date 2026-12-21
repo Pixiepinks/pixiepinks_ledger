@@ -1,0 +1,2 @@
+# Preserve approved invoice PDFs byte-for-byte and display them as binary assets.
+docs/crm-invoices/**/*.pdf binary

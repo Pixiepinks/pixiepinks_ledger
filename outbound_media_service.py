@@ -274,7 +274,8 @@ def scoped_attempt(db, key, conversation_id, staff_id):
     return row
 
 
-def perform_send(db, conversation, user, key, raw, data):
+def perform_send(db, conversation, user, key, raw, data, *, pre_send_guard=None):
+    if pre_send_guard:pre_send_guard()
     fingerprint = hashlib.sha256(json.dumps([conversation.id, user.id, data], sort_keys=True).encode()).hexdigest()
     existing = scoped_attempt(db, key, conversation.id, user.id)
     if existing:
@@ -316,6 +317,7 @@ def perform_send(db, conversation, user, key, raw, data):
     # the irreversible message request, including after a slow upload/conversion.
     try:
         db.refresh(user); authorize(user)
+        if pre_send_guard:pre_send_guard()
         from conversation_access import require_owned
         conversation = require_owned(db, user, conversation.id)
         if not conversation.last_customer_message_at or datetime.utcnow() - conversation.last_customer_message_at >= timedelta(hours=24):
@@ -326,6 +328,7 @@ def perform_send(db, conversation, user, key, raw, data):
     attempt.status = 'SENDING'
     db.commit()  # Must succeed before a customer message can be sent.
     from conversation_access import require_owned
+    if pre_send_guard:pre_send_guard()
     require_owned(db,user,conversation.id)
     status, message_id = send_media(conversation.phone_number, media_id, data)
     attempt.status = status

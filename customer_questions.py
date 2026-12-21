@@ -174,6 +174,8 @@ def change(db,c,user,action,version):
     elif action=='pause' and run.status in {'QUEUED','WAITING'}:
         run.status='PAUSED'
     elif action=='resume' and run.status=='PAUSED':
+        from crm_invoice_flow import waiting
+        if waiting(run):raise HTTPException(409,'Invoice processing needs review. Do not replay an uncertain send; inspect invoice history.')
         from bicycle_flow_reliability import enrolled,resume
         if enrolled(run):resume(run)
         require_reply_window(db,c)
@@ -262,6 +264,8 @@ def send_buttons(phone,body,buttons,*,list_button=None):
 
 def dispatch_one(sessions):
     """Claim durably before HTTP. Crashes/timeouts are never automatically retried."""
+    from crm_invoice_flow import process_one as invoice_work
+    if invoice_work(sessions):return True
     with sessions() as db:
         write_transaction(db)
         control=config(db,True)

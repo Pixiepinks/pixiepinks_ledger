@@ -26,6 +26,7 @@
 {% if can_access_section(nav_user,"crm") %}      <a href="/crm" class="{{ 'active' if request.url.path == '/crm' else '' }}"><span>▦</span> CRM Dashboard</a>{% endif %}
 {% if can_access_section(nav_user,"finance") %}      <a href="/dashboard" class="{{ 'active' if request.url.path == '/dashboard' else '' }}"><span>◫</span> Finance Overview</a>{% endif %}
 {% if nav_user and nav_user.role=="ADMIN" %}<a href="/admin/staff" class="{{ 'active' if request.url.path.startswith('/admin/staff') else '' }}"><span>♙</span> Staff &amp; Access</a>{% endif %}
+{% if settings.CRM_INVOICE_ENABLED and can_access_section(nav_user,'invoice.view') %}<a href="/crm/invoices" class="{{ 'active' if request.url.path.startswith('/crm/invoices') else '' }}"><span>▧</span> Invoices</a>{% endif %}
       <p class="nav-label">Customer service</p>
 {% if can_access_section(nav_user,"whatsapp") %}      <a href="/crm/whatsapp" class="{{ 'active' if request.url.path.startswith('/crm/whatsapp') else '' }}"><span>◉</span> WhatsApp Inbox{% if unread_whatsapp %}<b class="nav-count">{{ unread_whatsapp }}</b>{% endif %}</a>{% endif %}
 {% if can_access_section(nav_user,"quick_messages") %}      <a href="/crm/quick-messages" class="{{ 'active' if request.url.path.startswith('/crm/quick-messages') else '' }}"><span>☷</span> Quick Messages</a>{% endif %}
@@ -84,5 +85,6 @@ menu?.addEventListener('click',toggleNav);scrim?.addEventListener('click',toggle
 </script>
 {% if request.url.path == '/login' %}<script>navigator.serviceWorker?.getRegistration('/crm/').then(r=>r?.active?.postMessage({type:'STAFF_LOGOUT'}));</script>{% endif %}
 {% if request.url.path != '/login' %}<script src="/static/staff_notifications.js?v=dropdown-2" defer></script><script src="/static/smart_voice_notifications.js?v=1" defer></script>{% endif %}
+{% if settings.CRM_INVOICE_ENABLED and can_access_section(nav_user|default(none),'invoice.view') and request.url.path=='/crm/whatsapp' %}<script src="/static/inbox_invoice_access.js?v=1" defer></script>{% endif %}
 </body>
 </html>

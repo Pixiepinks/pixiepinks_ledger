@@ -2,6 +2,7 @@
 from fastapi import HTTPException
 
 SECTIONS = (
+    *tuple(('invoice.'+key,'Invoices: '+key,'/crm/invoices') for key in ['view','generate','download','send','revise','settings','bank']),
     ('payment_reminder.view','Payment Reminders: View workspace','/crm/payment-reminders'),
     ('payment_reminder.prepare','Payment Reminders: Prepare previews and permission evidence','/crm/payment-reminders'),
     ('payment_reminder.send','Payment Reminders: Send one approved reminder','/crm/payment-reminders'),
@@ -78,6 +79,8 @@ KEYS={key for key,_,_ in SECTIONS}
 def allowed(user, section):
     if user is None or getattr(user,'is_active',True) is False:return False
     if user.role=='ADMIN':return True
+    if isinstance(section,str) and section.startswith('invoice.'):
+        return isinstance(getattr(user,'section_access',None),list) and section in user.section_access
     if isinstance(section,str) and section.startswith('capi.'):
         return isinstance(getattr(user,'section_access',None),list) and section in user.section_access
     if isinstance(section,str) and section.startswith('payment_reminder.'):
@@ -103,6 +106,8 @@ def managed_grant(user,section):
 
 
 def section_for(path):
+    if path=='/crm/invoices' or path.startswith('/crm/invoices/') or path.startswith('/api/crm-invoices/'):
+        return 'invoice.view'
     if path=='/crm/payment-reminders' or path.startswith('/api/payment-reminders/'):return 'payment_reminder.view'
     if path=='/crm/external-sales' or path.startswith('/api/external-sales/'):return 'external.access'
     if path=='/crm/courier' or path.startswith('/crm/courier/'):return 'sales_orders'
@@ -130,6 +135,9 @@ def section_for(path):
 def enforce(user,path):
     if getattr(user,'section_access',None) is None or user.role=='ADMIN':return
     if path in {'/','/staff-home','/logout'}:return
+    if path=='/crm/invoices' or path.startswith('/crm/invoices/') or path.startswith('/api/crm-invoices/'):
+        if not any(allowed(user,'invoice.'+key) for key in ['view','generate','download','send','revise','settings','bank']):raise HTTPException(403,'Invoice access has not been granted')
+        return
     if path.startswith('/api/customer-registration/'):
         if not any(allowed(user,k) for k in ('sales_orders','pos.sell','customers')):raise HTTPException(403,'Customer operational access required')
         return  # Registration router enforces the selected channel's action permissions.
