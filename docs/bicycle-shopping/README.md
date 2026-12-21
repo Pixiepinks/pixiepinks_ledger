@@ -1,0 +1,83 @@
+# Smart bicycle browsing and shopping cart
+
+Branch `feature/smart-bicycle-shopping-cart`, based on main containing PRs #268, #269 and #270 (`eecc5b9`). This is an opt-in extension of the existing signed question engine, existing bicycle delivery protections and existing invoice/archive/payment workers. It does not enable production features.
+
+## Feature controls and enrollment
+
+All three new settings default to **false**:
+
+```text
+BICYCLE_FLOW_SMART_BROWSING_ENABLED=false
+BICYCLE_FLOW_ANSWER_CORRECTION_ENABLED=false
+BICYCLE_FLOW_MULTI_CART_ENABLED=false
+```
+
+Existing invoice, media archive, historical recovery/backfill and other production settings are unchanged. New shopping state is created only for a newly started, explicitly bicycle-titled saved flow with reviewed age/gender question keys (`age`, `boy_age`, `age_boy`, `gender`, etc.) and product/service leaves that are all customer-selectable and collect delivery details. Mixed flows containing unsupported/unrelated product leaves remain entirely on the legacy path. Existing running sessions and unrelated products retain their existing behavior. Administrators should review the saved acyclic question routes and selected catalogue products rather than infer recommendations from unverified customer text.
+
+The controls are independent: browsing enables new age/gender/size/history navigation; correction enables the separately validated older preference-receipt path; multi-cart enables durable lines, per-line service and quantity editing and combined checkout. Browsing without multi-cart continues the existing single-bicycle service/delivery/payment path. Disabling a capability pinned into an unconfirmed shopping session pauses unclaimed active work; stopped and unknown/SENDING outcomes are preserved rather than made resumable. It is not silently reinterpreted as a legacy flow. All three are needed for the complete requested experience. The existing recipient-separation and validation features must also be enabled before multi-cart checkout, so an overseas purchaser is never silently made the local recipient.
+
+## Reply validation and durable state
+
+The existing `ppq` current-token, current-step, response-type, timestamp, provider-context and product-card checks remain. A new `bicycle_preference_receipts` table retains the actual delivered preference question's run, token, provider, step and exact options. Only genuine age/gender receipts can use the correction path. It remains bound to the signed inbound WhatsApp conversation, latest run, exact provider context and original time bounds, and is forbidden after checkout confirmation or takeover. An old boy-age answer can map to the current girl's age question only by an exact retained option label; unrelated product selections are never promoted into corrections.
+
+Identical preference answers do nothing. Genuine changes update the active route, retain cart lines and invalidate obsolete controls. If a correction arrives between a durable send claim and completion, it is retained and applied only after a known successful completion. Unknown claims are not replayed. Staff takeover retains the request for review rather than automatically applying it later.
+
+Existing invoice jobs and delivery/payment/unrelated question work retain priority over another browsing card; their queued controls are not duplicated to achieve that priority.
+
+New browsing/cart lists use `ppb:<opaque-message-id>:<choice-index>`, stored in `bicycle_shopping_messages`. The receiver verifies run/conversation, SENT state, actual accepted-send timestamp, exact provider context, response type, active receipt, shopping version, allowed option and single-use consumption. Reply titles never supply authoritative values. The original webhook signature and processed-message uniqueness protections are reused. Concurrent replies lock the existing question control/run and consume a capability atomically.
+
+The cart lives in `bicycle_shopping_sessions`, scoped to the original conversation and run. Each line retains child age/gender, selected product and variant IDs, the selected product image/reference, size, quantity, verified price and an independent greasing choice/unit charge. It is distinct from a commercial order. Browsing or asking for recommendations never adds a line. Selecting a genuinely delivered product, then explicitly answering the service choice, adds it once. Quantity, remove, replacement and per-line greasing controls are versioned; replacement retains the original line until a new selection is completed.
+
+## Browsing and customer navigation
+
+After product cards the customer receives Select bicycle, Another age, Switch boy/girl, Previous bicycles, Choose size, Shopping cart, Complete checkout, Staff assistance and Language controls as applicable. Empty carts do not offer checkout. Language controls and new cart/navigation copy support English, Sinhala and Tamil. Saved original questions, product names and pinned audio retain their administrator-configured language; this patch does not invent translated recordings.
+
+Recommendation groups cache the exact already delivered cards and their retained selection metadata. Returning to a group sends fresh controls, not another product batch. A genuine age change that maps to exactly the same reviewed product/variant set also reuses the accepted cards while updating child preferences. Failed product-delivery history cannot authorize a cached selection. Interrupted/uncertain sends are not replayed; history includes the cards that were actually accepted. Older unconsumed product lists become invalid after a correction or navigation change. Explicit wheel-size browsing routes only to an existing reviewed recommendation branch and keeps the child's actual age separately; age-based size guidance is not a guarantee of physical fit.
+
+The UI supports up to eight cart lines and quantities 1–5 per line, with aggregate availability checks for repeated variants. History retains up to eight distinct groups per session and bounded message/runtime-checkout revisions; reaching a limit pauses for staff rather than entering a retry loop. Long cart summaries are sent as a separate durable text message before bounded interactive controls (at most ten rows and a 1024-character body). Free-text browsing answers do not create implicit purchases or start a parallel AI recommendation batch; delivery text remains handled by the existing validated collection path.
+
+## Checkout, invoices and payments
+
+Before checkout the authoritative existing catalogue resolver verifies each unique selected variant and aggregate requested quantity. Repeated variants share a verification result/client within that check. Current prices are displayed in the complete cart summary, along with quantities, per-bicycle service, free delivery and total. The final confirmation revalidates the quote; later price/stock changes pause for review rather than being silently accepted.
+
+Delivery is collected once for a shared address using the PR #268 protections. Returning to browsing before confirmation retains delivery fields for the next review. A fresh retained runtime checkout step prevents reuse of old delivery send claims; the saved flow configuration and old snapshots are unchanged. Each line keeps its own child preferences when subsequent browsing changes the current preferences.
+
+Customer confirmation freezes the complete checkout. New browsing answers cannot revise that quote, its issued PI or a verified payment. Changes after confirmation require staff assistance and the existing reviewed order/invoice revision process.
+
+Cart flags do not enable invoice automation. When existing invoice automation is off, its existing manual/staff and payment path remains in force. With the separately approved invoice generation/archive/send capabilities enabled, the confirmed multi-line quote feeds the existing invoice worker: one combined PI, each selected image/quantity/child/service description, permanent encrypted `invoice/v1/*` archival/readback, one guarded purchaser WhatsApp PDF, then the existing payment voice and bank-image replacement policy. No new archive service or writer permission for the web service is introduced. See the existing [invoice operator instructions](../crm-invoices/phase2/README.md) for separately reviewed Railway credentials and acceptance requirements.
+
+Staff slip review revalidates the existing catalogue, creates/reuses the canonical order under the existing `question-order-<run>` idempotency key, and aggregates identical variants for order lines. The original cart/PI retains child-specific lines and is linked to that order through the existing immutable invoice association. Existing payment verification remains authoritative. A final INV requires independently verified full payment; customer selection/confirmation or an uploaded slip alone never marks a purchase Paid. Neither stock nor accounting is changed by browsing or PDF generation.
+
+## Staff controls and screenshots
+
+The existing Customer questions dialog now shows the cart's mode, recommendation-group count and child/quantity/service lines. Existing owner/administrator Pause, Resume and Stop controls remain. A takeover during browsing also retains and pauses shopping state. Neither new replies nor a worker can automatically restart it. Unknown SENDING/UNCERTAIN outcomes remain subject to the existing review/stop policy; do not start another purchase merely to replay an uncertain message.
+
+| State | Desktop | Android-sized Chromium |
+| --- | --- | --- |
+| Two-child cart | [1440px](screenshots/cart-1440.png) | [390px](screenshots/cart-390.png) |
+| Staff pause | [1440px](screenshots/paused-1440.png) | [390px](screenshots/paused-390.png) |
+
+These are synthetic CRM staff views, not screenshots of a live customer's native WhatsApp. [Conversation examples](CONVERSATIONS.md) show the customer controls and expected behavior. [Validation](VALIDATION.md) records actual tests and limits.
+
+## Migration and diagnostic
+
+Additive migration **20261222_75** follows **20261221_74** and creates three isolated tables: shopping sessions, durable shopping send receipts and delivered preference receipts. They are needed to retain cart state across worker restarts and validate old preference/new cart capabilities without weakening existing token checks. No existing opportunity, order, invoice, payment, inventory or loyalty rows are backfilled or changed. Downgrade intentionally retains the shopping history and references.
+
+Read-only production diagnostic:
+
+```sh
+python -m scripts.validate_bicycle_shopping_readonly
+```
+
+It requires PostgreSQL, enforces repeatable-read READ ONLY with a bounded statement timeout, makes zero external requests and reports only schema/flag/state/group/quantity counts and orphan checks. It does not output customer names, phone numbers, age/gender answers, prices, tokens, message bodies or provider IDs. An unavailable check fails closed without connection details.
+
+## Deployment and rollback
+
+1. Review the draft, migration, controls/transcripts and test evidence. Use the normal backup/release process. After approval only, apply `alembic upgrade head`; verify head `20261222_75`. No production migration was executed during development.
+2. Preserve all current production variables. Leave all three new flags false and do not change invoice/archive/automatic sending/final-invoice or historical recovery/backfill flags as part of this deployment.
+3. Run the read-only diagnostic above. Review the actual saved bicycle routing, catalogue metadata and existing voice/image resources. No new cart is attached to an already running legacy flow.
+4. Any future opt-in activation requires a separate operator decision, including existing recipient separation/validation, catalogue availability, invoice sample/bank approval and private bucket acceptance. It is not authorized by this draft. No historical media recovery or backfill is enabled here.
+5. For rollback, first use existing staff controls to pause/stop affected unconfirmed shopping sessions and review any in-flight/uncertain claims. Disabling pinned capabilities pauses unclaimed unconfirmed work; it never downgrades STOPPED or unknown/SENDING outcomes into resumable states. Do not clear claims or resume them as legacy single-bicycle checkouts.
+6. Roll back application code through the normal process while retaining migration 75 tables, cart/receipt history, invoice objects, numbering, associations and payment records. Review confirmed/invoice-pending carts before rolling back the multi-line adapter; leave them paused for staff if the older code cannot process their retained quote. Never rewrite an issued invoice or verified payment to roll back.
+
+No merge, deployment, production data/variable mutation, live WhatsApp transmission or Shopify mutation is performed by this work. Real provider delivery and bucket-policy acceptance remain separately authorized operational checks.

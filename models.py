@@ -1337,3 +1337,5 @@ def _archive_attachment(mapper, connection, attachment):
 
 # Additive immutable CRM document models, isolated from accounting/POS.
 import crm_invoice_models
+
+from bicycle_shopping_models import BicycleShoppingSession,BicycleShoppingMessage,BicyclePreferenceReceipt

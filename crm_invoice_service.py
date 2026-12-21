@@ -106,6 +106,12 @@ def checkout_snapshot(db,run,step):
     require(validation.local_delivery(d.get('phone1')) and (not d.get('phone2') or validation.local_delivery(d['phone2'])),'Local delivery contacts require correction')
     c=db.get(WhatsAppConversation,run.conversation_id);q=quote(answer)
     require(answer.get('currency')=='LKR' and q.get('currency')=='LKR','LKR checkout required')
+    if answer.get('cart_lines'):
+        from bicycle_shopping_orders import invoice_lines
+        return dict(reference=f'CHK-{run.id}-{step}',currency='LKR',payment_status='PAYMENT PENDING',conversation_id=c.id,
+            purchaser={'name':d.get('purchaser_name') or c.customer_name or 'WhatsApp purchaser','phone':c.phone_number},
+            recipient={'name':d['name'],'address':d['address'],'city':d['city'],'phone1':d['phone1'],'phone2':d.get('phone2') or ''},
+            lines=invoice_lines(answer),subtotal=amount(answer['price']),discount='0.00',service=amount(q['charge']),shipping='0.00',tax='0.00',total=amount(q['quoted_total']),paid='0.00',outstanding=amount(q['quoted_total']))
     # Consistency check on the authoritative quote, not a separate pricing engine.
     require(Decimal(amount(answer['price']))+Decimal(amount(q['charge']))==Decimal(amount(q['quoted_total'])),'Confirmed quote requires financial review')
     return dict(reference=f'CHK-{run.id}-{step}',currency='LKR',payment_status='PAYMENT PENDING',conversation_id=c.id,
