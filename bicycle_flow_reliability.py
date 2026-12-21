@@ -109,7 +109,8 @@ def prompt(run,d):
         if stage in {'phone2','purchaser_contact'} or (stage=='city' and not enabled(d,'validation')):labels=['Skip']
         if stage=='address':body=run.definition['steps'][run.step].get('address_prompt',body)
     if d.get('error'):body=d['error']+'\n\n'+body
-    return body,labels,listing
+    from bicycle_shopping import localize_delivery
+    return localize_delivery(selected(run),stage,body,labels,listing)
 
 
 def notify(db,run,d,incoming):
@@ -241,6 +242,11 @@ def final_issue(db,run,answer):
         from marketing_identity import phone
         c=db.get(WhatsAppConversation,run.conversation_id)
         if d.get('purchaser_whatsapp')!=phone(c.phone_number):return 'purchaser_contact','Purchaser identity changed. Staff review required.'
+    if answer.get('cart_lines'):
+        from bicycle_shopping import validate_answer
+        try:validate_answer(answer)
+        except Exception:return 'product','The complete bicycle cart needs a fresh price/availability review.'
+        return None
     if enabled(d,'validation'):
         from question_flow_actions import quote
         try:
@@ -286,6 +292,9 @@ def receive_button(db,run,incoming,choice):
         field=EDIT[choice][0]
         if field=='review':return transition(run,d,'review')
         if field=='purchaser_contact' and not enabled(d,'recipient_separation'):return transition(run,{**d,'error':'Purchaser contact separation is unavailable.'},'edit_menu')
+        if field=='greasing' and answer.get('cart_lines'):
+            from bicycle_shopping import return_to_cart
+            return return_to_cart(db,run)
         if field=='greasing':
             if 'greasing_service' not in answer:return transition(run,{**d,'error':'මෙම ඇණවුමේ optional greasing service නැත.'},'edit_menu')
             return transition(run,d,'greasing_edit')
@@ -338,7 +347,10 @@ def resume(run):
 def staff_takeover(db,conversation,actor):
     from customer_questions import latest,audit,TERMINAL
     run=latest(db,conversation.id,True)
-    if run and run.status not in TERMINAL and enrolled(run):
+    from bicycle_shopping import marked,halt
+    shopping=marked(run)
+    if run and run.status not in TERMINAL and (enrolled(run) or shopping):
+        if shopping:halt(db,run,'takeover')
         run.status='UNCERTAIN' if run.status in {'SENDING','UNCERTAIN'} else 'PAUSED'
         run.version+=1;run.updated_at=datetime.utcnow()
         audit(db,run,'BICYCLE_STAFF_TAKEOVER',actor,note='Collected fields retained. Claimed sends cannot be automatically replayed.')

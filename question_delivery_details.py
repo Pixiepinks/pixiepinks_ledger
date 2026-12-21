@@ -76,6 +76,9 @@ def claim(db, run):
 
 
 def summary(answer):
+    if answer.get('cart_lines'):
+        from bicycle_shopping import checkout_summary
+        return checkout_summary(answer)
     details = answer['delivery_details']
     service = quote(answer)
     title=answer['title'];variant=answer.get('variant_title','')
@@ -182,6 +185,14 @@ def advance(db, run, incoming, value=None, choice=None, *, checked=False):
     stage = details['stage']
     if stage == 'review':
         if choice == 0:
+            if selected(run).get('cart_lines'):
+                from bicycle_shopping import validate_answer
+                try:
+                    if not checked:validate_answer(selected(run))
+                except Exception:
+                    run.status='PAUSED';audit(db,run,'CART_CONFIRMATION_BLOCKED','System',inbound_id=incoming.id);return
+            from bicycle_shopping import confirmed
+            confirmed(db,run)
             details.update(status='CONFIRMED', confirmed_at=datetime.utcnow().isoformat() + 'Z', confirmation_message_id=incoming.id)
             save(run, details)
             from crm_invoice_flow import enqueue as enqueue_invoice
@@ -232,6 +243,10 @@ def receive_text(db, conversation, incoming, *, verified=True):
         return False
     run = latest(db, conversation.id, True)
     if run and run.status not in {'STOPPED','COMPLETE'}:
+        from bicycle_shopping import get as shopping_session,permitted
+        shopping=shopping_session(db,run)
+        if shopping and shopping.data['mode']!='FROZEN' and not permitted(db,run,shopping):return True
+        if shopping and shopping.data['mode']=='BROWSE':return True
         from crm_invoice_flow import waiting
         if waiting(run):return True
         from question_flow_actions import receive_text as receive_typed

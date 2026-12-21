@@ -114,6 +114,9 @@ def snapshot(run,db=None):
             'answers':run.answers,'version':run.version,'updated_at':run.updated_at.isoformat()+'Z',
             'questions':len(run.definition['steps'])}
     if db is not None:
+        from bicycle_shopping import get as shopping_session
+        shopping=shopping_session(db,run)
+        if shopping:result['shopping']={'version':shopping.version,'mode':shopping.data['mode'],'halted':shopping.data['halted'],'groups':len(shopping.data['groups']),'lines':shopping.data['lines']}
         import ad_flow_service
         result['ad_automation']=ad_flow_service.inbox(db,db.get(Conversation,run.conversation_id))
         result['uploaded_images']=[{'step':row.step+1,'position':row.position,'status':row.status,'reason':row.reason,'retryable':row.status=='FAILED' and row.step==run.step and run.status in {'PAUSED','WINDOW_CLOSED'}} for row in db.query(ProductSend).filter_by(run_id=run.id).order_by(ProductSend.step,ProductSend.position).all() if run.definition['steps'][row.step].get('type')=='images']
@@ -135,6 +138,8 @@ def snapshot(run,db=None):
                     'question_status':next((row.status for row in stages if row.position==-3),'NOT_SENT'),
                     'charge':run.definition['steps'][index]['service']['charge'],'issues':[row.reason for row in stages if row.reason]}
 
+    if result.get('shopping'):
+        result.pop('products',None);result.pop('service',None)
     return result
 
 
@@ -159,7 +164,10 @@ def start(db,c,user,flow_id=1,flow_version=None):
     require_reply_window(db,c)
     run=Run(conversation_id=c.id,flow_id=flow.id,definition=flow.definition,status='QUEUED',step=0,answers={},
             token=secrets.token_urlsafe(24),created_by=user.username,version=0)
-    db.add(run);db.flush();audit(db,run,'START',user.username,flow_id=flow.id,flow_version=flow.version)
+    db.add(run);db.flush()
+    from bicycle_shopping import enroll
+    enroll(db,run)
+    audit(db,run,'START',user.username,flow_id=flow.id,flow_version=flow.version)
     return run
 
 
@@ -182,6 +190,8 @@ def change(db,c,user,action,version):
         # Keep the same already-sent question. Never resend it on resume.
         run.status='WAITING' if run.provider_id else 'QUEUED'
     else:raise HTTPException(409,'This action is unavailable. Uncertain sends must be reviewed; they cannot be retried automatically.')
+    from bicycle_shopping import halt
+    halt(db,run,action)
     run.version+=1;run.updated_at=datetime.utcnow();audit(db,run,action.upper(),user.username)
     return run
 
@@ -193,6 +203,8 @@ def inbound(db,c,message,button_id):
     if not run:return
     import ad_flow_service
     if not ad_flow_service.guard_run(db,run,c):return
+    from bicycle_shopping import receive as shopping_receive
+    if shopping_receive(db,c,run,message,button_id):return
     parts=button_id.split(':')
     if len(parts)!=4 or parts[0]!='ppq' or not secrets.compare_digest(parts[1],run.token):return
     try:step=int(parts[2]);choice=int(parts[3])
@@ -221,6 +233,8 @@ def inbound(db,c,message,button_id):
     if message.response_kind!=expected or not 0<=choice<len(question['options']):return
     # Labels and answers come from the retained configuration, never reply text.
     run.answers={**run.answers,question['key']:question['options'][choice]}
+    from bicycle_shopping import retain_answer
+    retain_answer(db,run,question)
     audit(db,run,'ANSWER','Customer',key=question['key'],answer=question['options'][choice],message_id=message.id)
     if 'next' in question:
         target=question['next'][choice]
@@ -266,15 +280,24 @@ def dispatch_one(sessions):
     """Claim durably before HTTP. Crashes/timeouts are never automatically retried."""
     from crm_invoice_flow import process_one as invoice_work
     if invoice_work(sessions):return True
+    from bicycle_shopping import dispatch_one as shopping_work
+    if shopping_work(sessions):return True
     with sessions() as db:
         write_transaction(db)
         control=config(db,True)
         if not control.enabled:return False
-        run=db.execute(select(Run).where(Run.status=='QUEUED').order_by(Run.id).limit(1).with_for_update(skip_locked=True)).scalar_one_or_none()
+        queued=select(Run).where(Run.status=='QUEUED')
+        from bicycle_shopping import flags as shopping_flags,Send as ShoppingSend
+        if any(shopping_flags().values()):
+            pending=select(ShoppingSend.run_id).where(ShoppingSend.state.in_(['QUEUED','SENDING']))
+            queued=queued.where(Run.id.notin_(pending))
+        run=db.execute(queued.order_by(Run.id).limit(1).with_for_update(skip_locked=True)).scalar_one_or_none()
         if not run:return False
         import ad_flow_service
         if not ad_flow_service.guard_run(db,run,db.get(Conversation,run.conversation_id)):
             db.commit();return True
+        from bicycle_shopping import prepare_group
+        if prepare_group(db,run):db.commit();return True
         rid=run.id
         if run.definition['steps'][run.step].get('type') in {'products','voice','details','checkout','text','images'}:
             if run.definition['steps'][run.step].get('type')=='products':
@@ -322,6 +345,8 @@ def dispatch_one(sessions):
                 whatsapp_message_id=provider,response_kind='customer_question',send_status='sent',
                 analytics_actor_kind='automatic',created_at=when))
             c.last_message_at=max(c.last_message_at or when,when)
+        from bicycle_shopping import record_question
+        record_question(db,run,step,provider)
         audit(db,run,'SENT' if provider else 'UNCERTAIN','System',step=run.step,
               options=step['options'],provider_id=provider,format=step.get('type','buttons'))
         db.commit()

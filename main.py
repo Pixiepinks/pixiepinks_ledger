@@ -1727,7 +1727,7 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
                     result=_store_conversation_message(sender,'inbound','Payment Flow response',customer_name=profile_name,whatsapp_message_id=message_id,reply_to_whatsapp_message_id=reply_id,response_kind='payment_flow_reply',created_at=received_at,processed_record=record,payment_flow_data={'response_json':nfm.get('response_json'),'phone_id':metadata.get('phone_number_id'),'waba_id':entry.get('id'),'verified':True})
                     if result=='failed':raise HTTPException(503,'Payment Flow response persistence unavailable')
                     continue
-                if message_type=='interactive' and isinstance(question_reply,dict) and isinstance(question_reply.get('id'),str) and question_reply['id'].startswith('ppq:'):
+                if message_type=='interactive' and isinstance(question_reply,dict) and isinstance(question_reply.get('id'),str) and question_reply['id'].startswith(('ppq:','ppb:')):
                     if not settings.META_APP_SECRET:
                         raise HTTPException(503,'Secure question replies require webhook signature verification')
                     title=question_reply.get('title')

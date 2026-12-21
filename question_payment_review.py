@@ -63,10 +63,10 @@ def matching(order,conversation,answer):
         Decimal(order.grand_total)==Decimal(service['quoted_total']) and Decimal(order.service_total or 0)==Decimal(service['charge']) and
         Decimal(order.shipping_total)==0 and Decimal(order.tax_total)==0 and Decimal(order.discount_total)==0 and Decimal(order.subtotal)==Decimal(answer['price']) and
         normalize(order.customer_name)==normalize(purchaser) and normalize(order.delivery_address)==normalize(details['address']) and
-        len(order.lines)==1 and order.lines[0].shopify_product_id==answer['product_id'] and
+        (__import__('bicycle_shopping_orders').matching_lines(order,answer) if answer.get('cart_lines') else (len(order.lines)==1 and order.lines[0].shopify_product_id==answer['product_id'] and
         order.lines[0].shopify_variant_id==answer['variant_id'] and Decimal(order.lines[0].quantity)==1 and
         Decimal(order.lines[0].unit_price)==Decimal(answer['price']) and Decimal(order.lines[0].line_total)==Decimal(answer['price']) and
-        Decimal(order.lines[0].discount_amount)==0 and Decimal(order.lines[0].tax_amount)==0)
+        Decimal(order.lines[0].discount_amount)==0 and Decimal(order.lines[0].tax_amount)==0)))
 
 
 def require_slip(db,conversation,answer):
@@ -93,6 +93,9 @@ def load(db,user,cid,rid,lock=False):
 def prepare(db,conversation,run,key,answer,user):
     state=dict(answer['payment'])
     if state.get('sales_order_id'):return db.get(SalesOrder,state['sales_order_id'])
+    if answer.get('cart_lines'):
+        from bicycle_shopping_orders import prepare as prepare_cart
+        return prepare_cart(db,conversation,run,key,answer,user)
     try:product=resolve_inbox_product(answer['product_id'],answer['variant_id'])
     except ShopifyCatalogError:raise HTTPException(503,'Product verification is unavailable. No order was created.') from None
     if not product or not available(product) or product.get('currency')!='LKR' or Decimal(str(product['price']))!=Decimal(answer['price']):
