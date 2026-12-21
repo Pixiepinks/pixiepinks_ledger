@@ -12,7 +12,7 @@ BICYCLE_FLOW_ANSWER_CORRECTION_ENABLED=false
 BICYCLE_FLOW_MULTI_CART_ENABLED=false
 ```
 
-Existing invoice, media archive, historical recovery/backfill and other production settings are unchanged. New shopping state is created only for a newly started, explicitly bicycle-titled saved flow with reviewed age/gender question keys (`age`, `boy_age`, `age_boy`, `gender`, etc.) and product/service leaves that are all customer-selectable and collect delivery details. Mixed flows containing unsupported/unrelated product leaves remain entirely on the legacy path. Existing running sessions and unrelated products retain their existing behavior. Administrators should review the saved acyclic question routes and selected catalogue products rather than infer recommendations from unverified customer text.
+Existing invoice, media archive, historical recovery/backfill and other production settings are unchanged. New shopping state is created only for a newly started, explicitly bicycle-titled saved flow with reviewed age/gender question keys (`age`, `boy_age`, `age_boy`, `boyage`, `girlage`, `gender`, etc.; legacy `product` is gender only when its boy/girl options and branch routes validate) and product/service leaves that are all customer-selectable and collect delivery details. Mixed flows containing unsupported/unrelated product leaves remain entirely on the legacy path. Existing running sessions and unrelated products retain their existing behavior. Administrators should review the saved acyclic question routes and selected catalogue products rather than infer recommendations from unverified customer text.
 
 The controls are independent: browsing enables new age/gender/size/history navigation; correction enables the separately validated older preference-receipt path; multi-cart enables durable lines, per-line service and quantity editing and combined checkout. Browsing without multi-cart continues the existing single-bicycle service/delivery/payment path. Disabling a capability pinned into an unconfirmed shopping session pauses unclaimed active work; stopped and unknown/SENDING outcomes are preserved rather than made resumable. It is not silently reinterpreted as a legacy flow. All three are needed for the complete requested experience. The existing recipient-separation and validation features must also be enabled before multi-cart checkout, so an overseas purchaser is never silently made the local recipient.
 
@@ -69,7 +69,7 @@ Read-only production diagnostic:
 python -m scripts.validate_bicycle_shopping_readonly
 ```
 
-It requires PostgreSQL, enforces repeatable-read READ ONLY with a bounded statement timeout, makes zero external requests and reports only schema/flag/state/group/quantity counts and orphan checks. It does not output customer names, phone numbers, age/gender answers, prices, tokens, message bodies or provider IDs. An unavailable check fails closed without connection details.
+It requires PostgreSQL, enforces repeatable-read READ ONLY with a bounded statement timeout, makes zero external requests and reports schema/flag/state/group/quantity counts, orphan checks and active saved-flow enrollment eligibility with safe reason codes. See [legacy compatibility](LEGACY_COMPATIBILITY.md) for the production `Bicycles` keys and deployment checks. It does not output customer names, phone numbers, age/gender answers, prices, tokens, message bodies or provider IDs. An unavailable check fails closed without connection details.
 
 ## Deployment and rollback
 

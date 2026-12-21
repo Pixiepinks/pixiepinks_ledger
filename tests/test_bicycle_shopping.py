@@ -30,6 +30,9 @@ def shopper(paying,monkeypatch,request):
         {'key':'girl_age','body':'Age?','type':'list','options':['4 years','8 years','Over 11 years'],'next':['girl16','girl20','girl26']},*leaves]}
     products={i:product(i,title=f'Bicycle {i} - {[16,20,26][(i-1)%3]} inch',inventory_tracked=True,inventory_quantity=20,image=f'https://cdn.shopify.com/bicycle-{i}.png') for i in range(1,7)}
     monkeypatch.setattr('shopify_catalog_service.resolve_inbox_product',lambda pid,vid,**kw:deepcopy(products[int(pid.rsplit('/',1)[-1])]))
+    if chosen.get('legacy'):
+        definition=production_definition(service)
+        products={i:product(i,title=f'Bicycle {i} - {[12,16,20,26][(i-1)%4]} inch',inventory_tracked=True,inventory_quantity=20,image=f'https://cdn.shopify.com/bicycle-{i}.png') for i in range(1,9)}
     cards=[]
     monkeypatch.setattr('whatsapp_service.send_whatsapp_image',lambda phone,image,body,**kw:cards.append((phone,image,body)) or ('SENT',f'wamid.shopping.card.{len(cards)}'))
     assert configure(v.client,v.csrf,definition=definition,enabled=True).status_code==200
@@ -421,3 +424,95 @@ def test_staff_stop_wins_race_with_unknown_send_bookkeeping(shopper,monkeypatch)
     assert q.dispatch_one(v.sessions)
     assert stopped and v.state().run.status=='STOPPED'
     with v.sessions() as db:assert db.query(Send).filter_by(state='UNCERTAIN').count()==1
+
+
+def production_definition(service=None):
+    """Synthetic saved flow with exact production keys; no production records."""
+    service=service or {'collect_delivery':True,'charge':'1800'}
+    leaves=[]
+    for gender in ['boy','girl']:
+        for size in ['12','16','20','24_26']:
+            n=len(leaves)+1
+            leaves.append({'key':'send'+('girlsize' if gender=='girl' else 'boysize')+size,'type':'products','choose':True,
+                'products':[{'product_id':f'gid://shopify/Product/{n}','variant_id':f'gid://shopify/ProductVariant/{n}01','label':'බයිසිකලය '+size}], 'service':deepcopy(service)})
+    return {'title':'Bicycles','steps':[
+        {'key':'product','body':'පුතාටද දුවටද?','options':['පිරිමි ළමයාට','ගැහැණු ළමයාට'],'next':['boyage','girlage']},
+        *[{'key':gender+'age','type':'list','body':'වයස කීයද?','options':['අවුරුදු 2 - 3','අවුරුදු 4 - 5','අවුරුදු 6 - 10','අවුරුදු 11 ට වැඩි'],
+           'next':['send'+('girlsize' if gender=='girl' else 'boysize')+size for size in ['12','16','20','24_26']]} for gender in ['boy','girl']],*leaves]}
+
+
+def test_legacy_classifier_requires_bicycle_options_and_routes():
+    definition=production_definition();step=definition['steps'][0]
+    assert shop.enrollment_eligibility(definition)=={'eligible':True,'rejection_reasons':[],'preference_counts':{'age':2,'gender':1},'product_steps':8}
+    standard=deepcopy(definition);standard['steps'][0]['key']='gender';standard['steps'][3]['key']='product';standard['steps'][1]['next'][0]='product'
+    assert shop.enrollment_eligibility(standard)['eligible']
+    assert shop.preference(standard['steps'][3],standard) is None
+    assert shop.preference(step) is None
+    for mutate in [lambda d:d.update(title='Gift packs'),lambda d:d['steps'][0].update(options=['Bicycle','Helmet']),lambda d:d['steps'][0].update(options=['Boy or girl','Girl']),
+                   lambda d:d['steps'][0].update(next=['girlage','boyage']),lambda d:d['steps'][1].update(next=['missing']*4),
+                   lambda d:d['steps'][-1].update(choose=False)]:
+        invalid=deepcopy(definition);mutate(invalid)
+        assert shop.preference(invalid['steps'][0],invalid) is None
+        assert not shop.enrollment_eligibility(invalid)['eligible']
+    assert shop.preference({'key':'boyage'})=='age' and shop.preference({'key':'girlage'})=='age'
+    assert shop.preference({'key':'product','options':['Boy','Girl']}) is None
+    for key in ['age','boy_age','age_girl','gender','child_gender','gender_child']:
+        assert shop.preference({'key':key})==('age' if 'age' in key else 'gender')
+
+
+@pytest.mark.parametrize('shopper',[{'legacy':True}],indirect=True)
+def test_legacy_old_age_gender_history_dimensions_and_checkout(shopper):
+    v=browsing(shopper,3)
+    assert v.state().data['preferences']=={'product':'පිරිමි ළමයාට','boyage':'අවුරුදු 11 ට වැඩි'}
+    with v.sessions() as db:
+        age=db.query(Receipt).filter_by(kind='age').one();old=f'ppq:{age.token}:{age.step}:1';provider=age.provider_id
+    v.wire(old,provider);v.dispatch()
+    assert v.state().data['preferences']['boyage']=='අවුරුදු 4 - 5' and len(v.cards)==2
+    version=v.state().version;v.wire(old,provider);assert v.state().version==version
+    add(v);first=v.state().data['lines'][0]
+    assert first['age']=='අවුරුදු 4 - 5' and first['gender']=='පිරිමි ළමයාට' and first['size']=='16'
+    v.action('another');v.action('gender');v.action('1');v.pref(2)
+    assert v.state().data['preferences']=={'product':'ගැහැණු ළමයාට','girlage':'අවුරුදු 6 - 10'}
+    add(v,'no');second=v.state().data['lines'][1]
+    assert second['age']=='අවුරුදු 6 - 10' and second['gender']=='ගැහැණු ළමයාට' and second['size']=='20'
+    assert len(v.state().data['groups'])==3 and len(v.cards)==3
+    v.action('another');v.action('history');v.action(next(iter(v.state().data['groups'])))
+    assert len(v.cards)==3 and len(v.state().data['lines'])==2
+    v.action('checkout');delivery_review(v);v.pref(0)
+    assert v.state().data['mode']=='FROZEN'
+    version=v.state().version;v.wire(old,provider);assert v.state().version==version
+
+
+@pytest.mark.parametrize('shopper',[{'legacy':True}],indirect=True)
+def test_legacy_original_gender_receipt_and_cross_branch_age(shopper):
+    v=browsing(shopper,3)
+    with v.sessions() as db:
+        gender=db.query(Receipt).filter_by(kind='gender').one();old=f'ppq:{gender.token}:{gender.step}:1';provider=gender.provider_id
+        age=db.query(Receipt).filter_by(kind='age').one();old_age=f'ppq:{age.token}:{age.step}:1';age_provider=age.provider_id
+    v.wire(old,provider);v.dispatch()
+    assert v.state().data['preferences']=={'product':'ගැහැණු ළමයාට'}
+    v.wire(old_age,age_provider);v.dispatch()
+    assert v.state().data['preferences']=={'product':'ගැහැණු ළමයාට','girlage':'අවුරුදු 4 - 5'}
+    assert not v.state().data['lines'] and len(v.cards)==2
+
+
+# Exercise the existing full integration/protection assertions with exact legacy
+# definitions as well as the original standard-key fixtures above.
+@pytest.mark.parametrize('shopper',[{'legacy':True}],indirect=True)
+def test_legacy_combined_encrypted_invoice(shopper,monkeypatch,env,wire):
+    test_confirmed_combined_invoice_archive_voice_image_and_frozen_corrections(shopper,monkeypatch,env,wire)
+
+
+@pytest.mark.parametrize('shopper',[{'legacy':True}],indirect=True)
+def test_legacy_canonical_order_idempotency(shopper,monkeypatch):
+    test_cart_order_adapter_reuses_original_order_and_waits_for_verified_payment(shopper,monkeypatch)
+
+
+@pytest.mark.parametrize('shopper',[{'legacy':True}],indirect=True)
+def test_legacy_takeover(shopper,monkeypatch):
+    test_stock_price_and_takeover_preserve_cart(shopper)
+
+
+@pytest.mark.parametrize('shopper',[{'legacy':True}],indirect=True)
+def test_legacy_duplicate_context_concurrency(shopper):
+    test_repeated_gender_wrong_context_and_concurrent_add(shopper)
