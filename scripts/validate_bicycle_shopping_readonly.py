@@ -5,7 +5,7 @@ from database import SessionLocal
 from settings import settings
 from bicycle_shopping_models import BicycleShoppingSession as Cart,BicycleShoppingMessage as Send,BicyclePreferenceReceipt as Receipt
 from models import CustomerQuestionRun as Run,CustomerQuestionFlow as Flow
-from bicycle_shopping import FLAGS,enrollment_eligibility
+from bicycle_shopping import FLAGS,enrollment_eligibility,FAILURE_STAGES,FAILURE_REASONS
 
 
 def report(db):
@@ -21,6 +21,13 @@ def report(db):
         out.update(carts=db.query(Cart).count(),preference_receipts=db.query(Receipt).count(),
             send_states={state:n for state,n in db.query(Send.state,func.count()).group_by(Send.state)},
             orphaned_carts=db.query(Cart).outerjoin(Run,Run.id==Cart.run_id).filter((Run.id.is_(None)) | (Run.conversation_id!=Cart.conversation_id)).count())
+        categories={};unclassified=0
+        for state,data in db.query(Send.state,Send.data).filter(Send.state.in_(['SKIPPED','FAILED','UNCERTAIN'])):
+            failure=data.get('failure',{})
+            stage=failure.get('stage');reason=failure.get('reason')
+            if stage not in FAILURE_STAGES or reason not in FAILURE_REASONS:unclassified+=1;continue
+            key=state+':'+stage+':'+reason;categories[key]=categories.get(key,0)+1
+        out.update(dispatch_failure_categories=categories,unclassified_dispatch_failures=unclassified)
         modes={};lines=0;quantity=0;groups=0;halted=0;deferred=0
         for (d,) in db.query(Cart.data):
             modes[d.get('mode','UNKNOWN')]=modes.get(d.get('mode','UNKNOWN'),0)+1

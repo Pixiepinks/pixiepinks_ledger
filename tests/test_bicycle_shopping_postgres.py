@@ -109,3 +109,21 @@ def test_postgres_legacy_flow_diagnostic_eligibility_and_takeover(postgres_revie
         assert db.get(CustomerQuestionFlow,1).definition==good and db.get(CustomerQuestionFlow,2).definition==bad
         assert db.get(Cart,rid).data['halted'] and db.get(Run,rid).status=='PAUSED'
         assert not db.query(SalesOrder).count() and not db.query(SalesPayment).count()
+
+
+def test_postgres_dispatch_failure_diagnostic_categories_are_sanitized(postgres_review,monkeypatch,capsys):
+    from scripts import validate_bicycle_shopping_readonly as diagnostic
+    from test_bicycle_shopping import production_definition
+    engine,sessions=postgres_review;migrate(engine)
+    with sessions() as db:
+        c=db.query(C).one();run=Run(conversation_id=c.id,flow_id=1,definition=production_definition(),status='PAUSED',step=1,answers={'_bicycle_shopping':True},token='private',created_by='review-admin')
+        db.add(run);db.flush()
+        db.add(Cart(run_id=run.id,conversation_id=c.id,version=0,data={'mode':'BROWSE','lines':[],'groups':{}}));db.flush()
+        for seq,state,stage,reason in [(1,'SKIPPED','IMAGE','INVALID_IMAGE'),(2,'FAILED','CATALOGUE','CATALOGUE_UNAVAILABLE'),(3,'UNCERTAIN','PROVIDER','TRANSPORT_UNCERTAIN'),(4,'UNCERTAIN','private phone body','secret raw provider error')]:
+            db.add(Send(run_id=run.id,sequence=seq,version=0,kind='PRODUCT',state=state,data={'failure':{'stage':stage,'reason':reason},'private':'do not print'}))
+        db.commit()
+    monkeypatch.setattr(diagnostic,'SessionLocal',sessions);diagnostic.main();raw=capsys.readouterr().out;out=json.loads(raw)
+    assert out['transaction_read_only'] and out['database_write_count']==out['external_api_request_count']==0
+    assert out['dispatch_failure_categories']=={'SKIPPED:IMAGE:INVALID_IMAGE':1,'FAILED:CATALOGUE:CATALOGUE_UNAVAILABLE':1,'UNCERTAIN:PROVIDER:TRANSPORT_UNCERTAIN':1}
+    assert out['unclassified_dispatch_failures']==1 and 'private' not in raw and 'secret raw' not in raw
+    with sessions() as db:assert db.query(Send).count()==4 and not db.query(SalesOrder).count() and not db.query(SalesPayment).count()

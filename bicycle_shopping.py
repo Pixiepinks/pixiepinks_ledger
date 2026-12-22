@@ -267,7 +267,9 @@ def options(s,kind,data):
         if d['flags']['cart']:
             rows.append(('cart',w[4]))
             if d['lines']:rows.append(('checkout',w[5]))
-        rows.extend([('help',w[6]),('language',w[7])]);return w[9]+'\n'+group_label(group),rows
+        rows.extend([('help',w[6]),('language',w[7])])
+        empty={'en':'No bicycles available in this group. Choose another age or ask staff.','si':'මෙම කාණ්ඩයේ බයිසිකල් නැත. වෙනත් වයසක් තෝරන්න හෝ කාර්ය මණ්ඩලයෙන් විමසන්න.','ta':'இந்த பிரிவில் சைக்கிள்கள் இல்லை. வேறு வயதைத் தேர்வுசெய்யவும் அல்லது உதவி கேட்கவும்.'}
+        return w[9]+'\n'+(group_label(group) if group.get('products') else empty[d['language']]),rows
     if kind=='PRODUCT_CHOICES':return w[0],[(str(i),str(i+1)+'. '+p['title'][:20]) for i,p in enumerate(group.get('products',[]))]
     if kind=='LANGUAGE':return w[7],[('en','English'),('si','සිංහල'),('ta','தமிழ்')]
     if kind in {'AGE','GENDER'}:
@@ -514,6 +516,51 @@ def receive(db,c,run,incoming,button):
     return True
 
 
+# Only these fixed values may enter diagnostics; never copy exception/provider text.
+FAILURE_STAGES={'GUARD','CATALOGUE','AVAILABILITY','IMAGE','PRODUCT_DATA','PROVIDER','HISTORY','PROMPT'}
+FAILURE_REASONS={'GUARD_BLOCKED','CATALOGUE_UNAVAILABLE','PRODUCT_UNAVAILABLE','INVALID_IMAGE','INVALID_PRODUCT_DATA','CAPTION_TOO_LONG','CONFIGURATION_UNAVAILABLE','PROVIDER_AUTHORIZATION_REJECTED','PROVIDER_REJECTED','PROVIDER_REJECTED_OR_BLOCKED','PROVIDER_HTTP_UNCERTAIN','TRANSPORT_UNCERTAIN','MISSING_PROVIDER_ID','AUTHORIZATION_BLOCKED','HISTORY_UNCERTAIN','PROMPT_UNCERTAIN','PREFLIGHT_FAILED'}
+
+
+class DispatchFailure(Exception):
+    def __init__(self,stage,reason,disposition='FAILED'):
+        self.stage=stage;self.reason=reason;self.disposition=disposition
+
+
+def product_preflight(selection):
+    from shopify_catalog_service import resolve_inbox_product
+    from shopify_collection_service import snapshot,available,safe_image
+    from product_card_service import caption,message
+    try:product=resolve_inbox_product(selection['product_id'],selection['variant_id'])
+    except Exception:raise DispatchFailure('CATALOGUE','CATALOGUE_UNAVAILABLE') from None
+    if not product or product.get('id')!=selection['product_id'] or product.get('variant_id')!=selection['variant_id']:
+        raise DispatchFailure('AVAILABILITY','PRODUCT_UNAVAILABLE','SKIPPED')
+    try:image_ok=safe_image(product.get('image'))
+    except (ValueError,TypeError):image_ok=False
+    if not image_ok:raise DispatchFailure('IMAGE','INVALID_IMAGE','SKIPPED')
+    if not available(product):raise DispatchFailure('AVAILABILITY','PRODUCT_UNAVAILABLE','SKIPPED')
+    try:
+        price=Decimal(str(product['price']))
+        if not price.is_finite() or price<=0 or product['currency']!='LKR' or not isinstance(product['title'],str) or not product['title'].strip():raise ValueError()
+        body=caption(product);retained=snapshot(product)
+        # Validate all history fields before crossing the external-send boundary.
+        card=message('',product,None,source='question_product')
+    except (KeyError,TypeError,ValueError,ArithmeticError):raise DispatchFailure('PRODUCT_DATA','INVALID_PRODUCT_DATA','SKIPPED') from None
+    if len(body)>1024:raise DispatchFailure('PRODUCT_DATA','CAPTION_TOO_LONG','SKIPPED')
+    return product,body,retained,card
+
+
+def prune_failed_cards(db,c,run,s):
+    key=s.data.get('current_group');group=s.data.get('groups',{}).get(key)
+    if not group:return
+    eligible=[]
+    for product in group['products']:
+        card=db.query(Message.id).filter_by(phone_number=c.phone_number,whatsapp_message_id=product['provider_id'],response_kind='question_product',shopify_product_reference=product['product_id'],shopify_variant_reference=product['variant_id']).filter(Message.send_status!='failed').first()
+        if card:eligible.append(product)
+    if len(eligible)!=len(group['products']):
+        d=deepcopy(s.data);d['groups'][key]['products']=eligible;touch(s,d)
+        audit(db,run,'CARDS_REMOVED',count=len(group['products'])-len(eligible))
+
+
 def dispatch_one(sessions):
     if not any(flags().values()):return False
     import customer_questions as q
@@ -537,11 +584,15 @@ def dispatch_one(sessions):
         c=db.get(Conversation,run.conversation_id)
         try:
             require_reply_window(db,c)
+            if row.kind in {'NAV','PRODUCT_CHOICES'}:
+                prune_failed_cards(db,c,run,s)
+                if row.kind=='PRODUCT_CHOICES' and not s.data['groups'][s.data['current_group']]['products']:row.kind='NAV'
             if row.kind not in {'PRODUCT','SUMMARY'}:
                 body,rows=options(s,row.kind,row.data);require(rows and len(rows)<=10,'No valid shopping controls available')
                 require(len(body)<=1024,'Interactive shopping summary exceeds WhatsApp limit')
                 row.data={**row.data,'body':body,'rows':rows}
         except Exception:
+            row.data={**row.data,'failure':{'stage':'GUARD','reason':'GUARD_BLOCKED'}}
             row.state='FAILED';run.status='PAUSED';d=deepcopy(s.data);d['halted']=True;s.data=d
             audit(db,run,'PROMPT_BLOCKED',send_id=row.id);db.commit();return True
         row.state='SENDING';run.status='SENDING';db.commit();rid=row.id
@@ -552,30 +603,34 @@ def dispatch_one(sessions):
             row.state='CANCELLED'
             if run.status=='SENDING':run.status='PAUSED';run.version+=1
             db.commit();return True
+        attempted=False;stage='GUARD'
         try:
             require_reply_window(db,c)
             if row.kind=='PRODUCT':
-                from shopify_catalog_service import resolve_inbox_product
-                from shopify_collection_service import snapshot,available
-                from product_card_service import caption,message
                 from whatsapp_service import send_whatsapp_image
-                selection=row.data['selection'];product=resolve_inbox_product(selection['product_id'],selection['variant_id'])
-                require(product and product['id']==selection['product_id'] and product['variant_id']==selection['variant_id'] and available(product),'Product unavailable')
-                # Repeat guards after external catalogue IO; a durable claim is
-                # already committed, so process death is never blindly retried.
+                stage='CATALOGUE'
+                product,body,retained,card=product_preflight(row.data['selection'])
+                stage='GUARD'
                 db.refresh(c);require_reply_window(db,c);require(permitted(db,run,s),'Flow no longer available')
-                status,provider=send_whatsapp_image(c.phone_number,product['image'],caption(product),return_outcome=True)
-                require(status=='SENT' and isinstance(provider,str) and 0<len(provider)<=255,'Product send not accepted')
-                p={**snapshot(product),'product_id':product['id'],'provider_id':provider}
+                stage='PROVIDER';attempted=True
+                result=send_whatsapp_image(c.phone_number,product['image'],body,return_outcome=True,return_reason=True)
+                status,provider=result[:2]
+                reason=result[2] if len(result)==3 and result[2] in FAILURE_REASONS else ('PROVIDER_REJECTED_OR_BLOCKED' if status=='FAILED' else 'TRANSPORT_UNCERTAIN')
+                if status=='FAILED':raise DispatchFailure('GUARD' if reason=='CONFIGURATION_UNAVAILABLE' else 'IMAGE' if reason=='INVALID_IMAGE' else 'PROVIDER',reason)
+                if status!='SENT' or not isinstance(provider,str) or not 0<len(provider)<=255:raise DispatchFailure('PROVIDER',reason if status!='SENT' else 'MISSING_PROVIDER_ID','UNCERTAIN')
+                stage='HISTORY'
+                p={**retained,'product_id':product['id'],'provider_id':provider}
                 d=deepcopy(s.data);d['groups'][row.data['group']]['products'].append(p);s.data=d
-                db.add(message(c.phone_number,product,provider,source='question_product'))
+                card.phone_number=c.phone_number;card.whatsapp_message_id=provider;db.add(card)
                 run.status='QUEUED'
             elif row.kind=='SUMMARY':
                 from whatsapp_service import send_whatsapp_text
+                stage='PROMPT';attempted=True
                 provider=send_whatsapp_text(c.phone_number,row.data['body'],return_message_id=True);require(isinstance(provider,str) and 0<len(provider)<=255,'Summary outcome uncertain')
                 run.status='QUEUED'
                 db.add(Message(phone_number=c.phone_number,direction='outbound',message_text=row.data['body'],whatsapp_message_id=provider,response_kind='customer_question',send_status='sent',analytics_actor_kind='automatic'))
             else:
+                stage='PROMPT';attempted=True
                 rows=row.data['rows'];provider=q.send_buttons(c.phone_number,row.data['body'],[{'id':f'ppb:{row.id}:{i}','title':label[:24]} for i,(_,label) in enumerate(rows)],list_button=t(s,10)[:20])
                 require(provider,'Shopping prompt outcome uncertain')
                 d=deepcopy(s.data);d['active']=row.id;s.data=d
@@ -586,17 +641,29 @@ def dispatch_one(sessions):
             row.provider_id=provider;row.state='SENT';row.sent_at=datetime.utcnow();run.version+=1;run.updated_at=datetime.utcnow();c.last_message_at=run.updated_at
             apply_deferred(db,c,run,s)
             db.commit()
-        except Exception:
-            # This includes uncertain HTTP/commit outcomes. Never automatically
-            # retry a SENDING or failed shopping message.
+        except Exception as exc:
+            # Classify only facts known before/after the transport boundary.
+            # A crash or failed history commit after a send always stays uncertain.
+            from global_ai_control import AutoReplyBlocked
+            if isinstance(exc,DispatchFailure):failure=exc
+            elif isinstance(exc,AutoReplyBlocked):failure=DispatchFailure('GUARD','AUTHORIZATION_BLOCKED')
+            elif attempted:failure=DispatchFailure(stage,'HISTORY_UNCERTAIN' if stage=='HISTORY' else 'PROMPT_UNCERTAIN' if stage=='PROMPT' else 'TRANSPORT_UNCERTAIN','UNCERTAIN')
+            else:failure=DispatchFailure(stage,'GUARD_BLOCKED' if stage=='GUARD' else 'PREFLIGHT_FAILED')
             db.rollback();q.write_transaction(db);q.config(db,True)
             row=db.get(Send,rid)
-            if row.state=='SENT':return True  # Commit succeeded before its acknowledgement was lost.
-            run=db.execute(select(Run).where(Run.id==row.run_id).with_for_update()).scalar_one();s=get(db,run)
-            row.state='UNCERTAIN'
-            if run.status not in q.TERMINAL:run.status='UNCERTAIN'
-            d=deepcopy(s.data);d['halted']=True;s.data=d
-            audit(db,run,'SEND_UNCERTAIN',send_id=rid);db.commit()
+            if row.state in {'SENT','SKIPPED','FAILED'}:return True # Lost commit acknowledgement, never replay.
+            run=db.execute(select(Run).where(Run.id==row.run_id).with_for_update()).scalar_one();s=get(db,run);c=db.get(Conversation,run.conversation_id)
+            row.state=failure.disposition
+            row.data={**row.data,'failure':{'stage':failure.stage,'reason':failure.reason}}
+            if failure.disposition=='SKIPPED':
+                if run.status not in q.TERMINAL and not s.data.get('halted') and permitted(db,run,s):
+                    run.status='QUEUED';apply_deferred(db,c,run,s)
+            else:
+                if run.status not in q.TERMINAL:run.status='UNCERTAIN' if failure.disposition=='UNCERTAIN' else 'PAUSED'
+                d=deepcopy(s.data);d['halted']=True;s.data=d
+                db.query(Send).filter_by(run_id=run.id,state='QUEUED').update({'state':'CANCELLED'},synchronize_session=False)
+            run.version+=1;run.updated_at=datetime.utcnow()
+            audit(db,run,'SEND_'+failure.disposition,send_id=rid,stage=failure.stage,reason=failure.reason);db.commit()
     return True
 
 
