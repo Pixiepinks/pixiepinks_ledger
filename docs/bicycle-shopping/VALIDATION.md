@@ -1,3 +1,5 @@
+Current dispatch reliability acceptance: [Dispatch reliability](DISPATCH_RELIABILITY.md).
+
 Current legacy-key hotfix evidence and deployment checks: [Legacy compatibility](LEGACY_COMPATIBILITY.md). The results below are the original PR #271 baseline.
 
 # Smart bicycle shopping validation

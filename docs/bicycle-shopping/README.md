@@ -81,3 +81,5 @@ It requires PostgreSQL, enforces repeatable-read READ ONLY with a bounded statem
 6. Roll back application code through the normal process while retaining migration 75 tables, cart/receipt history, invoice objects, numbering, associations and payment records. Review confirmed/invoice-pending carts before rolling back the multi-line adapter; leave them paused for staff if the older code cannot process their retained quote. Never rewrite an issued invoice or verified payment to roll back.
 
 No merge, deployment, production data/variable mutation, live WhatsApp transmission or Shopify mutation is performed by this work. Real provider delivery and bucket-policy acceptance remain separately authorized operational checks.
+
+Dispatch failure classification, safe skips, read-only evidence and operator deployment/rollback: [Dispatch reliability](DISPATCH_RELIABILITY.md).

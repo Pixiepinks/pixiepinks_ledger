@@ -50,17 +50,20 @@ def _message_id(response: httpx.Response) -> str | None:
 @global_ai_control.transport_send
 def send_whatsapp_image(
     recipient: str, image_url: str, caption: str | None = None, *, return_message_id: bool = False,
-    return_outcome: bool = False,
-) -> bool | str | tuple[str, str | None] | None:
+    return_outcome: bool = False, return_reason: bool = False,
+) -> bool | str | tuple[str, str | None] | tuple[str, str | None, str] | None:
     """Send a verified Shopify image through the existing Meta Cloud API."""
+    def outcome(state,provider,reason):
+        if return_reason:return state,provider,reason
+        return (state,provider) if return_outcome else False
     if not is_shopify_image_url(image_url):
         logger.warning("WhatsApp image skipped reason=untrusted_url")
-        return ("FAILED", None) if return_outcome else False
+        return outcome("FAILED",None,"INVALID_IMAGE")
     access_token = settings.META_WHATSAPP_ACCESS_TOKEN
     phone_number_id = settings.META_WHATSAPP_PHONE_NUMBER_ID
     if not access_token or not phone_number_id:
         logger.error("WhatsApp image skipped reason=missing_configuration")
-        return ("FAILED", None) if return_outcome else False
+        return outcome("FAILED",None,"CONFIGURATION_UNAVAILABLE")
     version = settings.META_GRAPH_API_VERSION.strip().lstrip("/") or "v26.0"
     url = f"https://graph.facebook.com/{version}/{phone_number_id}/messages"
     image = {"link": image_url.strip()}
@@ -77,14 +80,16 @@ def send_whatsapp_image(
     except httpx.HTTPStatusError as exc:
         logger.error("WhatsApp image failed status_code=%s", exc.response.status_code)
         state = "FAILED" if 400 <= exc.response.status_code < 500 and exc.response.status_code not in {408, 429} else "UNKNOWN"
-        return (state, None) if return_outcome else False
+        reason=("PROVIDER_AUTHORIZATION_REJECTED" if exc.response.status_code in {401,403} else
+                "PROVIDER_REJECTED" if state=="FAILED" else "PROVIDER_HTTP_UNCERTAIN")
+        return outcome(state,None,reason)
     except httpx.RequestError as exc:
         logger.error("WhatsApp image failed error_type=%s", type(exc).__name__)
-        return ("UNKNOWN", None) if return_outcome else False
+        return outcome("UNKNOWN",None,"TRANSPORT_UNCERTAIN")
     logger.info("WhatsApp image succeeded status_code=%s", response.status_code)
     message_id = _message_id(response)
-    if return_outcome:
-        return ("SENT", message_id) if message_id else ("UNKNOWN", None)
+    if return_outcome or return_reason:
+        return outcome("SENT",message_id,"ACCEPTED") if message_id else outcome("UNKNOWN",None,"MISSING_PROVIDER_ID")
     return message_id if return_message_id else True
 
 
