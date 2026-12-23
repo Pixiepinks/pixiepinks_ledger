@@ -2552,6 +2552,8 @@ def whatsapp_conversation_detail(conversation_id: int, response: Response, limit
         ).first()
     replies_by_message = reply_previews(db, conversation, messages)
     buttons_by_provider = interactive_previews(db, conversation, messages)
+    from whatsapp_carousel_preview import carousel_previews
+    carousels = carousel_previews(db, conversation, messages)
     from payment_reminder_service import inbox_template_previews
     reminder_templates = inbox_template_previews(db, conversation, messages)
     from media_delivery_status import MediaDeliveryStatus, failure as media_failure
@@ -2581,6 +2583,7 @@ def whatsapp_conversation_detail(conversation_id: int, response: Response, limit
         "referral": referrals_by_message.get(item.id),
         "reply_context": replies_by_message.get(item.id),
         "interactive_buttons": buttons_by_provider.get(item.whatsapp_message_id, []),
+        "carousel": carousels.get(item.id),
         "template_preview": reminder_templates.get(item.whatsapp_message_id),
         "can_reply": item.phone_number == conversation.phone_number and bool(item.whatsapp_message_id and item.whatsapp_message_id.strip()),
         "product": ({"title": item.product_title, "variant": item.variant_title,

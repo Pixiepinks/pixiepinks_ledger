@@ -1,0 +1,26 @@
+/* Historical product offers are display-only; horizontal movement never sends a message. */
+.message.has-carousel{width:min(520px,100%);max-width:94%}
+.carousel-bubble{white-space:normal;min-width:0;padding:10px}
+.crm-carousel{min-width:0}
+.carousel-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin-bottom:9px;padding-right:38px}
+.carousel-heading>strong{flex:1 1 125px;min-width:0;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.carousel-controls{flex:0 0 auto;display:flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap}
+.carousel-controls span{font-size:11px;color:#667085;margin-right:3px;font-weight:600}
+.carousel-controls button{min-width:29px;height:29px;padding:0;border:1px solid #e4b8d3;border-radius:7px;background:white;color:#9d174d;font-size:20px;line-height:1;cursor:pointer}
+.carousel-controls button:disabled{opacity:.4;cursor:default}
+.carousel-controls button:focus-visible,.carousel-rail:focus-visible{outline:2px solid #be185d;outline-offset:2px}
+.carousel-rail{display:flex;align-items:stretch;gap:10px;min-width:0;overflow-x:auto;overflow-y:hidden;padding:0 0 5px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.carousel-card{flex:0 0 min(178px,86%);min-width:0;display:flex;flex-direction:column;scroll-snap-align:start;border:1px solid #e5e7eb;border-radius:10px;background:white;overflow:hidden}
+.carousel-picture{position:relative;height:122px;background:#fff;display:grid;place-items:center;border-bottom:1px solid #f0f1f3;overflow:hidden}
+.carousel-picture span{font-size:11px;color:#667085;padding:8px;text-align:center}
+.carousel-picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
+.carousel-picture img.is-loaded{opacity:1}
+.carousel-copy{padding:8px 9px;display:flex;flex-direction:column;flex:1;gap:4px}
+.carousel-index{font-size:10px;color:#667085;font-weight:600}
+.carousel-title{font-size:12px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.carousel-variant{font-size:11px;color:#475467;line-height:1.25}
+.carousel-price{font-size:14px;line-height:1.3;color:#9d174d;margin-top:auto}
+.carousel-copy a{font-size:11px;line-height:1.4;color:#175cd3;text-decoration:underline}
+@media(max-width:700px){.message.has-carousel{max-width:97%}.carousel-card{flex-basis:min(166px,85%)}.carousel-picture{height:114px}}
+
+@media(max-height:800px) and (min-width:701px){.carousel-picture{height:96px}.carousel-title{-webkit-line-clamp:2}.carousel-copy{padding:6px 8px;gap:3px}.carousel-heading{margin-bottom:6px}}

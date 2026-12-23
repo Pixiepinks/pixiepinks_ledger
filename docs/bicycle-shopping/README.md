@@ -200,3 +200,13 @@ No additional feature flag or migration is required. Previously processed
 callbacks are not replayed. After deployment, start a fresh internal test
 conversation and tap a carousel card; the selection should appear in the CRM
 and the greasing question should follow.
+
+### CRM carousel history
+
+The CRM inbox renders retained outbound carousel receipts as a horizontal
+strip of image cards with the original title, variant, quoted price and
+storefront link. Existing sent carousels are rendered from the same historical
+snapshot, including older messages loaded through history pagination. Missing
+or invalid receipts use the original text instead. The original message text
+and delivery metadata are retained for search and audit; the display does not
+read live catalogue prices, expose button tokens, or send any messages.
