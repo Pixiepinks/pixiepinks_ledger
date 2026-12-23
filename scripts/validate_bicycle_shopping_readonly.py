@@ -11,6 +11,7 @@ from bicycle_shopping import FLAGS,enrollment_eligibility,FAILURE_STAGES,FAILURE
 def report(db):
     tables={t.__tablename__:inspect(db.connection()).has_table(t.__tablename__) for t in [Cart,Send,Receipt]}
     out={'schema_ready':all(tables.values()),'tables':tables,'flags':{flag:bool(getattr(settings,flag)) for flag in FLAGS.values()},'recipient_separation_ready':bool(settings.BICYCLE_FLOW_RECIPIENT_SEPARATION_ENABLED),'quote_validation_ready':bool(settings.BICYCLE_FLOW_VALIDATION_ENABLED),'database_write_count':0,'external_api_request_count':0}
+    out['direct_selection']={'enabled':bool(settings.BICYCLE_FLOW_DIRECT_SELECTION_ENABLED),'new_cart_sessions_only':True}
     # Library definitions only: never expose question text, options or identities.
     flows=[]
     for flow in db.query(Flow).filter_by(archived=False).order_by(Flow.id):

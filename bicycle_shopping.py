@@ -91,7 +91,7 @@ def require(ok,message):
 def enroll(db,run):
     if not any(flags().values()):return
     if not enrollment_eligibility(run.definition)['eligible']:return
-    db.add(Session(run_id=run.id,conversation_id=run.conversation_id,data={'flags':flags(),'language':'en','mode':'BROWSE','groups':{},'lines':[],'preferences':{},'sequence':0,'halted':False}))
+    db.add(Session(run_id=run.id,conversation_id=run.conversation_id,data={'flags':flags(),'direct_selection':bool(settings.BICYCLE_FLOW_DIRECT_SELECTION_ENABLED and flags()['cart']),'language':'en','mode':'BROWSE','groups':{},'lines':[],'preferences':{},'sequence':0,'halted':False}))
     run.answers={**run.answers,'_bicycle_shopping':True}
 
 
@@ -130,7 +130,7 @@ def enqueue(db,run,s,kind,data=None):
 
 def cancel_pending(db,run,s):
     db.query(Send).filter_by(run_id=run.id,state='QUEUED').update({'state':'CANCELLED'},synchronize_session=False)
-    d=deepcopy(s.data);d['active']=None;touch(s,d)
+    d=deepcopy(s.data);d['active']=None;d.pop('deferred_product',None);touch(s,d)
 
 
 def leaf(run,answers):
@@ -367,7 +367,9 @@ def halt(db,run,action):
     s=get(db,run)
     if not s:return False
     d=deepcopy(s.data);d['halted']=action!='resume'
-    if action!='resume' and d.get('deferred_correction'):d['review_correction']=d.pop('deferred_correction')
+    if action!='resume':
+        d.pop('deferred_product',None)
+        if d.get('deferred_correction'):d['review_correction']=d.pop('deferred_correction')
     touch(s,d)
     if action!='resume':db.query(Send).filter_by(run_id=run.id,state='QUEUED').update({'state':'CANCELLED'},synchronize_session=False)
     elif d.get('mode')=='BROWSE' and d.get('current_group'):enqueue(db,run,s,'NAV')
@@ -408,6 +410,85 @@ def prompt(db,run,s,kind,data=None):
     enqueue(db,run,s,kind,data)
 
 
+def select_product(db,c,run,s,row,group,retained,*,direct=False):
+    sent=db.query(Message).filter_by(phone_number=c.phone_number,whatsapp_message_id=retained['provider_id'],response_kind='question_product',shopify_product_reference=retained['product_id'],shopify_variant_reference=retained['variant_id']).one_or_none()
+    require(sent is not None and sent.send_status!='failed','Selected card history requires review')
+    product=catalogue(retained);age,gender,size=dimensions(s,product,run)
+    if direct:require(Decimal(str(product['price']))==Decimal(retained['price']),'Bicycle price changed; review with staff')
+    fee=run.definition['steps'][group['step']]['service']['charge']
+    pending={**retained,'id':row.id,'age':age,'gender':gender,'size':size,'quantity':1,'price':f"{Decimal(str(product['price'])):.2f}",'service_unit_charge':fee,'image':product['image']}
+    if s.data['flags']['cart']:prompt(db,run,s,'GREASE',{'pending':pending})
+    else:
+        selected={**pending,'currency':'LKR'}
+        source=deepcopy(run.definition['steps'][run.step]);require(len(run.definition['steps'])<100,'Checkout revision limit reached')
+        source['key']='shopping_single_'+str(len(run.definition['steps']))
+        run.definition={**run.definition,'steps':[*run.definition['steps'],source]};run.step=len(run.definition['steps'])-1
+        key=source['key'];run.answers={**run.answers,key:selected};d=deepcopy(s.data);d['mode']='CHECKOUT';touch(s,d)
+        run.status='QUEUED';run.provider_id=None;run.token=secrets.token_urlsafe(24)
+
+
+def direct_enabled(s):
+    """Enroll only new cart sessions; the live flag also disables old buttons."""
+    return bool(settings.BICYCLE_FLOW_DIRECT_SELECTION_ENABLED and s.data.get('direct_selection')
+                and s.data['flags']['cart'])
+
+
+def direct_button_label(s,run):
+    language=s.data['language']
+    if language=='en' and not s.data.get('language_explicit'):
+        # Existing Sinhala/Tamil flows may retain their original language in
+        # the question text and choices before a customer opens Language.
+        configured=' '.join(str(x) for x in s.data['preferences'].values())
+        if re.search(r'[\u0d80-\u0dff]',configured):language='si'
+        elif re.search(r'[\u0b80-\u0bff]',configured):language='ta'
+        else:
+            original=' '.join(str(step.get('body','')) for step in run.definition['steps'] if preference(step,run.definition))
+            if re.search(r'[\u0d80-\u0dff]',original):language='si'
+            elif re.search(r'[\u0b80-\u0bff]',original):language='ta'
+    return {'en':'Select bicycle','si':'තෝරන්න','ta':'தேர்வு'}[language]
+
+
+def receive_product(db,c,run,s,incoming,row,choice):
+    """Only a delivered exact card in the current group can start selection."""
+    if (not direct_enabled(s) or choice!=0 or row.run_id!=run.id or row.state!='SENT'
+            or row.consumed_at or not row.data.get('direct_selection')
+            or s.data['mode']!='BROWSE' or row.data.get('group')!=s.data.get('current_group')
+            or incoming.response_kind!='question_reply'
+            or incoming.reply_to_whatsapp_message_id!=row.provider_id or not valid_time(row,incoming)
+            or not permitted(db,run,s)):
+        return True
+    group=s.data['groups'][s.data['current_group']]
+    retained=next((p for p in group['products'] if p['provider_id']==row.provider_id
+                    and p['product_id']==row.data['selection']['product_id']
+                    and p['variant_id']==row.data['selection']['variant_id']),None)
+    if not retained:return True
+    if run.status in {'QUEUED','SENDING'}:
+        # Customers can tap the first card before the remaining recommendations
+        # arrive. Retain one exact receipt until the same batch's NAV is ready.
+        nav=db.query(Send).filter(Send.run_id==run.id,Send.kind=='NAV',Send.state.in_(['QUEUED','SENDING'])).all()
+        if any(n.data.get('group')==s.data['current_group'] for n in nav) and not s.data.get('deferred_product'):
+            d=deepcopy(s.data);d['deferred_product']={'row':row.id,'inbound_id':incoming.id};touch(s,d)
+            audit(db,run,'DIRECT_SELECTION_RETAINED',inbound_id=incoming.id)
+        return True
+    active=db.get(Send,s.data.get('active')) if s.data.get('active') else None
+    if (run.status!='WAITING' or not active or active.kind not in {'NAV','PRODUCT_CHOICES','AFTER_ADD'}
+            or active.state!='SENT' or active.consumed_at or active.version!=s.version):
+        return True
+    if s.data.get('sequence',0)>=480:
+        d=deepcopy(s.data);d['halted']=True;touch(s,d);run.status='PAUSED';audit(db,run,'SESSION_LIMIT');return True
+    row.consumed_at=datetime.utcnow();active.consumed_at=datetime.utcnow()
+    d=deepcopy(s.data);d['active']=None;d.pop('deferred_product',None);touch(s,d)
+    try:
+        select_product(db,c,run,s,row,group,retained,direct=True)
+        audit(db,run,'DIRECT_SELECTION',inbound_id=incoming.id)
+    except (HTTPException,KeyError,ValueError,IndexError,StopIteration,ArithmeticError):
+        # Reuse existing review semantics if price, availability or history changed.
+        d=deepcopy(s.data);d['halted']=True;touch(s,d);run.status='PAUSED'
+        audit(db,run,'REVIEW_REQUIRED',inbound_id=incoming.id)
+    run.version+=1;run.updated_at=datetime.utcnow()
+    return True
+
+
 def receive(db,c,run,incoming,button):
     if not marked(run):return False
     s=get(db,run)
@@ -421,6 +502,7 @@ def receive(db,c,run,incoming,button):
     try:choice=int(parts[2])
     except ValueError:return True
     row=db.get(Send,parts[1])
+    if row and row.kind=='PRODUCT':return receive_product(db,c,run,s,incoming,row,choice)
     if not row or row.run_id!=run.id or row.state!='SENT' or row.consumed_at or row.id!=s.data.get('active') or row.version!=s.version:return True
     if s.data['mode']=='FROZEN' or run.status=='SENDING' or not permitted(db,run,s):return True
     if incoming.response_kind!='question_list' or incoming.reply_to_whatsapp_message_id!=row.provider_id or not valid_time(row,incoming):return True
@@ -444,7 +526,7 @@ def receive(db,c,run,incoming,button):
                 from bicycle_flow_reliability import notify
                 notify(db,run,{'sequence':s.data['sequence']},incoming)
         elif row.kind=='LANGUAGE':
-            require(action in WORDS,'Invalid language');d=deepcopy(s.data);d['language']=action;touch(s,d);prompt(db,run,s,'NAV')
+            require(action in WORDS,'Invalid language');d=deepcopy(s.data);d['language']=action;d['language_explicit']=True;touch(s,d);prompt(db,run,s,'NAV')
         elif row.kind in {'AGE','GENDER'}:
             step=row.data['step'];value=step['options'][int(action)];answers=deepcopy(s.data['preferences'])
             if answers.get(step['key'])==value and not s.data.get('size_filter'):prompt(db,run,s,'NAV')
@@ -460,19 +542,7 @@ def receive(db,c,run,incoming,button):
             run.step=group['step'];prompt(db,run,s,'NAV')
         elif row.kind=='PRODUCT_CHOICES':
             group=s.data['groups'][s.data['current_group']];retained=group['products'][int(action)]
-            sent=db.query(Message).filter_by(phone_number=c.phone_number,whatsapp_message_id=retained['provider_id'],response_kind='question_product',shopify_product_reference=retained['product_id'],shopify_variant_reference=retained['variant_id']).one_or_none()
-            require(sent is not None and sent.send_status!='failed','Selected card history requires review')
-            product=catalogue(retained);age,gender,size=dimensions(s,product,run)
-            fee=run.definition['steps'][group['step']]['service']['charge']
-            pending={**retained,'id':row.id,'age':age,'gender':gender,'size':size,'quantity':1,'price':f"{Decimal(str(product['price'])):.2f}",'service_unit_charge':fee,'image':product['image']}
-            if s.data['flags']['cart']:prompt(db,run,s,'GREASE',{'pending':pending})
-            else:
-                selected={**pending,'currency':'LKR'}
-                source=deepcopy(run.definition['steps'][run.step]);require(len(run.definition['steps'])<100,'Checkout revision limit reached')
-                source['key']='shopping_single_'+str(len(run.definition['steps']))
-                run.definition={**run.definition,'steps':[*run.definition['steps'],source]};run.step=len(run.definition['steps'])-1
-                key=source['key'];run.answers={**run.answers,key:selected};d=deepcopy(s.data);d['mode']='CHECKOUT';touch(s,d)
-                run.status='QUEUED';run.provider_id=None;run.token=secrets.token_urlsafe(24)
+            select_product(db,c,run,s,row,group,retained)
         elif row.kind=='GREASE':
             require(s.data['flags']['cart'],'Cart is not enabled');pending=row.data['pending'];catalogue(pending)
             line={**pending,'greasing':action=='yes','service_charge':pending['service_unit_charge'] if action=='yes' else '0.00'}
@@ -613,7 +683,12 @@ def dispatch_one(sessions):
                 stage='GUARD'
                 db.refresh(c);require_reply_window(db,c);require(permitted(db,run,s),'Flow no longer available')
                 stage='PROVIDER';attempted=True
-                result=send_whatsapp_image(c.phone_number,product['image'],body,return_outcome=True,return_reason=True)
+                if direct_enabled(s):
+                    result=send_whatsapp_image(c.phone_number,product['image'],body,return_outcome=True,return_reason=True,
+                        reply_button={'id':f'ppb:{row.id}:0','title':direct_button_label(s,run)})
+                    row.data={**row.data,'direct_selection':True}
+                else:
+                    result=send_whatsapp_image(c.phone_number,product['image'],body,return_outcome=True,return_reason=True)
                 status,provider=result[:2]
                 reason=result[2] if len(result)==3 and result[2] in FAILURE_REASONS else ('PROVIDER_REJECTED_OR_BLOCKED' if status=='FAILED' else 'TRANSPORT_UNCERTAIN')
                 if status=='FAILED':raise DispatchFailure('GUARD' if reason=='CONFIGURATION_UNAVAILABLE' else 'IMAGE' if reason=='INVALID_IMAGE' else 'PROVIDER',reason)
@@ -701,7 +776,14 @@ def localize_delivery(answer,stage,body,labels,listing):
 
 def apply_deferred(db,c,run,s):
     pending=s.data.get('deferred_correction')
-    if not pending or s.data.get('halted') or s.data['mode']=='FROZEN':return
-    d=deepcopy(s.data);d.pop('deferred_correction',None);s.data=d
-    incoming=db.get(Message,pending['inbound_id'])
-    if incoming:correction(db,c,run,incoming,pending['button'])
+    if s.data.get('halted') or s.data['mode']=='FROZEN':return
+    if pending:
+        d=deepcopy(s.data);d.pop('deferred_correction',None);d.pop('deferred_product',None);s.data=d
+        incoming=db.get(Message,pending['inbound_id'])
+        if incoming:correction(db,c,run,incoming,pending['button'])
+        return
+    pending=s.data.get('deferred_product')
+    if pending and run.status=='WAITING':
+        d=deepcopy(s.data);d.pop('deferred_product',None);s.data=d
+        incoming=db.get(Message,pending['inbound_id']);row=db.get(Send,pending['row'])
+        if incoming and row:receive_product(db,c,run,s,incoming,row,0)

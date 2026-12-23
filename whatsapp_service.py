@@ -51,6 +51,7 @@ def _message_id(response: httpx.Response) -> str | None:
 def send_whatsapp_image(
     recipient: str, image_url: str, caption: str | None = None, *, return_message_id: bool = False,
     return_outcome: bool = False, return_reason: bool = False,
+    reply_button: dict | None = None,
 ) -> bool | str | tuple[str, str | None] | tuple[str, str | None, str] | None:
     """Send a verified Shopify image through the existing Meta Cloud API."""
     def outcome(state,provider,reason):
@@ -71,6 +72,17 @@ def send_whatsapp_image(
         image["caption"] = caption
     payload = {"messaging_product": "whatsapp", "to": recipient,
                "type": "image", "image": image}
+    if reply_button is not None:
+        if (not isinstance(reply_button, dict) or not isinstance(reply_button.get("id"), str)
+                or not 1 <= len(reply_button["id"]) <= 200
+                or not isinstance(reply_button.get("title"), str) or not 1 <= len(reply_button["title"]) <= 20
+                or not isinstance(caption, str) or not 1 <= len(caption) <= 1024):
+            return outcome("FAILED", None, "INVALID_PRODUCT_DATA")
+        payload = {"messaging_product": "whatsapp", "to": recipient, "type": "interactive",
+                   "interactive": {"type": "button", "header": {"type": "image", "image": {"link": image_url.strip()}},
+                                   "body": {"text": caption}, "action": {"buttons": [
+                                       {"type": "reply", "reply": {"id": reply_button["id"], "title": reply_button["title"]}}
+                                   ]}}}
     try:
         response = httpx.post(
             url, headers={"Authorization": f"Bearer {access_token}"},
