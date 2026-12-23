@@ -83,3 +83,34 @@ It requires PostgreSQL, enforces repeatable-read READ ONLY with a bounded statem
 No merge, deployment, production data/variable mutation, live WhatsApp transmission or Shopify mutation is performed by this work. Real provider delivery and bucket-policy acceptance remain separately authorized operational checks.
 
 Dispatch failure classification, safe skips, read-only evidence and operator deployment/rollback: [Dispatch reliability](DISPATCH_RELIABILITY.md).
+
+## Optional one-tap selection from recommendation cards
+
+Set `BICYCLE_FLOW_DIRECT_SELECTION_ENABLED=true` in the main CRM service
+only after deploying and reviewing the change. It defaults to false and
+applies to newly enrolled cart-enabled bicycle flows. The existing selection
+list, navigation, greasing, multi-bicycle cart, checkout and invoices remain.
+Each new recommendation has a Select bicycle reply button and its existing
+product-details URL. Button labels follow the browsing language, with Sinhala
+and Tamil detection for configured preferences.
+
+The signed reply must match the exact provider message, product, variant,
+session and current recommendation group. A tap during recommendation
+delivery is retained until navigation is ready; only a single choice is
+retained. An accepted card choice is consumed once, and stale/forged replies
+are ignored. Selection rechecks current catalogue price, availability and
+message history before the existing greasing question. It does not place
+an order or issue an invoice by itself. Staff review is required for a
+changed price, missing stock or failed delivery.
+
+Test using an authorized test conversation before enabling in production:
+select directly on the image, choose greasing, add another bicycle,
+complete the existing cart review without sending a live invoice to an
+unintended recipient; verify old-group and repeated taps do not add items.
+Also verify that the fallback list continues to work when the flag is off.
+The read-only diagnostic reports the flag without contacting Meta or Shopify.
+
+Rollback: set the new flag to false. No database migration is needed.
+Existing sessions remain usable through the list; previously issued card
+buttons won't make selections while disabled. Do not re-send uncertain
+provider outcomes.

@@ -20,6 +20,7 @@ def shopper(paying,monkeypatch,request):
     c,_,_,_=paying;v=c[0][0]
     chosen=getattr(request,'param',{})
     for key,flag in shop.FLAGS.items():monkeypatch.setattr(settings,flag,chosen.get(key,True))
+    monkeypatch.setattr(settings,'BICYCLE_FLOW_DIRECT_SELECTION_ENABLED',chosen.get('direct',False))
     for flag in ['BICYCLE_FLOW_RECIPIENT_SEPARATION_ENABLED','BICYCLE_FLOW_VALIDATION_ENABLED','BICYCLE_FLOW_FIELD_EDIT_ENABLED','BICYCLE_FLOW_SMART_CONTACT_ENABLED']:monkeypatch.setattr(settings,flag,True)
     service=deepcopy(c[0][2]['steps'][0]['service']);leaves=[]
     for gender in ['boy','girl']:
@@ -33,8 +34,11 @@ def shopper(paying,monkeypatch,request):
     if chosen.get('legacy'):
         definition=production_definition(service)
         products={i:product(i,title=f'Bicycle {i} - {[12,16,20,26][(i-1)%4]} inch',inventory_tracked=True,inventory_quantity=20,image=f'https://cdn.shopify.com/bicycle-{i}.png') for i in range(1,9)}
-    cards=[]
-    monkeypatch.setattr('whatsapp_service.send_whatsapp_image',lambda phone,image,body,**kw:cards.append((phone,image,body)) or ('SENT',f'wamid.shopping.card.{len(cards)}'))
+    cards=[];card_buttons=[]
+    def send_card(phone,image,body,**kw):
+        cards.append((phone,image,body));card_buttons.append(kw.get('reply_button'))
+        return 'SENT',f'wamid.shopping.card.{len(cards)}'
+    monkeypatch.setattr('whatsapp_service.send_whatsapp_image',send_card)
     assert configure(v.client,v.csrf,definition=definition,enabled=True).status_code==200
     response=act(v.client,v.ids[0],v.csrf);assert response.status_code==200,response.text
     def state():
@@ -47,11 +51,11 @@ def shopper(paying,monkeypatch,request):
                 run=q.latest(db,v.ids[0])
                 if run.status in {'WAITING','PAUSED','UNCERTAIN','COMPLETE'}:break
         return state()
-    def wire(button,provider=None,mid=None,sender=None):
+    def wire(button,provider=None,mid=None,sender=None,reply_type=None):
         current=state()
         with v.sessions() as db:phone=db.get(C,v.ids[0]).phone_number
         msg={'id':mid or 'wamid.shop.in.'+secrets.token_hex(10),'from':sender or phone,'type':'interactive','timestamp':str(int(datetime.utcnow().timestamp())),
-            'interactive':{'type':'list_reply' if button.startswith('ppb:') or (button.startswith('ppq:') and current.run.definition['steps'][int(button.split(':')[2])].get('type')=='list') else 'button_reply'}}
+            'interactive':{'type':reply_type or ('list_reply' if button.startswith('ppb:') or (button.startswith('ppq:') and current.run.definition['steps'][int(button.split(':')[2])].get('type')=='list') else 'button_reply')}}
         kind=msg['interactive']['type'];msg['interactive'][kind]={'id':button,'title':'Untrusted reply title'}
         msg['context']={'id':provider or current.run.provider_id}
         raw=json.dumps({'entry':[{'changes':[{'field':'messages','value':{'messages':[msg]}}]}]}).encode()
@@ -63,7 +67,7 @@ def shopper(paying,monkeypatch,request):
         with v.sessions() as db:
             s=db.get(Session,state().run.id);row=db.get(Send,s.data['active']);rows=row.data['rows'];index=next(i for i,r in enumerate(rows) if r[0]==str(key));button=f'ppb:{row.id}:{index}';provider=row.provider_id
         wire(button,provider);return dispatch()
-    v.state=state;v.dispatch=dispatch;v.wire=wire;v.pref=pref;v.action=action;v.cards=cards;v.products=products;v.collection=c
+    v.state=state;v.dispatch=dispatch;v.wire=wire;v.pref=pref;v.action=action;v.cards=cards;v.card_buttons=card_buttons;v.products=products;v.collection=c
     return v
 
 
