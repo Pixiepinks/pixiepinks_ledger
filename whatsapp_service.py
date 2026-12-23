@@ -106,6 +106,48 @@ def send_whatsapp_image(
 
 
 @global_ai_control.transport_send
+def send_whatsapp_carousel(recipient: str, body: str, cards: list[dict]):
+    """Send one Meta interactive media carousel; never retry an uncertain send."""
+    if not isinstance(body,str) or not 1<=len(body)<=1024 or not isinstance(cards,list) or not 2<=len(cards)<=10:
+        return "FAILED",None,"INVALID_PRODUCT_DATA"
+    rendered=[];ids=set()
+    for index,card in enumerate(cards):
+        if not isinstance(card,dict) or not is_shopify_image_url(card.get('image')):
+            return "FAILED",None,"INVALID_IMAGE"
+        text=card.get('body');button=card.get('button')
+        if (not isinstance(text,str) or not 1<=len(text)<=160 or text.count('\n')>2 or not isinstance(button,dict)
+                or not isinstance(button.get('id'),str) or not 1<=len(button['id'])<=200 or button['id'] in ids
+                or not isinstance(button.get('title'),str) or not 1<=len(button['title'])<=20):
+            return "FAILED",None,"INVALID_PRODUCT_DATA"
+        ids.add(button['id'])
+        # Match Meta's documented QUICK_REPLY media carousel example (card
+        # type cta_url, action.buttons[].quick_reply, not normal reply buttons).
+        rendered.append({'card_index':index,'type':'cta_url',
+            'header':{'type':'image','image':{'link':card['image'].strip()}},
+            'body':{'text':text},'action':{'buttons':[{'type':'quick_reply','quick_reply':{
+                'id':button['id'],'title':button['title']}}]}})
+    if not settings.META_WHATSAPP_ACCESS_TOKEN or not settings.META_WHATSAPP_PHONE_NUMBER_ID:
+        return "FAILED",None,"CONFIGURATION_UNAVAILABLE"
+    version=settings.META_GRAPH_API_VERSION.strip().lstrip('/') or 'v26.0'
+    payload={'messaging_product':'whatsapp','recipient_type':'individual','to':recipient,
+        'type':'interactive','interactive':{'type':'carousel','body':{'text':body},'action':{'cards':rendered}}}
+    try:
+        response=httpx.post(f'https://graph.facebook.com/{version}/{settings.META_WHATSAPP_PHONE_NUMBER_ID}/messages',
+            headers={'Authorization':f'Bearer {settings.META_WHATSAPP_ACCESS_TOKEN}'},json=payload,timeout=10.0)
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        code=exc.response.status_code
+        logger.warning("WhatsApp carousel failed status_code=%s",code)
+        if 400<=code<500 and code not in {408,429}:
+            return "FAILED",None,"PROVIDER_AUTHORIZATION_REJECTED" if code in {401,403} else "PROVIDER_REJECTED"
+        return "UNKNOWN",None,"PROVIDER_HTTP_UNCERTAIN"
+    except httpx.RequestError:
+        return "UNKNOWN",None,"TRANSPORT_UNCERTAIN"
+    provider=_message_id(response)
+    return ("SENT",provider,"ACCEPTED") if provider else ("UNKNOWN",None,"MISSING_PROVIDER_ID")
+
+
+@global_ai_control.transport_send
 def send_whatsapp_text(
     recipient: str, body: str, *, return_message_id: bool = False, reply_to_message_id: str | None = None
 ) -> bool | str | None:

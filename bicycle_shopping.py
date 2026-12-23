@@ -91,7 +91,7 @@ def require(ok,message):
 def enroll(db,run):
     if not any(flags().values()):return
     if not enrollment_eligibility(run.definition)['eligible']:return
-    db.add(Session(run_id=run.id,conversation_id=run.conversation_id,data={'flags':flags(),'direct_selection':bool(settings.BICYCLE_FLOW_DIRECT_SELECTION_ENABLED and flags()['cart']),'language':'en','mode':'BROWSE','groups':{},'lines':[],'preferences':{},'sequence':0,'halted':False}))
+    db.add(Session(run_id=run.id,conversation_id=run.conversation_id,data={'flags':flags(),'direct_selection':bool(settings.BICYCLE_FLOW_DIRECT_SELECTION_ENABLED and flags()['cart']),'carousel_selection':bool(settings.BICYCLE_FLOW_CAROUSEL_ENABLED),'language':'en','mode':'BROWSE','groups':{},'lines':[],'preferences':{},'sequence':0,'halted':False}))
     run.answers={**run.answers,'_bicycle_shopping':True}
 
 
@@ -236,7 +236,11 @@ def prepare_group(db,run):
         reusable=next((g for g in groups.values() if [(x['product_id'],x['variant_id']) for x in run.definition['steps'][g['step']]['products']]==pairs),None)
         groups[key]={'step':run.step,'preferences':deepcopy(d['preferences']),'size_filter':d.get('size_filter'),'products':deepcopy(reusable['products']) if reusable else []};d['current_group']=key;touch(s,d)
         if not reusable:
-            for selection in step['products']:enqueue(db,run,s,'PRODUCT',{'group':key,'selection':selection})
+            c=db.get(Conversation,run.conversation_id)
+            if 2<=len(step['products'])<=10 and carousel_enabled(s,c):
+                enqueue(db,run,s,'CAROUSEL',{'group':key,'selections':deepcopy(step['products'])})
+            else:
+                for selection in step['products']:enqueue(db,run,s,'PRODUCT',{'group':key,'selection':selection})
     else:d['current_group']=key;touch(s,d)
     enqueue(db,run,s,'NAV',{'group':key});return True
 
@@ -410,13 +414,31 @@ def prompt(db,run,s,kind,data=None):
     enqueue(db,run,s,kind,data)
 
 
-def select_product(db,c,run,s,row,group,retained,*,direct=False):
-    sent=db.query(Message).filter_by(phone_number=c.phone_number,whatsapp_message_id=retained['provider_id'],response_kind='question_product',shopify_product_reference=retained['product_id'],shopify_variant_reference=retained['variant_id']).one_or_none()
-    require(sent is not None and sent.send_status!='failed','Selected card history requires review')
+def verified_card(db,c,run,retained):
+    """Carousel cards share one provider ID; verify the exact durable index."""
+    parent=retained.get('carousel_receipt')
+    if not parent:
+        message=db.query(Message).filter_by(phone_number=c.phone_number,whatsapp_message_id=retained['provider_id'],
+            response_kind='question_product',shopify_product_reference=retained['product_id'],
+            shopify_variant_reference=retained['variant_id']).one_or_none()
+        return message is not None and message.send_status!='failed'
+    receipt=db.get(Send,parent);index=retained.get('carousel_index')
+    if (not receipt or receipt.run_id!=run.id or receipt.kind!='CAROUSEL' or receipt.state!='SENT'
+            or receipt.provider_id!=retained['provider_id'] or type(index) is not int):return False
+    cards=receipt.data.get('cards',[])
+    if not 0<=index<len(cards):return False
+    exact=cards[index]
+    if (exact['product_id'],exact['variant_id'])!=(retained['product_id'],retained['variant_id']):return False
+    return db.query(Message).filter_by(phone_number=c.phone_number,whatsapp_message_id=receipt.provider_id,
+        response_kind='question_carousel',direction='outbound').filter(Message.send_status!='failed').first() is not None
+
+
+def select_product(db,c,run,s,row,group,retained,*,direct=False,line_id=None):
+    require(verified_card(db,c,run,retained),'Selected card history requires review')
     product=catalogue(retained);age,gender,size=dimensions(s,product,run)
     if direct:require(Decimal(str(product['price']))==Decimal(retained['price']),'Bicycle price changed; review with staff')
     fee=run.definition['steps'][group['step']]['service']['charge']
-    pending={**retained,'id':row.id,'age':age,'gender':gender,'size':size,'quantity':1,'price':f"{Decimal(str(product['price'])):.2f}",'service_unit_charge':fee,'image':product['image']}
+    pending={**retained,'id':line_id or row.id,'age':age,'gender':gender,'size':size,'quantity':1,'price':f"{Decimal(str(product['price'])):.2f}",'service_unit_charge':fee,'image':product['image']}
     if s.data['flags']['cart']:prompt(db,run,s,'GREASE',{'pending':pending})
     else:
         selected={**pending,'currency':'LKR'}
@@ -431,6 +453,20 @@ def direct_enabled(s):
     """Enroll only new cart sessions; the live flag also disables old buttons."""
     return bool(settings.BICYCLE_FLOW_DIRECT_SELECTION_ENABLED and s.data.get('direct_selection')
                 and s.data['flags']['cart'])
+
+
+def carousel_enabled(s,c):
+    return bool(c is not None and settings.BICYCLE_FLOW_CAROUSEL_ENABLED and s.data.get('carousel_selection')
+                and direct_enabled(s))
+
+
+def carousel_caption(product):
+    # Preserve variant and full price even if a Shopify marketing title is long.
+    title=' '.join(product['title'].split())
+    variant=' '.join((product.get('variant_title') or '').split())
+    if variant=='Default Title':variant=''
+    suffix=(f"\n{variant[:40]}" if variant else '')+f"\nRs. {Decimal(str(product['price'])):,.2f}"
+    return title[:160-len(suffix)]+suffix
 
 
 def direct_button_label(s,run):
@@ -450,7 +486,7 @@ def direct_button_label(s,run):
 
 def receive_product(db,c,run,s,incoming,row,choice):
     """Only a delivered exact card in the current group can start selection."""
-    if (not direct_enabled(s) or choice!=0 or row.run_id!=run.id or row.state!='SENT'
+    if (not direct_enabled(s) or row.run_id!=run.id or row.state!='SENT'
             or row.consumed_at or not row.data.get('direct_selection')
             or s.data['mode']!='BROWSE' or row.data.get('group')!=s.data.get('current_group')
             or incoming.response_kind!='question_reply'
@@ -458,16 +494,26 @@ def receive_product(db,c,run,s,incoming,row,choice):
             or not permitted(db,run,s)):
         return True
     group=s.data['groups'][s.data['current_group']]
-    retained=next((p for p in group['products'] if p['provider_id']==row.provider_id
-                    and p['product_id']==row.data['selection']['product_id']
-                    and p['variant_id']==row.data['selection']['variant_id']),None)
+    carousel=row.kind=='CAROUSEL'
+    if carousel:
+        cards=row.data.get('cards',[])
+        if not 0<=choice<len(cards) or choice in row.data.get('consumed_indexes',[]):return True
+        exact=cards[choice]
+        retained=next((p for p in group['products'] if p.get('carousel_receipt')==row.id
+            and p.get('carousel_index')==choice and p['provider_id']==row.provider_id
+            and (p['product_id'],p['variant_id'])==(exact['product_id'],exact['variant_id'])),None)
+    else:
+        if choice!=0:return True
+        retained=next((p for p in group['products'] if p['provider_id']==row.provider_id
+            and p['product_id']==row.data['selection']['product_id']
+            and p['variant_id']==row.data['selection']['variant_id']),None)
     if not retained:return True
     if run.status in {'QUEUED','SENDING'}:
         # Customers can tap the first card before the remaining recommendations
         # arrive. Retain one exact receipt until the same batch's NAV is ready.
         nav=db.query(Send).filter(Send.run_id==run.id,Send.kind=='NAV',Send.state.in_(['QUEUED','SENDING'])).all()
         if any(n.data.get('group')==s.data['current_group'] for n in nav) and not s.data.get('deferred_product'):
-            d=deepcopy(s.data);d['deferred_product']={'row':row.id,'inbound_id':incoming.id};touch(s,d)
+            d=deepcopy(s.data);d['deferred_product']={'row':row.id,'inbound_id':incoming.id,'choice':choice};touch(s,d)
             audit(db,run,'DIRECT_SELECTION_RETAINED',inbound_id=incoming.id)
         return True
     active=db.get(Send,s.data.get('active')) if s.data.get('active') else None
@@ -476,10 +522,13 @@ def receive_product(db,c,run,s,incoming,row,choice):
         return True
     if s.data.get('sequence',0)>=480:
         d=deepcopy(s.data);d['halted']=True;touch(s,d);run.status='PAUSED';audit(db,run,'SESSION_LIMIT');return True
-    row.consumed_at=datetime.utcnow();active.consumed_at=datetime.utcnow()
+    if carousel:
+        row.data={**row.data,'consumed_indexes':[*row.data.get('consumed_indexes',[]),choice]}
+    else:row.consumed_at=datetime.utcnow()
+    active.consumed_at=datetime.utcnow()
     d=deepcopy(s.data);d['active']=None;d.pop('deferred_product',None);touch(s,d)
     try:
-        select_product(db,c,run,s,row,group,retained,direct=True)
+        select_product(db,c,run,s,row,group,retained,direct=True,line_id=sha256(f'{row.id}:{choice}'.encode()).hexdigest()[:32] if carousel else None)
         audit(db,run,'DIRECT_SELECTION',inbound_id=incoming.id)
     except (HTTPException,KeyError,ValueError,IndexError,StopIteration,ArithmeticError):
         # Reuse existing review semantics if price, availability or history changed.
@@ -502,7 +551,7 @@ def receive(db,c,run,incoming,button):
     try:choice=int(parts[2])
     except ValueError:return True
     row=db.get(Send,parts[1])
-    if row and row.kind=='PRODUCT':return receive_product(db,c,run,s,incoming,row,choice)
+    if row and row.kind in {'PRODUCT','CAROUSEL'}:return receive_product(db,c,run,s,incoming,row,choice)
     if not row or row.run_id!=run.id or row.state!='SENT' or row.consumed_at or row.id!=s.data.get('active') or row.version!=s.version:return True
     if s.data['mode']=='FROZEN' or run.status=='SENDING' or not permitted(db,run,s):return True
     if incoming.response_kind!='question_list' or incoming.reply_to_whatsapp_message_id!=row.provider_id or not valid_time(row,incoming):return True
@@ -624,8 +673,7 @@ def prune_failed_cards(db,c,run,s):
     if not group:return
     eligible=[]
     for product in group['products']:
-        card=db.query(Message.id).filter_by(phone_number=c.phone_number,whatsapp_message_id=product['provider_id'],response_kind='question_product',shopify_product_reference=product['product_id'],shopify_variant_reference=product['variant_id']).filter(Message.send_status!='failed').first()
-        if card:eligible.append(product)
+        if verified_card(db,c,run,product):eligible.append(product)
     if len(eligible)!=len(group['products']):
         d=deepcopy(s.data);d['groups'][key]['products']=eligible;touch(s,d)
         audit(db,run,'CARDS_REMOVED',count=len(group['products'])-len(eligible))
@@ -657,7 +705,14 @@ def dispatch_one(sessions):
             if row.kind in {'NAV','PRODUCT_CHOICES'}:
                 prune_failed_cards(db,c,run,s)
                 if row.kind=='PRODUCT_CHOICES' and not s.data['groups'][s.data['current_group']]['products']:row.kind='NAV'
-            if row.kind not in {'PRODUCT','SUMMARY'}:
+            if row.kind=='CAROUSEL' and not carousel_enabled(s,c):
+                # A disabled pilot must not strand an already queued batch.
+                row.state='CANCELLED'
+                db.query(Send).filter_by(run_id=run.id,kind='NAV',state='QUEUED').update({'state':'CANCELLED'},synchronize_session=False)
+                for selection in row.data['selections']:
+                    enqueue(db,run,s,'PRODUCT',{'group':row.data['group'],'selection':selection})
+                enqueue(db,run,s,'NAV',{'group':row.data['group']});db.commit();return True
+            if row.kind not in {'PRODUCT','CAROUSEL','SUMMARY'}:
                 body,rows=options(s,row.kind,row.data);require(rows and len(rows)<=10,'No valid shopping controls available')
                 require(len(body)<=1024,'Interactive shopping summary exceeds WhatsApp limit')
                 row.data={**row.data,'body':body,'rows':rows}
@@ -697,6 +752,43 @@ def dispatch_one(sessions):
                 p={**retained,'product_id':product['id'],'provider_id':provider}
                 d=deepcopy(s.data);d['groups'][row.data['group']]['products'].append(p);s.data=d
                 card.phone_number=c.phone_number;card.whatsapp_message_id=provider;db.add(card)
+                run.status='QUEUED'
+            elif row.kind=='CAROUSEL':
+                from whatsapp_service import send_whatsapp_carousel,send_whatsapp_image
+                stage='CATALOGUE';prepared=[];skipped=[]
+                for selection in row.data['selections']:
+                    try:prepared.append(product_preflight(selection))
+                    except DispatchFailure as failure:
+                        if failure.disposition!='SKIPPED':raise
+                        skipped.append({'stage':failure.stage,'reason':failure.reason})
+                if not prepared:raise DispatchFailure('AVAILABILITY','PRODUCT_UNAVAILABLE','SKIPPED')
+                stage='GUARD';db.refresh(c);require_reply_window(db,c)
+                require(permitted(db,run,s) and carousel_enabled(s,c),'Carousel no longer enabled')
+                label=direct_button_label(s,run)
+                intro={'තෝරන්න':'ඔබ කැමති බයිසිකලය තෝරන්න','தேர்வு':'உங்களுக்கு பிடித்த சைக்கிளை தேர்வு செய்யுங்கள்'}.get(label,'Swipe to find and select your bicycle')
+                cards=[{'image':p[0]['image'],'body':carousel_caption(p[0]),'button':{'id':f'ppb:{row.id}:{i}','title':label}}
+                    for i,p in enumerate(prepared)]
+                stage='PROVIDER';attempted=True
+                if len(cards)==1:
+                    # Meta requires at least two cards. One valid item is a
+                    # normal selectable image; it retains this receipt's index.
+                    result=send_whatsapp_image(c.phone_number,cards[0]['image'],prepared[0][1],return_outcome=True,return_reason=True,reply_button=cards[0]['button'])
+                else:result=send_whatsapp_carousel(c.phone_number,intro,cards)
+                status,provider=result[:2]
+                reason=result[2] if len(result)==3 and result[2] in FAILURE_REASONS else ('PROVIDER_REJECTED_OR_BLOCKED' if status=='FAILED' else 'TRANSPORT_UNCERTAIN')
+                if status=='FAILED':raise DispatchFailure('GUARD' if reason=='CONFIGURATION_UNAVAILABLE' else 'PROVIDER',reason)
+                if status!='SENT' or not isinstance(provider,str) or not 0<len(provider)<=255:raise DispatchFailure('PROVIDER',reason if status!='SENT' else 'MISSING_PROVIDER_ID','UNCERTAIN')
+                stage='HISTORY'
+                retained=[{**p[2],'product_id':p[0]['id'],'provider_id':provider,'carousel_receipt':row.id,'carousel_index':i}
+                    for i,p in enumerate(prepared)]
+                row.data={**row.data,'direct_selection':True,'cards':retained,'skipped':skipped,'consumed_indexes':[],
+                    'format':'carousel' if len(cards)>1 else 'single'}
+                d=deepcopy(s.data);d['groups'][row.data['group']]['products'].extend(retained);s.data=d
+                # One real outbound message and provider delivery status; the
+                # durable receipt retains each exact product, index and image.
+                db.add(Message(phone_number=c.phone_number,direction='outbound',message_text=intro+'\n\n'+'\n\n'.join(
+                    f"{i+1}. {p[1]}" for i,p in enumerate(prepared)),whatsapp_message_id=provider,
+                    response_kind='question_carousel',send_status='sent',analytics_actor_kind='automatic',analytics_category='products'))
                 run.status='QUEUED'
             elif row.kind=='SUMMARY':
                 from whatsapp_service import send_whatsapp_text
@@ -786,4 +878,4 @@ def apply_deferred(db,c,run,s):
     if pending and run.status=='WAITING':
         d=deepcopy(s.data);d.pop('deferred_product',None);s.data=d
         incoming=db.get(Message,pending['inbound_id']);row=db.get(Send,pending['row'])
-        if incoming and row:receive_product(db,c,run,s,incoming,row,0)
+        if incoming and row:receive_product(db,c,run,s,incoming,row,pending.get('choice',0))
