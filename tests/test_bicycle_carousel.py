@@ -156,3 +156,102 @@ def test_disabled_queued_carousel_converts_to_individual_cards(shopper,monkeypat
     monkeypatch.setattr(settings,'BICYCLE_FLOW_CAROUSEL_ENABLED',False)
     v.dispatch()
     assert len(v.cards)==10 and v.state().run.status=='WAITING'
+
+
+def quick_reply(v,token,context=None,*,sender=None,mid=None,signature=True):
+    """Actual Meta top-level quick reply callback, not the list/button simulation."""
+    import json,hmac,hashlib,secrets
+    from datetime import datetime
+    from models import WhatsAppConversation
+    with v.sessions() as db:phone=db.get(WhatsAppConversation,v.ids[0]).phone_number
+    message={'id':mid or 'wamid.quick.'+secrets.token_hex(10),'from':sender or phone,
+             'timestamp':str(int(datetime.utcnow().timestamp())),'type':'button',
+             'button':{'payload':token,'text':'තෝරන්න'}}
+    if context is not None:message['context']={'id':context}
+    raw=json.dumps({'entry':[{'changes':[{'field':'messages','value':{'messages':[message]}}]}]}).encode()
+    sig='sha256='+hmac.new(b'question-fixture',raw,hashlib.sha256).hexdigest() if signature else 'sha256=invalid'
+    return v.client.post('/webhook',content=raw,headers={'Content-Type':'application/json','X-Hub-Signature-256':sig})
+
+
+@pytest.mark.parametrize('shopper',[{'direct':True,'carousel':True,'recovery':True}],indirect=True)
+@pytest.mark.parametrize('reference',['parent','card','absent'])
+def test_top_level_carousel_reply_saved_in_crm_and_opens_greasing(shopper,monkeypatch,reference):
+    v=shopper;setup(v,monkeypatch);rid,provider,_=receipt(v)
+    context={'parent':provider,'card':'wamid.card.specific','absent':None}[reference]
+    mid='wamid.quick.exact'
+    assert quick_reply(v,f'ppb:{rid}:4',context,mid=mid).status_code==200
+    v.dispatch()
+    with v.sessions() as db:
+        m=db.query(Message).filter_by(whatsapp_message_id=mid).one()
+        assert m.message_text=='තෝරන්න' and m.response_kind=='question_card_reply'
+        assert m.reply_to_whatsapp_message_id==context
+        assert db.get(Send,v.state().data['active']).kind=='GREASE'
+    assert quick_reply(v,f'ppb:{rid}:4',context,mid=mid).status_code==200
+    v.action('no')
+    assert [x['variant_id'] for x in v.state().data['lines']]==['gid://shopify/ProductVariant/501']
+    assert quick_reply(v,f'ppb:{rid}:4',context).status_code==200
+    v.dispatch();assert len(v.state().data['lines'])==1
+
+
+@pytest.mark.parametrize('shopper',[{'direct':True,'carousel':True,'recovery':True}],indirect=True)
+def test_top_level_reply_rejects_wrong_customer_known_wrong_context_index_and_unsigned(shopper,monkeypatch):
+    v=shopper;setup(v,monkeypatch);rid,provider,_=receipt(v);state=v.state()
+    token=f'ppb:{rid}:2'
+    assert quick_reply(v,token,sender='94777777777').status_code==200
+    assert quick_reply(v,token,state.run.provider_id).status_code==200
+    assert quick_reply(v,f'ppb:{rid}:99',provider).status_code==200
+    assert quick_reply(v,token,provider,signature=False).status_code==403
+    assert quick_reply(v,f'ppb:{state.data["active"]}:0',state.run.provider_id).status_code==200
+    assert v.state().version==state.version
+    assert not v.state().data['lines']
+    with v.sessions() as db:
+        assert db.get(Send,rid).data['consumed_indexes']==[]
+
+
+@pytest.mark.parametrize('shopper',[{'direct':True,'carousel':True,'recovery':True}],indirect=True)
+def test_top_level_reply_before_menu_and_staff_takeover(shopper,monkeypatch):
+    v=shopper;batch(v,monkeypatch)
+    monkeypatch.setattr('whatsapp_service.send_whatsapp_carousel',lambda *args:('SENT','wamid.carousel.early','ACCEPTED'))
+    v.dispatch();v.pref(0);r=v.state().run;v.wire(f'ppq:{r.token}:{r.step}:0')
+    for _ in range(10):
+        assert q.dispatch_one(v.sessions)
+        with v.sessions() as db:
+            if db.query(Send).filter_by(kind='CAROUSEL',state='SENT').count():break
+    rid,provider,_=receipt(v)
+    assert quick_reply(v,f'ppb:{rid}:5','wamid.card.early').status_code==200
+    assert v.state().data['deferred_product']['choice']==5
+    v.dispatch();v.action('no')
+    assert v.state().data['lines'][0]['variant_id']=='gid://shopify/ProductVariant/601'
+    from bicycle_flow_reliability import staff_takeover
+    from models import WhatsAppConversation
+    with v.sessions() as db:
+        assert staff_takeover(db,db.get(WhatsAppConversation,v.ids[0]),'quick-admin')
+        db.commit()
+    assert quick_reply(v,f'ppb:{rid}:6',provider).status_code==200
+    assert v.state().run.status=='PAUSED'
+    assert len(v.state().data['lines'])==1
+
+
+@pytest.mark.parametrize('shopper',[{'direct':True,'carousel':True,'recovery':True}],indirect=True)
+def test_top_level_old_carousel_requires_fresh_confirmation(shopper,monkeypatch):
+    from copy import deepcopy
+    v=shopper
+    def pair(a,b):
+        return [{'product_id':f'gid://shopify/Product/{i}','variant_id':f'gid://shopify/ProductVariant/{i}01','label':f'Bicycle {i}'} for i in [a,b]]
+    with v.sessions() as db:
+        run=q.latest(db,v.ids[0]);definition=deepcopy(run.definition)
+        definition['steps'][3]['products']=pair(1,2);definition['steps'][4]['products']=pair(3,4)
+        run.definition=definition;db.commit()
+    sends=[]
+    def send(*args):
+        sends.append(args);return ('SENT',f'wamid.carousel.alt.{len(sends)}','ACCEPTED')
+    monkeypatch.setattr('whatsapp_service.send_whatsapp_carousel',send)
+    v.dispatch();v.pref(0);v.pref(0)
+    rid,provider,_=receipt(v)
+    v.action('age');v.action('1')
+    assert quick_reply(v,f'ppb:{rid}:1','wamid.old.card.specific').status_code==200
+    v.dispatch()
+    with v.sessions() as db:assert db.get(Send,v.state().data['active']).kind=='RECOVER_PRODUCT'
+    assert not v.state().data['lines']
+    v.action('yes');v.action('no')
+    assert [x['variant_id'] for x in v.state().data['lines']]==['gid://shopify/ProductVariant/201']
