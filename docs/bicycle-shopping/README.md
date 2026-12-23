@@ -144,3 +144,17 @@ checks remain available. Each carousel is a single history message with the
 full product detail links in CRM; exact image and variant snapshots are retained.
 A provider rejection pauses for staff; an uncertain outcome is never replayed
 as individual messages. No migration or change to production settings required.
+
+### Sinhala navigation and direct carousel selection
+
+A saved Sinhala or Tamil preference flow automatically uses that language for
+shopping menus, cart and checkout controls; an explicit customer language
+choice takes precedence. Existing sessions with the old implicit English
+default localize on the next newly sent control. Product names and configured
+preference labels are preserved, and the approved Sinhala staff-chat wording
+is shortened to fit the list row without a second description.
+
+The fresh navigation menu following an accepted, fully selectable multi-card
+carousel no longer repeats the Select bicycle row. Single images, old groups
+opened from Previous bicycles, consumed cards and non-selectable recommendations
+retain the existing list fallback. Existing delivered messages are not edited.

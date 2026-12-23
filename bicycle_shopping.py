@@ -20,7 +20,7 @@ FLAGS={'browse':'BICYCLE_FLOW_SMART_BROWSING_ENABLED','correct':'BICYCLE_FLOW_AN
 # remain the administrator's exact retained labels, never inbound reply titles.
 WORDS={
  'en':['Select bicycle','Another age','Switch boy / girl','Previous bicycles','Shopping cart','Complete checkout','Staff assistance','Language','Choose size','Shopping options','Choose','Add another bicycle','Quantity','Remove bicycle','Replace bicycle','Greasing service','Yes','No','Back','Cart updated. Add another bicycle or complete checkout.','Free delivery','Total','Your cart is empty','Price/stock changed. Please review with staff.'],
- 'si':['බයිසිකලය තෝරන්න','වෙනත් වයසක්','පුතා / දුව වෙනස් කරන්න','පෙර බයිසිකල්','සාප්පු කරත්තය','ඇණවුම සම්පූර්ණ කරන්න','කාර්ය මණ්ඩල සහාය','භාෂාව','ප්‍රමාණය තෝරන්න','සාප්පු විකල්ප','තෝරන්න','තවත් බයිසිකලයක්','ප්‍රමාණය','බයිසිකලය ඉවත් කරන්න','බයිසිකලය මාරු කරන්න','ග්‍රීස් සේවාව','ඔව්','නැහැ','ආපසු','කරත්තය යාවත්කාලීන කළා. තවත් බයිසිකලයක් එක් කරන්නද?','බෙදාහැරීම නොමිලේ','මුළු මුදල','කරත්තය හිස්ය','මිල හෝ තොගය වෙනස් වී ඇත. කාර්ය මණ්ඩලය සමඟ පරීක්ෂා කරන්න.'],
+ 'si':['බයිසිකලය තෝරන්න','වයස වෙනස් කරන්න','දුව / පුතා වෙනස් කරන්න','කලින් බැලූ බයිසිකල්','තෝරාගත් බයිසිකල්','ඇණවුම සම්පූර්ණ කරන්න','කාර්යමණ්ඩලය සමඟ චැට්','භාෂාව වෙනස් කරන්න','සයිස් එක වෙනස් කරන්න','මිලදී ගැනීමේ විකල්ප','තෝරන්න','තවත් බයිසිකලයක්','ගණන','බයිසිකලය ඉවත් කරන්න','බයිසිකලය මාරු කරන්න','ග්‍රීස් සේවාව','ඔව්','නැහැ','ආපසු','බයිසිකලය එකතු කළා. තවත් බයිසිකලයක් තෝරන්න හෝ ඇණවුම සම්පූර්ණ කරන්න.','නොමිලේ බෙදාහැරීම','මුළු මුදල','තෝරාගත් බයිසිකල් නැහැ.','මිල හෝ තොගය වෙනස් වී ඇත. කාර්ය මණ්ඩලය සමඟ පරීක්ෂා කරන්න.'],
  'ta':['சைக்கிளை தேர்வு செய்','வேறு வயது','ஆண் / பெண் மாற்று','முந்தைய சைக்கிள்கள்','வாங்கும் கூடை','ஆர்டரை முடிக்கவும்','ஊழியர் உதவி','மொழி','அளவை தேர்வு செய்','வாங்கும் விருப்பங்கள்','தேர்வு','மேலும் ஒரு சைக்கிள்','எண்ணிக்கை','சைக்கிளை நீக்கு','சைக்கிளை மாற்று','கிரீஸ் சேவை','ஆம்','இல்லை','பின்செல்','கூடை புதுப்பிக்கப்பட்டது. மேலும் சேர்க்கவா அல்லது ஆர்டரை முடிக்கவா?','இலவச விநியோகம்','மொத்தம்','கூடை காலியாக உள்ளது','விலை/இருப்பு மாறியுள்ளது. ஊழியருடன் சரிபார்க்கவும்.']}
 
 def flags():return {k:bool(getattr(settings,v)) for k,v in FLAGS.items()}
@@ -88,10 +88,30 @@ def require(ok,message):
     if not ok:raise HTTPException(409,message)
 
 
+def language_for(definition,data):
+    """Use the configured preference language until the customer changes it."""
+    current=data.get('language','en')
+    if data.get('language_explicit') or current in {'si','ta'}:return current
+    def detect(value):
+        if re.search(r'[\u0d80-\u0dff]',value):return 'si'
+        if re.search(r'[\u0b80-\u0bff]',value):return 'ta'
+        return None
+    configured=' '.join(str(v) for v in data.get('preferences',{}).values())
+    original=' '.join(str(step.get('body',''))+' '+' '.join(str(x) for x in step.get('options',[]))
+                      for step in definition['steps'] if preference(step,definition))
+    return detect(configured) or detect(original) or current
+
+
+def refresh_language(s,run):
+    language=language_for(run.definition,s.data)
+    if language!=s.data['language']:
+        d=deepcopy(s.data);d['language']=language;touch(s,d)
+
+
 def enroll(db,run):
     if not any(flags().values()):return
     if not enrollment_eligibility(run.definition)['eligible']:return
-    db.add(Session(run_id=run.id,conversation_id=run.conversation_id,data={'flags':flags(),'direct_selection':bool(settings.BICYCLE_FLOW_DIRECT_SELECTION_ENABLED and flags()['cart']),'carousel_selection':bool(settings.BICYCLE_FLOW_CAROUSEL_ENABLED),'language':'en','mode':'BROWSE','groups':{},'lines':[],'preferences':{},'sequence':0,'halted':False}))
+    db.add(Session(run_id=run.id,conversation_id=run.conversation_id,data={'flags':flags(),'direct_selection':bool(settings.BICYCLE_FLOW_DIRECT_SELECTION_ENABLED and flags()['cart']),'carousel_selection':bool(settings.BICYCLE_FLOW_CAROUSEL_ENABLED),'language':language_for(run.definition,{}),'mode':'BROWSE','groups':{},'lines':[],'preferences':{},'sequence':0,'halted':False}))
     run.answers={**run.answers,'_bicycle_shopping':True}
 
 
@@ -117,7 +137,7 @@ def record_question(db,run,step,provider):
 def retain_answer(db,run,step):
     s=get(db,run)
     if not s or not preference(step,run.definition):return
-    d=deepcopy(s.data);d['preferences'][step['key']]=run.answers[step['key']];touch(s,d)
+    d=deepcopy(s.data);d['preferences'][step['key']]=run.answers[step['key']];d['language']=language_for(run.definition,d);touch(s,d)
 
 
 def enqueue(db,run,s,kind,data=None):
@@ -247,42 +267,51 @@ def prepare_group(db,run):
 
 def summary(lines,lang='en'):
     words=WORDS[lang];parts=[]
+    def localized_value(value):
+        value=str(value or '')
+        if lang=='si':return {'Not specified':'සඳහන් කර නැහැ','Confirm fit with staff':'සයිස් එක තහවුරු කරගන්න'}.get(value,value.replace(' inch (age guide; confirm fit)',' අඟල් (වයස අනුව නිර්දේශය)'))
+        return value
     for i,line in enumerate(lines):
-        parts.append(f"{i+1}. {line['title'][:100]} · {line.get('variant_title','')[:40]}\n{line['age']} · {line['gender']} · {line['size']}\n{words[12]}: {line['quantity']} × LKR {Decimal(line['price']):,.2f} · {words[15]}: LKR {Decimal(line['service_charge'])*line['quantity']:,.2f}")
+        parts.append(f"{i+1}. {line['title'][:100]} · {line.get('variant_title','')[:40]}\n{localized_value(line['age'])} · {localized_value(line['gender'])} · {localized_value(line['size'])}\n{words[12]}: {line['quantity']} × LKR {Decimal(line['price']):,.2f} · {words[15]}: LKR {Decimal(line['service_charge'])*line['quantity']:,.2f}")
     total=sum((Decimal(l['price'])+Decimal(l['service_charge']))*l['quantity'] for l in lines)
     return '\n\n'.join(parts)+f"\n\n{words[20]}\n{words[21]}: LKR {total:,.2f}"
 
 
-def group_label(group):
+def group_label(group,lang='en'):
     prefix=''
     if group.get('size_filter'):
         number=re.search(r'\d+',group['size_filter'])
         if number:
             from bicycle_recommendation import recommended_bicycle_size
-            prefix=str(recommended_bicycle_size(max(2,int(number[0]))))+'in · '
-    return prefix+(' / '.join(group.get('preferences',{}).values()) or 'Bicycles')
+            size=str(recommended_bicycle_size(max(2,int(number[0]))))
+            prefix={'si':f'අඟල් {size} · ','ta':f'{size} அங்குலம் · '}.get(lang,size+'in · ')
+    return prefix+(' / '.join(group.get('preferences',{}).values()) or {'si':'බයිසිකල්','ta':'சைக்கிள்கள்'}.get(lang,'Bicycles'))
 
 
 def options(s,kind,data):
     d=s.data;w=WORDS[d['language']];group=d['groups'].get(d.get('current_group'),{})
     if kind=='NAV':
-        rows=[('select',w[0])] if group.get('products') else []
+        rows=[('select',w[0])] if group.get('products') and not data.get('hide_select') else []
         if d['flags']['browse']:rows.extend([('age',w[1]),('gender',w[2]),('history',w[3]),('size',w[8])])
         if d['flags']['cart']:
             rows.append(('cart',w[4]))
             if d['lines']:rows.append(('checkout',w[5]))
         rows.extend([('help',w[6]),('language',w[7])])
-        empty={'en':'No bicycles available in this group. Choose another age or ask staff.','si':'මෙම කාණ්ඩයේ බයිසිකල් නැත. වෙනත් වයසක් තෝරන්න හෝ කාර්ය මණ්ඩලයෙන් විමසන්න.','ta':'இந்த பிரிவில் சைக்கிள்கள் இல்லை. வேறு வயதைத் தேர்வுசெய்யவும் அல்லது உதவி கேட்கவும்.'}
-        return w[9]+'\n'+(group_label(group) if group.get('products') else empty[d['language']]),rows
+        empty={'en':'No bicycles available in this group. Choose another age or ask staff.','si':'මෙම කාණ්ඩයේ බයිසිකල් නැහැ. වයස වෙනස් කරන්න හෝ කාර්යමණ්ඩලය සමඟ චැට් කරන්න.','ta':'இந்த பிரிவில் சைக்கிள்கள் இல்லை. வேறு வயதைத் தேர்வுசெய்யவும் அல்லது உதவி கேட்கவும்.'}
+        return w[9]+'\n'+(group_label(group,d['language']) if group.get('products') else empty[d['language']]),rows
     if kind=='PRODUCT_CHOICES':return w[0],[(str(i),str(i+1)+'. '+p['title'][:20]) for i,p in enumerate(group.get('products',[]))]
     if kind=='LANGUAGE':return w[7],[('en','English'),('si','සිංහල'),('ta','தமிழ்')]
     if kind in {'AGE','GENDER'}:
         step=run_step(data)
         return w[1 if kind=='AGE' else 2],[(str(i),v[:24]) for i,v in enumerate(step['options'])]
-    if kind=='HISTORY':return w[3],[(key,group_label(g)[:24]) for key,g in d['groups'].items()]
+    if kind=='HISTORY':return w[3],[(key,group_label(g,d['language'])[:24]) for key,g in d['groups'].items()]
     if kind=='SIZE':
         from bicycle_recommendation import recommended_bicycle_size
-        return w[8],[(str(i),(str(recommended_bicycle_size(max(2,int(re.search(r'\d+',label)[0]))))+' inch · '+label)[:24]) for i,label in enumerate(data['step']['options']) if re.search(r'\d+',label)]
+        def size_label(label):
+            size=str(recommended_bicycle_size(max(2,int(re.search(r'\d+',label)[0]))))
+            prefix={'si':f'අඟල් {size}', 'ta':f'{size} அங்குலம்'}.get(d['language'],size+' inch')
+            return (prefix+' · '+label)[:24]
+        return w[8],[(str(i),size_label(label)) for i,label in enumerate(data['step']['options']) if re.search(r'\d+',label)]
     if kind=='GREASE':return w[15]+f" · LKR {data['pending']['service_unit_charge']}",[('yes',w[16]),('no',w[17])]
     if kind=='CART':return (w[4] if data.get('short') else summary(d['lines'],d['language']) if d['lines'] else w[22]),[(str(i),str(i+1)+'. '+line['title'][:20]) for i,line in enumerate(d['lines'])]+[('back',w[18])]+([('checkout',w[5])] if d['lines'] else [])
     if kind=='LINE':return data['line']['title'][:200],[('quantity',w[12]),('grease',w[15]),('remove',w[13]),('replace',w[14]),('back',w[18])]
@@ -470,18 +499,25 @@ def carousel_caption(product):
 
 
 def direct_button_label(s,run):
-    language=s.data['language']
-    if language=='en' and not s.data.get('language_explicit'):
-        # Existing Sinhala/Tamil flows may retain their original language in
-        # the question text and choices before a customer opens Language.
-        configured=' '.join(str(x) for x in s.data['preferences'].values())
-        if re.search(r'[\u0d80-\u0dff]',configured):language='si'
-        elif re.search(r'[\u0b80-\u0bff]',configured):language='ta'
-        else:
-            original=' '.join(str(step.get('body','')) for step in run.definition['steps'] if preference(step,run.definition))
-            if re.search(r'[\u0d80-\u0dff]',original):language='si'
-            elif re.search(r'[\u0b80-\u0bff]',original):language='ta'
-    return {'en':'Select bicycle','si':'තෝරන්න','ta':'தேர்வு'}[language]
+    return {'en':'Select bicycle','si':'තෝරන්න','ta':'தேர்வு'}[language_for(run.definition,s.data)]
+
+
+def fresh_carousel_selectable(db,c,run,s,data):
+    """Omit the duplicate list only for a fresh, fully selectable carousel."""
+    if not carousel_enabled(s,c) or data.get('group')!=s.data.get('current_group'):return False
+    products=s.data['groups'].get(s.data.get('current_group'),{}).get('products',[])
+    if len(products)<2:return False
+    receipt_id=products[0].get('carousel_receipt')
+    if not receipt_id or any(p.get('carousel_receipt')!=receipt_id for p in products):return False
+    receipt=db.get(Send,receipt_id)
+    if (not receipt or receipt.run_id!=run.id or receipt.kind!='CAROUSEL' or receipt.state!='SENT'
+            or receipt.data.get('format')!='carousel' or receipt.data.get('group')!=s.data.get('current_group')
+            or not receipt.data.get('direct_selection') or receipt.data.get('consumed_indexes')):
+        return False
+    if len(receipt.data.get('cards',[]))!=len(products):return False
+    return all(verified_card(db,c,run,p) for p in products)
+
+
 
 
 def receive_product(db,c,run,s,incoming,row,choice):
@@ -702,6 +738,7 @@ def dispatch_one(sessions):
         c=db.get(Conversation,run.conversation_id)
         try:
             require_reply_window(db,c)
+            refresh_language(s,run)
             if row.kind in {'NAV','PRODUCT_CHOICES'}:
                 prune_failed_cards(db,c,run,s)
                 if row.kind=='PRODUCT_CHOICES' and not s.data['groups'][s.data['current_group']]['products']:row.kind='NAV'
@@ -712,6 +749,7 @@ def dispatch_one(sessions):
                 for selection in row.data['selections']:
                     enqueue(db,run,s,'PRODUCT',{'group':row.data['group'],'selection':selection})
                 enqueue(db,run,s,'NAV',{'group':row.data['group']});db.commit();return True
+            if row.kind=='NAV':row.data={**row.data,'hide_select':fresh_carousel_selectable(db,c,run,s,row.data)}
             if row.kind not in {'PRODUCT','CAROUSEL','SUMMARY'}:
                 body,rows=options(s,row.kind,row.data);require(rows and len(rows)<=10,'No valid shopping controls available')
                 require(len(body)<=1024,'Interactive shopping summary exceeds WhatsApp limit')

@@ -57,6 +57,10 @@ def test_invalid_items_and_fallback_list_use_actual_surviving_order(shopper,monk
     v=shopper;sends,_=setup(v,monkeypatch,bad={1:None,5:None,10:None})
     assert len(sends[0][2])==7
     rid,provider,data=receipt(v);assert len(data['skipped'])==3
+    # A fresh carousel removes the redundant Select bicycle row. History
+    # still provides the list for a customer revisiting older recommendations.
+    with v.sessions() as db:assert not any(a=='select' for a,_ in db.get(Send,v.state().data['active']).data['rows'])
+    v.action('history');v.action(next(iter(v.state().data['groups'])))
     v.action('select');v.action('0');v.action('no')
     assert v.state().data['lines'][0]['variant_id']=='gid://shopify/ProductVariant/201'
 
