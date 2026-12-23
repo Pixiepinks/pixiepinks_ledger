@@ -183,3 +183,20 @@ sessions. No migration.
   issued invoices are never replayed. No action is taken on unknown/forged
   context, and an uncertain guidance send is not retried.
 * The feature does not change unrelated non-bicycle flows.
+
+### Carousel quick-reply callbacks
+
+The inbound webhook supports native interactive button replies and the
+top-level Meta `type: button` callback (`button.payload` and `button.text`)
+for this application's opaque carousel card tokens. The latter is recorded in
+conversation history before advancing the flow. Exact card index, active
+shopping run, sender, timestamp, delivered product evidence, stock and price
+remain validated. A card-specific or absent parent reference in a signed
+quick-reply callback is resolved by the unguessable receipt token, while a
+reference to a different known message is rejected. Normal interactive
+buttons and list replies keep their existing strict context checks.
+
+No additional feature flag or migration is required. Previously processed
+callbacks are not replayed. After deployment, start a fresh internal test
+conversation and tap a carousel card; the selection should appear in the CRM
+and the greasing question should follow.

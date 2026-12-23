@@ -538,7 +538,7 @@ def recovery_enabled():
 def stale_context(db,c,run,incoming):
     """An authentic older outbound message, not a forged or current context."""
     provider=incoming.reply_to_whatsapp_message_id
-    if (incoming.response_kind not in {'question_reply','question_list'} or not provider
+    if (incoming.response_kind not in {'question_reply','question_list','question_card_reply'} or not provider
             or provider==run.provider_id):return False
     historical=db.query(Message).filter_by(phone_number=c.phone_number,direction='outbound',whatsapp_message_id=provider).limit(2).all()
     message=historical[0] if len(historical)==1 else None
@@ -588,10 +588,29 @@ def old_product(db,c,run,s,row,choice):
     return (group,card) if card and verified_card(db,c,run,card) else None
 
 
+def product_reply_matches(db,c,run,row,incoming):
+    # Ordinary image buttons retain the strict provider-context check.
+    if incoming.response_kind=='question_reply':
+        return bool(row.provider_id and incoming.reply_to_whatsapp_message_id==row.provider_id)
+    if (incoming.response_kind!='question_card_reply' or row.kind!='CAROUSEL'
+            or row.data.get('format')!='carousel' or row.run_id!=run.id
+            or incoming.direction!='inbound' or incoming.phone_number!=c.phone_number or not row.provider_id):
+        return False
+    context=incoming.reply_to_whatsapp_message_id
+    if context==row.provider_id:return True
+    # A signed quick-reply callback carries our unguessable per-receipt token
+    # and exact card index. Carousel clients may omit the parent context or
+    # return a card-specific reference. Never accept a reference to a
+    # different known message; the durable row, current sender/run, timestamp,
+    # unconsumed index and exact outbound product must still be verified.
+    if context and db.query(Message.id).filter_by(whatsapp_message_id=context).first():return False
+    return True
+
+
 def offer_old_product(db,c,run,s,incoming,row,choice):
     if (not recovery_enabled() or not direct_enabled(s) or s.data['mode']!='BROWSE' or s.data.get('replace')
             or run.status!='WAITING' or row.data.get('group')==s.data.get('current_group')
-            or incoming.response_kind!='question_reply' or incoming.reply_to_whatsapp_message_id!=row.provider_id
+            or not product_reply_matches(db,c,run,row,incoming)
             or not valid_time(row,incoming) or not permitted(db,run,s)):return False
     active=db.get(Send,s.data.get('active')) if s.data.get('active') else None
     if (not active or active.kind not in {'NAV','PRODUCT_CHOICES','AFTER_ADD','CART'}
@@ -635,8 +654,7 @@ def receive_product(db,c,run,s,incoming,row,choice):
     if (not direct_enabled(s) or row.run_id!=run.id or row.state!='SENT'
             or row.consumed_at or not row.data.get('direct_selection')
             or s.data['mode']!='BROWSE' or row.data.get('group')!=s.data.get('current_group')
-            or incoming.response_kind!='question_reply'
-            or incoming.reply_to_whatsapp_message_id!=row.provider_id or not valid_time(row,incoming)
+            or not product_reply_matches(db,c,run,row,incoming) or not valid_time(row,incoming)
             or not permitted(db,run,s)):
         queue_recovery_notice(db,c,run,s,incoming);return True
     group=s.data['groups'][s.data['current_group']]
@@ -702,6 +720,7 @@ def receive(db,c,run,incoming,button):
     except ValueError:return True
     row=db.get(Send,parts[1])
     if row and row.kind in {'PRODUCT','CAROUSEL'}:return receive_product(db,c,run,s,incoming,row,choice)
+    if incoming.response_kind=='question_card_reply':return True
     if not row or row.run_id!=run.id or row.state!='SENT' or row.consumed_at or row.id!=s.data.get('active') or row.version!=s.version:
         queue_recovery_notice(db,c,run,s,incoming);return True
     if s.data['mode']=='FROZEN' or run.status=='SENDING' or not permitted(db,run,s):return True

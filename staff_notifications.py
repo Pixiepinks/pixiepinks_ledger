@@ -75,7 +75,7 @@ def preview(message):
         mime = message.media_mime_type or ''
         return ('Voice message' if mime.startswith('audio/') else 'Image message' if mime.startswith('image/') else
                 'Video message' if mime.startswith('video/') else 'Attachment received')
-    if message.response_kind in {'consent_button', 'question_reply', 'question_list'}:
+    if message.response_kind in {'consent_button', 'question_reply', 'question_list', 'question_card_reply'}:
         return 'Customer selected a reply option'
     return safe_text(message.message_text) or 'New customer message'
 

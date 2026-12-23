@@ -389,7 +389,7 @@ def _store_conversation_message(
     try:
         with SessionLocal() as db:
             import customer_questions
-            question_stop=(direction=='inbound' and response_kind not in {'question_reply','question_list','consent_button'} and
+            question_stop=(direction=='inbound' and response_kind not in {'question_reply','question_list','question_card_reply','consent_button'} and
                 (processed_record is None or processed_record.message_type=='text') and
                 (message_text or '').strip().casefold() in customer_questions.STOP_WORDS)
             question_text=(direction=='inbound' and response_kind is None and
@@ -467,7 +467,7 @@ def _store_conversation_message(
                     import ad_assignment_service
                     ad_assignment_service.inbound(db,conversation,message,referral_metadata,verified=bool(settings.META_APP_SECRET))
                 import conversation_work_service
-                conversation_work_service.inbound(db,conversation,message,processed_record is None or processed_record.message_type in {'text','image','audio','video','document','sticker','interactive'})
+                conversation_work_service.inbound(db,conversation,message,processed_record is None or question_button_id is not None or processed_record.message_type in {'text','image','audio','video','document','sticker','interactive'})
                 import marketing_consent_service
                 if consent_button_id is not None:
                     import marketing_consent_buttons
@@ -1727,6 +1727,22 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
                     result=_store_conversation_message(sender,'inbound','Payment Flow response',customer_name=profile_name,whatsapp_message_id=message_id,reply_to_whatsapp_message_id=reply_id,response_kind='payment_flow_reply',created_at=received_at,processed_record=record,payment_flow_data={'response_json':nfm.get('response_json'),'phone_id':metadata.get('phone_number_id'),'waba_id':entry.get('id'),'verified':True})
                     if result=='failed':raise HTTPException(503,'Payment Flow response persistence unavailable')
                     continue
+                # Carousel quick replies may be delivered as the top-level
+                # button/payload callback rather than interactive.button_reply.
+                # Reserve this alternate format for our opaque bicycle tokens.
+                if message_type=='button':
+                    quick=message.get('button')
+                    payload=quick.get('payload') if isinstance(quick,dict) else None
+                    if isinstance(payload,str) and re.fullmatch(r'ppb:[0-9a-f]{32}:[0-9]{1,2}',payload):
+                        if not settings.META_APP_SECRET:
+                            raise HTTPException(503,'Secure carousel replies require webhook signature verification')
+                        title=quick.get('text')
+                        if not isinstance(title,str) or not 1<=len(title)<=100:continue
+                        result=_store_conversation_message(sender,'inbound',title,customer_name=profile_name,
+                            whatsapp_message_id=message_id,reply_to_whatsapp_message_id=reply_id,
+                            response_kind='question_card_reply',created_at=received_at,processed_record=record,question_button_id=payload)
+                        if result=='failed':raise HTTPException(503,'Carousel response registration unavailable')
+                        continue
                 if message_type=='interactive' and isinstance(question_reply,dict) and isinstance(question_reply.get('id'),str) and question_reply['id'].startswith(('ppq:','ppb:')):
                     if not settings.META_APP_SECRET:
                         raise HTTPException(503,'Secure question replies require webhook signature verification')
