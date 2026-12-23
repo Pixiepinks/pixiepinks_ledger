@@ -251,7 +251,7 @@
     card.type = "button"; card.setAttribute("aria-label", `Jump to original message from ${reply.author}`);
     card.onclick = () => jumpToReply(reply.message_id);
     text(heading, `Replying to ${reply.author}`);
-    const label = ({image: "Photo", sticker: "Sticker", video: "Video", audio: "Voice message", document: "Document", product: "Product"})[reply.type];
+    const label = ({image: "Photo", sticker: "Sticker", video: "Video", audio: "Voice message", document: "Document", product: "Product", carousel: "Bicycle carousel"})[reply.type];
     text(copy, [label, reply.text].filter(Boolean).join(" · ")); card.append(heading, copy);
     let safeProduct = false;
     try { const url = new URL(reply.preview_url); safeProduct = reply.type === "product" && url.protocol === "https:" && url.host === "cdn.shopify.com" && !url.username && !url.password; } catch (_) {}
@@ -325,7 +325,7 @@
   function selectQuotedReply(message) {
     if(textSending || window.inboxMediaBusy) return;
     quotedReply={id:message.id,conversation:selected};
-    const summary=message.product?.title || message.attachments?.[0]?.caption || message.attachments?.[0]?.filename ||
+    const summary=message.carousel ? `${message.carousel.intro} · ${message.carousel.cards.length} bicycles` : message.product?.title || message.attachments?.[0]?.caption || message.attachments?.[0]?.filename ||
       (message.message_type==='audio'?'Voice message':message.attachments?.length?'Attachment':message.text);
     text(document.getElementById("quoted-reply-author"),message.direction==='inbound'?'Replying to customer':'Replying to PixiePinks');
     text(document.getElementById("quoted-reply-text"),String(summary || 'Message').slice(0,300));
@@ -338,7 +338,7 @@
     wrapper.addEventListener('touchstart',event=>{
       reset();
       if(event.touches.length!==1 || textSending || window.inboxMediaBusy || window.getSelection()?.isCollapsed===false ||
-        event.target.closest('a,button,audio,video,input,textarea,select,[contenteditable]'))return;
+        event.target.closest('a,button,audio,video,input,textarea,select,[contenteditable],.carousel-rail'))return;
       const touch=event.touches[0];gesture={id:touch.identifier,x:touch.clientX,y:touch.clientY,dx:0,cid:selected};
     },{passive:true});
     wrapper.addEventListener('touchmove',event=>{
@@ -363,9 +363,64 @@
     wrapper.addEventListener('touchcancel',reset,{passive:true});
     wrapper.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation();}},true);
   }
+  function renderCarousel(carousel) {
+    const panel = document.createElement("section"), heading = document.createElement("div"), intro = document.createElement("strong");
+    const controls = document.createElement("div"), counter = document.createElement("span"), previous = document.createElement("button"), next = document.createElement("button");
+    const rail = document.createElement("div");
+    panel.className = "crm-carousel"; panel.setAttribute("aria-label", "Bicycle carousel sent to customer");
+    heading.className = "carousel-heading"; text(intro, carousel.intro);
+    controls.className = "carousel-controls"; text(counter, `${carousel.cards.length} bicycle${carousel.cards.length === 1 ? "" : "s"}`);
+    previous.type = next.type = "button"; previous.textContent = "‹"; next.textContent = "›";
+    previous.setAttribute("aria-label", "Previous bicycle"); next.setAttribute("aria-label", "Next bicycle");
+    rail.className = "carousel-rail"; rail.tabIndex = 0; rail.setAttribute("role", "list"); rail.setAttribute("aria-label", "Sent bicycle cards");
+    const refresh = () => {
+      previous.disabled = rail.scrollLeft < 2;
+      next.disabled = rail.scrollWidth - rail.clientWidth - rail.scrollLeft < 2;
+    };
+    const move = direction => {
+      const step = (rail.firstElementChild?.getBoundingClientRect().width || rail.clientWidth) + 10;
+      rail.scrollBy({left: direction * step, behavior: "smooth"});
+    };
+    previous.onclick = () => move(-1); next.onclick = () => move(1);
+    rail.addEventListener("scroll", refresh, {passive:true});
+    panel.addEventListener("pointerenter", refresh); panel.addEventListener("focusin", refresh);
+    controls.append(counter, previous, next); heading.append(intro, controls); panel.append(heading, rail);
+    for (const [index, product] of carousel.cards.entries()) {
+      const card = document.createElement("article"), picture = document.createElement("div"), placeholder = document.createElement("span");
+      const copy = document.createElement("div"), title = document.createElement("strong"), price = document.createElement("strong");
+      card.className = "carousel-card"; card.setAttribute("role", "listitem");
+      picture.className = "carousel-picture"; text(placeholder, "Photo unavailable"); picture.append(placeholder);
+      if (product.image) {
+        let imageUrl;
+        try { const candidate = new URL(product.image); if (candidate.protocol === "https:" && (candidate.hostname === "cdn.shopify.com" || candidate.hostname.endsWith(".myshopify.com")) && !candidate.username && !candidate.password && !candidate.port) imageUrl = candidate.href; } catch (_) {}
+        if (imageUrl) {
+          const image = new Image(); image.alt = product.title; image.loading = "lazy"; image.decoding = "async"; image.referrerPolicy = "no-referrer";
+          image.onload = () => { placeholder.hidden = true; image.classList.add("is-loaded"); };
+          image.onerror = () => { image.remove(); placeholder.hidden = false; };
+          picture.append(image); image.src = imageUrl;
+        }
+      }
+      copy.className = "carousel-copy"; title.className = "carousel-title"; text(title, product.title); title.title = product.title;
+      const position = document.createElement("span"); position.className = "carousel-index"; text(position, `${index + 1} / ${carousel.cards.length}`);
+      copy.append(position, title);
+      if (product.variant && product.variant !== "Default Title") { const variant = document.createElement("span"); variant.className = "carousel-variant"; text(variant, product.variant); copy.append(variant); }
+      price.className = "carousel-price"; text(price, money(product.price)); copy.append(price);
+      if (product.url) {
+        let url;
+        try { const candidate = new URL(product.url); if (candidate.protocol === "https:" && ["pixiepinks.shop", "www.pixiepinks.shop"].includes(candidate.hostname) && !candidate.username && !candidate.password && !candidate.port && candidate.pathname.startsWith("/products/")) url = candidate.href; } catch (_) {}
+        if (url) { const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.referrerPolicy = "no-referrer"; text(link, "View product ↗"); copy.append(link); }
+      }
+      card.append(picture, copy); rail.append(card);
+    }
+    if (carousel.cards.length === 1) { previous.hidden = true; next.hidden = true; }
+    requestAnimationFrame(refresh);
+    return panel;
+  }
   function renderMessage(message) {
     const wrapper = document.createElement("div"), bubble = document.createElement("div"), metadata = document.createElement("small"); wrapper.className = `message ${message.direction}`; bubble.className = "bubble";
-    if (message.product) {
+    if (message.carousel?.cards?.length) {
+      wrapper.classList.add("has-carousel"); bubble.classList.add("carousel-bubble"); bubble.append(renderCarousel(message.carousel));
+    } else if (message.product) {
       bubble.classList.add("product-bubble");
       if (message.product.image?.startsWith("https://")) { const image = new Image(); image.loading = "lazy"; image.src = message.product.image; image.alt = message.product.title; bubble.append(image); }
       const copy = document.createElement("div"), title = document.createElement("strong"), variant = document.createElement("span"), price = document.createElement("span"), link = document.createElement("a"); copy.className = "product-copy"; const match=message.source==="question_product"?message.text?.match(/^(\d{1,2})\. /):null; const number=match&&message.text.startsWith(match[1]+". "+message.product.title+"\n")?match[1]:null; text(title, (number?number+". ":"")+message.product.title); text(variant, message.product.variant && message.product.variant !== "Default Title" ? message.product.variant : ""); text(price, money(message.product.price));
@@ -408,7 +463,7 @@
     }
     return wrapper;
   }
-  const messageContentKey = message => JSON.stringify([message.direction, message.text, message.source, message.timestamp, message.message_type, message.duration_seconds, message.media_url, message.product, message.attachments, message.referral, message.reply_context, message.can_reply, message.interactive_buttons, message.template_preview, message.delivery_failure]);
+  const messageContentKey = message => JSON.stringify([message.direction, message.text, message.source, message.timestamp, message.message_type, message.duration_seconds, message.media_url, message.product, message.carousel, message.attachments, message.referral, message.reply_context, message.can_reply, message.interactive_buttons, message.template_preview, message.delivery_failure]);
   const messageMetadata = message => `${message.direction === "inbound" ? "Customer" : ["customer_question","question_product","question_carousel","question_recovery","question_voice","payment_voice","payment_image"].includes(message.source) ? "Customer questions" : (message.source.startsWith("staff") || ["courier_dispatch","payment_reminder"].includes(message.source)) ? "Staff" : "AI"} · ${inboxTime(message.timestamp)} · ${message.status}${message.delivery_failure ? ` · ${message.delivery_failure.code ? `Meta ${message.delivery_failure.code}: ` : ""}${message.delivery_failure.message}` : ""}`;
   function reconcileMessages(incoming, preserve = false) {
     const wasNearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 80;

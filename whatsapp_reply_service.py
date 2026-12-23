@@ -44,6 +44,8 @@ def reply_previews(db,conversation,messages):
             summary=attachment.caption or attachment.filename or label
             if kind in {'image','sticker'}:
                 preview=f'/crm/whatsapp/api/conversations/{conversation.id}/messages/{original.id}/attachments/{attachment.id}/media'
+        elif original.response_kind=='question_carousel':
+            kind='carousel';summary=(original.message_text or '').split('\n\n',1)[0] or 'Bicycles sent to customer'
         elif original.product_title:
             kind='product';summary=original.product_title
             try:
