@@ -317,6 +317,14 @@ def options(s,kind,data):
     if kind=='LINE':return data['line']['title'][:200],[('quantity',w[12]),('grease',w[15]),('remove',w[13]),('replace',w[14]),('back',w[18])]
     if kind=='QUANTITY':return w[12],[(str(i),str(i)) for i in range(1,6)]
     if kind=='AFTER_ADD':return w[19],[('another',w[11]),('cart',w[4]),('checkout',w[5])]
+    if kind=='RECOVER_PRODUCT':
+        card=data['product']
+        text={'en':'Would you like to select this bicycle from your earlier recommendations?',
+              'si':'ඔබ කලින් බැලූ මෙම බයිසිකලය තෝරා ගැනීමට අවශ්‍යද?',
+              'ta':'முன்பு பார்த்த இந்த சைக்கிளை தேர்வு செய்ய விரும்புகிறீர்களா?'}[d['language']]
+        choices={'en':('Yes, select','No, continue'),'si':('ඔව්, තෝරන්න','නැහැ, ඉදිරියට යන්න'),
+                 'ta':('ஆம், தேர்வு','இல்லை, தொடரவும்')}[d['language']]
+        return text+'\n'+card['title'][:200]+'\n'+(card.get('variant_title') or '')[:50]+f"\nRs. {Decimal(card['price']):,.2f}",[('yes',choices[0]),('no',choices[1])]
     raise ValueError('Unknown shopping prompt')
 
 
@@ -520,20 +528,123 @@ def fresh_carousel_selectable(db,c,run,s,data):
 
 
 
+RECOVERY_NOTICE='RECOVERY_NOTICE'
+
+
+def recovery_enabled():
+    return bool(settings.BICYCLE_FLOW_SMART_REPLY_RECOVERY_ENABLED)
+
+
+def stale_context(db,c,run,incoming):
+    """An authentic older outbound message, not a forged or current context."""
+    provider=incoming.reply_to_whatsapp_message_id
+    if (incoming.response_kind not in {'question_reply','question_list'} or not provider
+            or provider==run.provider_id):return False
+    historical=db.query(Message).filter_by(phone_number=c.phone_number,direction='outbound',whatsapp_message_id=provider).limit(2).all()
+    message=historical[0] if len(historical)==1 else None
+    return bool(message and message.response_kind in {'customer_question','question_product','question_carousel'}
+                and message.send_status!='failed' and valid_time(message,incoming))
+
+
+def queue_recovery_notice(db,c,run,s,incoming):
+    if (not recovery_enabled() or not s or s.data['mode']=='FROZEN' or run.status!='WAITING'
+            or not run.provider_id or not permitted(db,run,s) or not stale_context(db,c,run,incoming)):
+        return False
+    if s.data.get('sequence',0)>=480:return True
+    # One notice per actual current prompt, regardless of repeated clicks.
+    if any(n.data.get('anchor')==run.provider_id for n in db.query(Send).filter_by(run_id=run.id,kind=RECOVERY_NOTICE)):
+        return True
+    d=deepcopy(s.data);d['sequence']+=1;s.data=d  # never change the current session version
+    lang=language_for(run.definition,s.data)
+    body={
+        'en':'That option belongs to an earlier message. Please answer the latest question. Your current choices have not changed.',
+        'si':'මෙය කලින් යැවූ විකල්පයක්. කරුණාකර අලුත්ම ප්‍රශ්නයට පිළිතුරු දෙන්න. ඔබගේ දැනට ඇති තේරීම් වෙනස් කර නැහැ.',
+        'ta':'இது முந்தைய செய்தியின் விருப்பம். சமீபத்திய கேள்விக்கு பதிலளிக்கவும். உங்கள் தற்போதைய தேர்வுகள் மாற்றப்படவில்லை.'}[lang]
+    db.add(Send(id=uuid4().hex,run_id=run.id,sequence=d['sequence'],version=s.version,
+        kind=RECOVERY_NOTICE,data={'anchor':run.provider_id,'body':body,'run_version':run.version,
+                                  'inbound_provider':incoming.whatsapp_message_id}))
+    audit(db,run,'STALE_REPLY_GUIDANCE',inbound_id=incoming.id)
+    return True
+
+
+def old_product(db,c,run,s,row,choice):
+    """Find an unconsumed exact offer from this run and its original group."""
+    if (not row or row.run_id!=run.id or row.kind not in {'CAROUSEL','PRODUCT'}
+            or row.state!='SENT' or row.consumed_at or not row.data.get('direct_selection')):
+        return None
+    group=s.data['groups'].get(row.data.get('group'))
+    if not group:return None
+    if row.kind=='CAROUSEL':
+        cards=row.data.get('cards',[])
+        if not 0<=choice<len(cards) or choice in row.data.get('consumed_indexes',[]):return None
+        exact=cards[choice]
+        card=next((p for p in group['products'] if p.get('carousel_receipt')==row.id and p.get('carousel_index')==choice
+                   and p['provider_id']==row.provider_id and (p['product_id'],p['variant_id'])==(exact['product_id'],exact['variant_id'])),None)
+    else:
+        if choice!=0:return None
+        exact=row.data['selection']
+        card=next((p for p in group['products'] if p['provider_id']==row.provider_id and
+                   (p['product_id'],p['variant_id'])==(exact['product_id'],exact['variant_id'])),None)
+    return (group,card) if card and verified_card(db,c,run,card) else None
+
+
+def offer_old_product(db,c,run,s,incoming,row,choice):
+    if (not recovery_enabled() or not direct_enabled(s) or s.data['mode']!='BROWSE' or s.data.get('replace')
+            or run.status!='WAITING' or row.data.get('group')==s.data.get('current_group')
+            or incoming.response_kind!='question_reply' or incoming.reply_to_whatsapp_message_id!=row.provider_id
+            or not valid_time(row,incoming) or not permitted(db,run,s)):return False
+    active=db.get(Send,s.data.get('active')) if s.data.get('active') else None
+    if (not active or active.kind not in {'NAV','PRODUCT_CHOICES','AFTER_ADD','CART'}
+            or active.state!='SENT' or active.consumed_at or active.version!=s.version
+            or s.data.get('sequence',0)>=480):return False
+    found=old_product(db,c,run,s,row,choice)
+    if not found:return False
+    group,card=found
+    # Retain the current menu to reissue on decline; never mutate the cart
+    # until the customer explicitly selects Yes on this new receipt.
+    previous={'kind':active.kind,'data':{k:deepcopy(v) for k,v in active.data.items()
+                                        if k not in {'body','rows','hide_select'}}}
+    active.consumed_at=datetime.utcnow();d=deepcopy(s.data);d['active']=None;touch(s,d)
+    prompt(db,run,s,'RECOVER_PRODUCT',{'receipt':row.id,'choice':choice,'product':deepcopy(card),'previous':previous})
+    run.version+=1;run.updated_at=datetime.utcnow()
+    audit(db,run,'OLDER_PRODUCT_CONFIRMATION',inbound_id=incoming.id)
+    return True
+
+
+def receive_recovery_product(db,c,run,s,row,action):
+    if action=='no' or not recovery_enabled() or not direct_enabled(s):
+        previous=row.data['previous'];prompt(db,run,s,previous['kind'],previous['data']);return
+    require(action=='yes','Confirm the older bicycle selection')
+    source=db.get(Send,row.data['receipt']);choice=row.data['choice']
+    found=old_product(db,c,run,s,source,choice)
+    require(found is not None,'Older bicycle requires review')
+    group,card=found
+    require((card['product_id'],card['variant_id'])==(row.data['product']['product_id'],row.data['product']['variant_id']),
+            'Older bicycle changed')
+    d=deepcopy(s.data);d['preferences']=deepcopy(group['preferences']);d['size_filter']=group.get('size_filter')
+    d['current_group']=source.data['group'];touch(s,d);run.step=group['step']
+    if source.kind=='CAROUSEL':
+        source.data={**source.data,'consumed_indexes':[*source.data.get('consumed_indexes',[]),choice]}
+    else:source.consumed_at=datetime.utcnow()
+    select_product(db,c,run,s,row,group,card,direct=True)
+
+
 def receive_product(db,c,run,s,incoming,row,choice):
     """Only a delivered exact card in the current group can start selection."""
+    if offer_old_product(db,c,run,s,incoming,row,choice):return True
     if (not direct_enabled(s) or row.run_id!=run.id or row.state!='SENT'
             or row.consumed_at or not row.data.get('direct_selection')
             or s.data['mode']!='BROWSE' or row.data.get('group')!=s.data.get('current_group')
             or incoming.response_kind!='question_reply'
             or incoming.reply_to_whatsapp_message_id!=row.provider_id or not valid_time(row,incoming)
             or not permitted(db,run,s)):
-        return True
+        queue_recovery_notice(db,c,run,s,incoming);return True
     group=s.data['groups'][s.data['current_group']]
     carousel=row.kind=='CAROUSEL'
     if carousel:
         cards=row.data.get('cards',[])
-        if not 0<=choice<len(cards) or choice in row.data.get('consumed_indexes',[]):return True
+        if not 0<=choice<len(cards) or choice in row.data.get('consumed_indexes',[]):
+            queue_recovery_notice(db,c,run,s,incoming);return True
         exact=cards[choice]
         retained=next((p for p in group['products'] if p.get('carousel_receipt')==row.id
             and p.get('carousel_index')==choice and p['provider_id']==row.provider_id
@@ -543,7 +654,8 @@ def receive_product(db,c,run,s,incoming,row,choice):
         retained=next((p for p in group['products'] if p['provider_id']==row.provider_id
             and p['product_id']==row.data['selection']['product_id']
             and p['variant_id']==row.data['selection']['variant_id']),None)
-    if not retained:return True
+    if not retained:
+        queue_recovery_notice(db,c,run,s,incoming);return True
     if run.status in {'QUEUED','SENDING'}:
         # Customers can tap the first card before the remaining recommendations
         # arrive. Retain one exact receipt until the same batch's NAV is ready.
@@ -555,7 +667,7 @@ def receive_product(db,c,run,s,incoming,row,choice):
     active=db.get(Send,s.data.get('active')) if s.data.get('active') else None
     if (run.status!='WAITING' or not active or active.kind not in {'NAV','PRODUCT_CHOICES','AFTER_ADD'}
             or active.state!='SENT' or active.consumed_at or active.version!=s.version):
-        return True
+        queue_recovery_notice(db,c,run,s,incoming);return True
     if s.data.get('sequence',0)>=480:
         d=deepcopy(s.data);d['halted']=True;touch(s,d);run.status='PAUSED';audit(db,run,'SESSION_LIMIT');return True
     if carousel:
@@ -578,7 +690,9 @@ def receive(db,c,run,incoming,button):
     if not marked(run):return False
     s=get(db,run)
     if s and s.data['mode']!='FROZEN' and not permitted(db,run,s):return True
-    if button.startswith('ppq:'):return correction(db,c,run,incoming,button)
+    if button.startswith('ppq:'):
+        if correction(db,c,run,incoming,button):return True
+        return queue_recovery_notice(db,c,run,s,incoming)
     if not button.startswith('ppb:'):return False
     s=get(db,run)
     if not s:return True
@@ -588,7 +702,8 @@ def receive(db,c,run,incoming,button):
     except ValueError:return True
     row=db.get(Send,parts[1])
     if row and row.kind in {'PRODUCT','CAROUSEL'}:return receive_product(db,c,run,s,incoming,row,choice)
-    if not row or row.run_id!=run.id or row.state!='SENT' or row.consumed_at or row.id!=s.data.get('active') or row.version!=s.version:return True
+    if not row or row.run_id!=run.id or row.state!='SENT' or row.consumed_at or row.id!=s.data.get('active') or row.version!=s.version:
+        queue_recovery_notice(db,c,run,s,incoming);return True
     if s.data['mode']=='FROZEN' or run.status=='SENDING' or not permitted(db,run,s):return True
     if incoming.response_kind!='question_list' or incoming.reply_to_whatsapp_message_id!=row.provider_id or not valid_time(row,incoming):return True
     rows=row.data.get('rows',[])
@@ -610,6 +725,8 @@ def receive(db,c,run,incoming,button):
                 audit(db,run,'ASSISTANCE_REQUESTED',inbound_id=incoming.id)
                 from bicycle_flow_reliability import notify
                 notify(db,run,{'sequence':s.data['sequence']},incoming)
+        elif row.kind=='RECOVER_PRODUCT':
+            receive_recovery_product(db,c,run,s,row,action)
         elif row.kind=='LANGUAGE':
             require(action in WORDS,'Invalid language');d=deepcopy(s.data);d['language']=action;d['language_explicit']=True;touch(s,d);prompt(db,run,s,'NAV')
         elif row.kind in {'AGE','GENDER'}:
@@ -715,6 +832,40 @@ def prune_failed_cards(db,c,run,s):
         audit(db,run,'CARDS_REMOVED',count=len(group['products'])-len(eligible))
 
 
+def dispatch_recovery_notice(sessions,rid):
+    """A claimed guidance message cannot replay or block the current order."""
+    import customer_questions as q
+    from quick_message_service import require_reply_window
+    from whatsapp_service import send_whatsapp_text
+    with sessions() as db:
+        q.write_transaction(db);control=q.config(db,True,optional=True)
+        row=db.get(Send,rid);run=db.execute(select(Run).where(Run.id==row.run_id).with_for_update()).scalar_one()
+        s=get(db,run);c=db.get(Conversation,run.conversation_id,populate_existing=True)
+        if row.state!='SENDING':return True
+        if (not control or not control.enabled or not recovery_enabled() or not s
+                or run.status!='WAITING' or s.data['mode']=='FROZEN'
+                or run.provider_id!=row.data['anchor'] or run.version!=row.data['run_version']
+                or not permitted(db,run,s)):
+            row.state='CANCELLED';db.commit();return True
+        try:require_reply_window(db,c)
+        except HTTPException:
+            row.state='CANCELLED';db.commit();return True
+        try:
+            provider=send_whatsapp_text(c.phone_number,row.data['body'],return_message_id=True,
+                                         reply_to_message_id=row.data.get('inbound_provider'))
+            require(isinstance(provider,str) and 0<len(provider)<=255,'Notice delivery uncertain')
+            row.provider_id=provider;row.state='SENT';row.sent_at=datetime.utcnow()
+            db.add(Message(phone_number=c.phone_number,direction='outbound',message_text=row.data['body'],
+                whatsapp_message_id=provider,response_kind='question_recovery',send_status='sent',analytics_actor_kind='automatic'))
+            db.commit()
+        except Exception:
+            db.rollback();q.write_transaction(db);q.config(db,True,optional=True)
+            row=db.get(Send,rid)
+            if row.state=='SENDING':
+                row.state='UNCERTAIN';row.data={**row.data,'failure':{'stage':'PROMPT','reason':'PROMPT_UNCERTAIN'}};db.commit()
+        return True
+
+
 def dispatch_one(sessions):
     if not any(flags().values()):return False
     import customer_questions as q
@@ -724,12 +875,16 @@ def dispatch_one(sessions):
         if not control or not control.enabled:return False
         candidate=db.query(Send).filter_by(state='QUEUED').order_by(Send.created_at,Send.sequence).first()
         if not candidate:return False
-        pending=select(Send.run_id).where(Send.state.in_(['QUEUED','SENDING']))
+        pending=select(Send.run_id).where(Send.kind!=RECOVERY_NOTICE,Send.state.in_(['QUEUED','SENDING']))
         # Existing delivery/payment and unrelated question work take precedence
         # over another browsing card, without duplicating its queued controls.
         if db.execute(select(Run.id).where(Run.status=='QUEUED',Run.id.notin_(pending)).limit(1)).first():return False
         run=db.execute(select(Run).where(Run.id==candidate.run_id).with_for_update()).scalar_one()
         s=get(db,run)
+        if candidate.kind==RECOVERY_NOTICE:
+            notice=db.execute(select(Send).where(Send.id==candidate.id,Send.state=='QUEUED').with_for_update()).scalar_one_or_none()
+            if not notice:return False
+            rid=notice.id;notice.state='SENDING';db.commit();return dispatch_recovery_notice(sessions,rid)
         if run.status=='SENDING':return False
         if not permitted(db,run,s):
             db.query(Send).filter_by(run_id=run.id,state='QUEUED').update({'state':'CANCELLED'},synchronize_session=False);db.commit();return True

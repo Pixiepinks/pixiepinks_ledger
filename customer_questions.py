@@ -287,9 +287,9 @@ def dispatch_one(sessions):
         control=config(db,True)
         if not control.enabled:return False
         queued=select(Run).where(Run.status=='QUEUED')
-        from bicycle_shopping import flags as shopping_flags,Send as ShoppingSend
+        from bicycle_shopping import flags as shopping_flags,Send as ShoppingSend,RECOVERY_NOTICE
         if any(shopping_flags().values()):
-            pending=select(ShoppingSend.run_id).where(ShoppingSend.state.in_(['QUEUED','SENDING']))
+            pending=select(ShoppingSend.run_id).where(ShoppingSend.kind!=RECOVERY_NOTICE,ShoppingSend.state.in_(['QUEUED','SENDING']))
             queued=queued.where(Run.id.notin_(pending))
         run=db.execute(queued.order_by(Run.id).limit(1).with_for_update(skip_locked=True)).scalar_one_or_none()
         if not run:return False

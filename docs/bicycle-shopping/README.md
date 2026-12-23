@@ -158,3 +158,28 @@ The fresh navigation menu following an accepted, fully selectable multi-card
 carousel no longer repeats the Select bicycle row. Single images, old groups
 opened from Previous bicycles, consumed cards and non-selectable recommendations
 retain the existing list fallback. Existing delivered messages are not edited.
+
+### Optional smart reply recovery
+
+Enable `BICYCLE_FLOW_SMART_REPLY_RECOVERY_ENABLED=true` in the main CRM service.
+Defaults off; applies to enrolled bicycle shopping sessions, including active
+sessions. No migration.
+
+* A signed, still-unconsumed individual bicycle or carousel card from an older
+  group in the same shopping run prompts the customer to confirm or decline.
+  Confirm revalidates the exact product, variant, price, stock and delivery
+  history before using the old group's age/size preferences and continuing
+  to greasing. Decline restores the current menu. The cart remains intact.
+* Old age/gender preference replies with genuine retained receipts continue
+  through existing answer-correction logic.
+* Other verified older button/list replies (including greasing, quantities,
+  navigation and checkout/payment-screen choices during an active WAITING
+  step) receive localized guidance to use the latest question. They do not
+  reapply the old answer. One guidance message per active question prevents
+  spam. The notice does not invalidate the current question. If the customer
+  moves forward before the notice sends, it is cancelled.
+* Stopped, staff-owned, uncertain, frozen/finished or window-closed flows
+  never resume from an old response. Checkout confirmation, payment and
+  issued invoices are never replayed. No action is taken on unknown/forged
+  context, and an uncertain guidance send is not retried.
+* The feature does not change unrelated non-bicycle flows.
