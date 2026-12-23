@@ -21,6 +21,7 @@ def shopper(paying,monkeypatch,request):
     chosen=getattr(request,'param',{})
     for key,flag in shop.FLAGS.items():monkeypatch.setattr(settings,flag,chosen.get(key,True))
     monkeypatch.setattr(settings,'BICYCLE_FLOW_DIRECT_SELECTION_ENABLED',chosen.get('direct',False))
+    monkeypatch.setattr(settings,'BICYCLE_FLOW_CAROUSEL_ENABLED',chosen.get('carousel',False))
     for flag in ['BICYCLE_FLOW_RECIPIENT_SEPARATION_ENABLED','BICYCLE_FLOW_VALIDATION_ENABLED','BICYCLE_FLOW_FIELD_EDIT_ENABLED','BICYCLE_FLOW_SMART_CONTACT_ENABLED']:monkeypatch.setattr(settings,flag,True)
     service=deepcopy(c[0][2]['steps'][0]['service']);leaves=[]
     for gender in ['boy','girl']:

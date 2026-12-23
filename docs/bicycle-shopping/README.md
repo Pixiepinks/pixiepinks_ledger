@@ -114,3 +114,33 @@ Rollback: set the new flag to false. No database migration is needed.
 Existing sessions remain usable through the list; previously issued card
 buttons won't make selections while disabled. Do not re-send uncertain
 provider outcomes.
+
+## Optional swipeable media carousel
+
+Meta's [interactive media carousel API](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/interactive-media-carousel-messages/)
+supports 2–10 image cards in one service-window message. The customer can
+swipe horizontally and tap Select bicycle. Unlike a native catalog cart,
+this keeps the existing CRM selection, greasing, quote, cart and checkout.
+
+Activation (main CRM service only):
+
+```env
+BICYCLE_FLOW_DIRECT_SELECTION_ENABLED=true
+BICYCLE_FLOW_CAROUSEL_ENABLED=true
+```
+
+Applies to all new eligible cart sessions. The carousel quick-reply payload
+follows Meta's official example; live provider acceptance and rendering have
+not been independently verified. Set CAROUSEL_ENABLED=false to roll back
+to ordinary selectable cards.
+
+Invalid or unavailable products are skipped before sending; if just one
+survives, send a normal selectable image instead. Two or more valid bikes
+send as one carousel, with one actual provider message receipt and exact card
+indexes. A signed selection binds to that receipt, conversation, group, index
+and retained Shopify variant. No double-add by repeated taps. Same carousel
+can select different cards sequentially. Fallback list, navigation and pricing
+checks remain available. Each carousel is a single history message with the
+full product detail links in CRM; exact image and variant snapshots are retained.
+A provider rejection pauses for staff; an uncertain outcome is never replayed
+as individual messages. No migration or change to production settings required.
