@@ -317,6 +317,7 @@ def options(s,kind,data):
     if kind=='LINE':return data['line']['title'][:200],[('quantity',w[12]),('grease',w[15]),('remove',w[13]),('replace',w[14]),('back',w[18])]
     if kind=='QUANTITY':return w[12],[(str(i),str(i)) for i in range(1,6)]
     if kind=='AFTER_ADD':return w[19],[('another',w[11]),('cart',w[4]),('checkout',w[5])]
+    if kind=='STAFF_CART_SUMMARY':return data['body'],data['rows']
     if kind=='RECOVER_PRODUCT':
         card=data['product']
         text={'en':'Would you like to select this bicycle from your earlier recommendations?',
@@ -744,6 +745,14 @@ def receive(db,c,run,incoming,button):
                 audit(db,run,'ASSISTANCE_REQUESTED',inbound_id=incoming.id)
                 from bicycle_flow_reliability import notify
                 notify(db,run,{'sequence':s.data['sequence']},incoming)
+        elif row.kind=='STAFF_CART_SUMMARY':
+            if action=='checkout':checkout(db,run,s)
+            elif action=='change':prompt(db,run,s,'CART')
+            elif action=='help':
+                d=deepcopy(s.data);d['halted']=True;touch(s,d);run.status='PAUSED'
+                audit(db,run,'ASSISTANCE_REQUESTED',inbound_id=incoming.id)
+                from bicycle_flow_reliability import notify
+                notify(db,run,{'sequence':s.data['sequence']},incoming)
         elif row.kind=='RECOVER_PRODUCT':
             receive_recovery_product(db,c,run,s,row,action)
         elif row.kind=='LANGUAGE':
@@ -924,7 +933,10 @@ def dispatch_one(sessions):
                     enqueue(db,run,s,'PRODUCT',{'group':row.data['group'],'selection':selection})
                 enqueue(db,run,s,'NAV',{'group':row.data['group']});db.commit();return True
             if row.kind=='NAV':row.data={**row.data,'hide_select':fresh_carousel_selectable(db,c,run,s,row.data)}
-            if row.kind not in {'PRODUCT','CAROUSEL','SUMMARY'}:
+            if row.kind in {'CART_SUMMARY_PHOTO','STAFF_CART_SUMMARY'}:
+                from bicycle_live_cart import guard
+                require(guard(db,c,s,run,row),'The staff cart summary changed or was disabled')
+            if row.kind not in {'PRODUCT','CAROUSEL','SUMMARY','CART_SUMMARY_PHOTO'}:
                 body,rows=options(s,row.kind,row.data);require(rows and len(rows)<=10,'No valid shopping controls available')
                 require(len(body)<=1024,'Interactive shopping summary exceeds WhatsApp limit')
                 row.data={**row.data,'body':body,'rows':rows}
@@ -943,7 +955,28 @@ def dispatch_one(sessions):
         attempted=False;stage='GUARD'
         try:
             require_reply_window(db,c)
-            if row.kind=='PRODUCT':
+            if row.kind in {'CART_SUMMARY_PHOTO','STAFF_CART_SUMMARY'}:
+                from bicycle_live_cart import guard
+                require(guard(db,c,s,run,row),'The staff cart summary changed or was disabled')
+            if row.kind=='CART_SUMMARY_PHOTO':
+                from whatsapp_service import send_whatsapp_image,send_whatsapp_text
+                stage='PROVIDER';attempted=True
+                if row.data.get('image'):
+                    result=send_whatsapp_image(c.phone_number,row.data['image'],row.data['body'],return_outcome=True,return_reason=True)
+                    status,provider=result[:2]
+                    reason=result[2] if len(result)==3 and result[2] in FAILURE_REASONS else ('PROVIDER_REJECTED_OR_BLOCKED' if status=='FAILED' else 'TRANSPORT_UNCERTAIN')
+                    if status=='FAILED':raise DispatchFailure('PROVIDER',reason)
+                    if status!='SENT':raise DispatchFailure('PROVIDER',reason,'UNCERTAIN')
+                else:provider=send_whatsapp_text(c.phone_number,row.data['body'],return_message_id=True)
+                require(isinstance(provider,str) and 0<len(provider)<=255,'Cart summary delivery uncertain')
+                stage='HISTORY';card=row.data['card']
+                db.add(Message(phone_number=c.phone_number,direction='outbound',message_text=row.data['body'],
+                    whatsapp_message_id=provider,response_kind='staff_cart_photo',send_status='sent',
+                    sent_by=row.data['staff_name'],analytics_actor_kind='staff',analytics_actor_id=row.data['staff_id'],
+                    product_title=card['title'],variant_title=card['variant'],product_price=Decimal(card['price']),
+                    product_currency='LKR',product_image_url=card['image'],product_url=card['url']))
+                run.status='QUEUED'
+            elif row.kind=='PRODUCT':
                 from whatsapp_service import send_whatsapp_image
                 stage='CATALOGUE'
                 product,body,retained,card=product_preflight(row.data['selection'])
@@ -1016,7 +1049,9 @@ def dispatch_one(sessions):
                 # The active receipt captures the final version after batch
                 # creation; subsequent cart/preference changes invalidate it.
                 row.version=s.version;run.provider_id=provider;run.status='WAITING'
-                db.add(Message(phone_number=c.phone_number,direction='outbound',message_text=row.data['body'],whatsapp_message_id=provider,response_kind='customer_question',send_status='sent',analytics_actor_kind='automatic'))
+                db.add(Message(phone_number=c.phone_number,direction='outbound',message_text=row.data['body'],whatsapp_message_id=provider,response_kind='customer_question',send_status='sent',analytics_actor_kind='staff' if row.kind=='STAFF_CART_SUMMARY' else 'automatic',analytics_actor_id=row.data.get('staff_id') if row.kind=='STAFF_CART_SUMMARY' else None,sent_by=row.data.get('staff_name') if row.kind=='STAFF_CART_SUMMARY' else None))
+            if row.kind=='STAFF_CART_SUMMARY':
+                q.audit(db,run,'SENT',row.data['staff_name'],provider_id=provider,options=[label[:24] for _,label in row.data['rows']])
             row.provider_id=provider;row.state='SENT';row.sent_at=datetime.utcnow();run.version+=1;run.updated_at=datetime.utcnow();c.last_message_at=run.updated_at
             apply_deferred(db,c,run,s)
             db.commit()
