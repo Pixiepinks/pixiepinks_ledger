@@ -475,9 +475,15 @@ def select_product(db,c,run,s,row,group,retained,*,direct=False,line_id=None):
     require(verified_card(db,c,run,retained),'Selected card history requires review')
     product=catalogue(retained);age,gender,size=dimensions(s,product,run)
     if direct:require(Decimal(str(product['price']))==Decimal(retained['price']),'Bicycle price changed; review with staff')
-    fee=run.definition['steps'][group['step']]['service']['charge']
+    service=run.definition['steps'][group['step']]['service'];fee=service['charge']
     pending={**retained,'id':line_id or row.id,'age':age,'gender':gender,'size':size,'quantity':1,'price':f"{Decimal(str(product['price'])):.2f}",'service_unit_charge':fee,'image':product['image']}
-    if s.data['flags']['cart']:prompt(db,run,s,'GREASE',{'pending':pending})
+    if s.data['flags']['cart']:
+        # Pin the explanation from the exact selected product group's saved
+        # configuration, including historical carousel selections. Queue a unique
+        # receipt per selection, before the paid-service Yes/No buttons.
+        require(type(service.get('voice_id')) is int and type(service.get('revision')) is int,'Service recording requires review')
+        voice=enqueue(db,run,s,'GREASE_VOICE',{'voice_id':service['voice_id'],'revision':service['revision'],'line_id':pending['id']})
+        prompt(db,run,s,'GREASE',{'pending':pending,'voice_receipt':voice.id})
     else:
         selected={**pending,'currency':'LKR'}
         source=deepcopy(run.definition['steps'][run.step]);require(len(run.definition['steps'])<100,'Checkout revision limit reached')
@@ -894,6 +900,19 @@ def dispatch_recovery_notice(sessions,rid):
         return True
 
 
+def grease_voice_confirmed(db,run,c,row):
+    # Prompts queued before this release (and editing an existing cart line)
+    # retain their behavior; never send unsolicited audio retroactively.
+    ref=row.data.get('voice_receipt')
+    if not ref:return True
+    voice=db.get(Send,ref)
+    if (not voice or voice.run_id!=run.id or voice.kind!='GREASE_VOICE' or voice.state!='SENT'
+            or voice.data.get('line_id')!=row.data['pending']['id'] or not voice.provider_id):return False
+    message=db.query(Message).filter_by(phone_number=c.phone_number,whatsapp_message_id=voice.provider_id,
+        direction='outbound',response_kind='question_voice').one_or_none()
+    return message is not None and message.send_status!='failed'
+
+
 def dispatch_one(sessions):
     if not any(flags().values()):return False
     import customer_questions as q
@@ -936,7 +955,7 @@ def dispatch_one(sessions):
             if row.kind in {'CART_SUMMARY_PHOTO','STAFF_CART_SUMMARY'}:
                 from bicycle_live_cart import guard
                 require(guard(db,c,s,run,row),'The staff cart summary changed or was disabled')
-            if row.kind not in {'PRODUCT','CAROUSEL','SUMMARY','CART_SUMMARY_PHOTO'}:
+            if row.kind not in {'PRODUCT','CAROUSEL','SUMMARY','CART_SUMMARY_PHOTO','GREASE_VOICE'}:
                 body,rows=options(s,row.kind,row.data);require(rows and len(rows)<=10,'No valid shopping controls available')
                 require(len(body)<=1024,'Interactive shopping summary exceeds WhatsApp limit')
                 row.data={**row.data,'body':body,'rows':rows}
@@ -958,7 +977,25 @@ def dispatch_one(sessions):
             if row.kind in {'CART_SUMMARY_PHOTO','STAFF_CART_SUMMARY'}:
                 from bicycle_live_cart import guard
                 require(guard(db,c,s,run,row),'The staff cart summary changed or was disabled')
-            if row.kind=='CART_SUMMARY_PHOTO':
+            if row.kind=='GREASE':require(grease_voice_confirmed(db,run,c,row),'Greasing explanation was not sent successfully')
+            if row.kind=='GREASE_VOICE':
+                import question_greasing_service as greasing
+                voice,raw,duration,variant,snapshot=greasing.prepare_explanation(db,row.data)
+                media=greasing.upload_whatsapp_audio(raw)
+                if not isinstance(media,str) or not media.strip():raise DispatchFailure('PROVIDER','PROVIDER_REJECTED_OR_BLOCKED')
+                db.refresh(c);require_reply_window(db,c);require(permitted(db,run,s),'Flow no longer available')
+                stage='PROVIDER';attempted=True
+                status,provider=greasing.send_whatsapp_audio(c.phone_number,media,voice=not variant,return_outcome=True)
+                if status=='FAILED':raise DispatchFailure('PROVIDER','PROVIDER_REJECTED_OR_BLOCKED')
+                if status!='SENT' or not isinstance(provider,str) or not 0<len(provider)<=255:
+                    raise DispatchFailure('PROVIDER','TRANSPORT_UNCERTAIN' if status!='SENT' else 'MISSING_PROVIDER_ID','UNCERTAIN')
+                stage='HISTORY';row.data={**row.data,'audio_snapshot':snapshot}
+                db.add(Message(phone_number=c.phone_number,direction='outbound',message_text=f'{voice.title}\n{voice.transcript}',
+                    whatsapp_message_id=provider,response_kind='question_voice',send_status='sent',analytics_actor_kind='automatic',
+                    _archive_bytes=raw,media_id=media,media_mime_type='audio/ogg',media_duration_seconds=duration))
+                q.audit(db,run,'SERVICE_VOICE_SENT','System',voice_id=voice.id,revision=voice.revision,provider_id=provider)
+                run.status='QUEUED'
+            elif row.kind=='CART_SUMMARY_PHOTO':
                 from whatsapp_service import send_whatsapp_image,send_whatsapp_text
                 stage='PROVIDER';attempted=True
                 if row.data.get('image'):

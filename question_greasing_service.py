@@ -78,17 +78,22 @@ def send_claimed(db,run,conversation,item):
     else:send_question(db,run,conversation,item)
 
 
+def prepare_explanation(db,config):
+    """Read the exact pinned Saved Voice, preserve its staff encoding and snapshot."""
+    voice=recording(db,config,True)
+    raw=library.read_audio(voice);duration=voice.duration_seconds;variant=ffmpeg_encoder_enabled()
+    if variant:raw,duration=normalize_voice_audio(raw)
+    snapshot={'storage_name':library.write_audio(raw),'sha256':hashlib.sha256(raw).hexdigest(),'size_bytes':len(raw),
+        'voice_id':voice.id,'revision':voice.revision,'title':voice.title,'duration':duration,'staff_variant_c':variant}
+    return voice,raw,duration,variant,snapshot
+
+
 def send_explanation(db,run,conversation,item,*,config=None,source='question_voice',event='SERVICE_VOICE_SENT'):
     from customer_questions import audit
     from quick_message_service import require_reply_window
     config=config if config is not None else run.definition['steps'][run.step]['service']
     try:
-        voice=recording(db,config,True)
-        raw=library.read_audio(voice);duration=voice.duration_seconds;variant=ffmpeg_encoder_enabled()
-        # Identical existing staff Saved Voice profile/flag; never prepare or mutate the library item.
-        if variant:raw,duration=normalize_voice_audio(raw)
-        snapshot={'storage_name':library.write_audio(raw),'sha256':hashlib.sha256(raw).hexdigest(),'size_bytes':len(raw),
-            'voice_id':voice.id,'revision':voice.revision,'title':voice.title,'duration':duration,'staff_variant_c':variant}
+        voice,raw,duration,variant,snapshot=prepare_explanation(db,config)
         item.audio_snapshot=snapshot
         media=upload_whatsapp_audio(raw)
         if not isinstance(media,str) or not media.strip():fail(db,run,item,'Saved Voice upload failed. No later step was sent.');return
@@ -148,7 +153,14 @@ def receive(db,run,incoming,choice):
 def playback(db,conversation_id,provider):
     from models import CustomerQuestionRun as Run
     item=db.query(Item).join(Run,Run.id==Item.run_id).filter(Run.conversation_id==conversation_id,Item.position.in_([-2,-200,-300]),Item.provider_id==provider,Item.status=='SENT').one_or_none()
-    if item is None or not item.audio_snapshot:raise HTTPException(404,'Service voice snapshot is unavailable')
-    snap=item.audio_snapshot;raw=library._read_file(snap['storage_name'])
+    snap=item.audio_snapshot if item else None
+    if not snap:
+        from bicycle_shopping_models import BicycleShoppingMessage as ShoppingSend
+        receipt=db.query(ShoppingSend).join(Run,Run.id==ShoppingSend.run_id).filter(
+            Run.conversation_id==conversation_id,ShoppingSend.kind=='GREASE_VOICE',
+            ShoppingSend.provider_id==provider,ShoppingSend.state=='SENT').one_or_none()
+        snap=receipt.data.get('audio_snapshot') if receipt else None
+    if not snap:raise HTTPException(404,'Service voice snapshot is unavailable')
+    raw=library._read_file(snap['storage_name'])
     if len(raw)!=snap['size_bytes'] or hashlib.sha256(raw).hexdigest()!=snap['sha256']:raise HTTPException(409,'Sent audio snapshot failed integrity validation')
     return raw
