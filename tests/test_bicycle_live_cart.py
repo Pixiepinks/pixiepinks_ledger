@@ -165,7 +165,18 @@ def test_browser_cart_preview_and_explicit_confirmation(shopper,monkeypatch):
         api.expect(panel.locator('#live-cart-state')).to_have_text('Checkout pending')
         api.expect(panel.locator('#live-cart-items .live-cart-line')).to_have_count(2)
         api.expect(panel.locator('#live-cart-total')).to_contain_text('91,800.00')
-        panel.get_by_role('button',name='Send Cart Summary').click()
+        # Accessibility regression: button was clickable but white on white
+        # because the existing .details-panel button rule reset its styles.
+        primary=panel.get_by_role('button',name='Send Cart Summary')
+        api.expect(primary).to_be_visible();api.expect(primary).to_be_enabled()
+        colors=primary.evaluate("el=>{const s=getComputedStyle(el);return [s.color,s.backgroundColor,s.borderTopWidth,s.borderTopStyle]}")
+        assert colors==['rgb(255, 255, 255)','rgb(183, 25, 94)','1px','solid']
+        for label in ['View Cart','Request Staff Assistance']:
+            secondary=panel.get_by_role('button',name=label)
+            api.expect(secondary).to_be_visible()
+            assert secondary.evaluate("el=>getComputedStyle(el).borderTopStyle")=='solid'
+        page.screenshot(path='/tmp/live-cart-buttons-visible.png')
+        primary.click()
         dialog=page.locator('#live-cart-dialog');api.expect(dialog).to_be_visible()
         api.expect(dialog.locator('.live-cart-message-preview')).to_have_count(2)
         api.expect(dialog.locator('.live-cart-option-preview')).to_have_count(3)
@@ -174,6 +185,8 @@ def test_browser_cart_preview_and_explicit_confirmation(shopper,monkeypatch):
         dialog.get_by_role('button',name='Confirm and send').click()
         api.expect(dialog.locator('#live-cart-dialog-feedback')).to_contain_text('Summary queued.')
         assert len(posts)==1 and len(v.cards)==before
+        api.expect(primary).to_be_disabled()
+        assert primary.evaluate("el=>{const s=getComputedStyle(el);return [s.color,s.backgroundColor]}")==['rgb(89, 101, 121)','rgb(242, 244, 247)']
         page.screenshot(path='/tmp/live-cart-preview.png')
         browser.close()
     assert v.state().run.status=='QUEUED'
