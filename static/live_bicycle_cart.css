@@ -1,6 +1,12 @@
 #live-bicycle-cart h3{color:#9d174d}
-#live-bicycle-cart .live-cart-actions button{display:block;font-size:11px;width:100%;margin:5px 0;min-height:32px}
-#live-bicycle-cart .live-cart-actions button:disabled{opacity:.5;cursor:not-allowed}
+/* The inbox details panel resets button backgrounds/borders; restore these
+   styles locally so the primary white label is not drawn on white. */
+#live-bicycle-cart .live-cart-actions button{display:block;font-size:12px;font-weight:650;width:100%;margin:6px 0;min-height:36px;padding:8px 10px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;color:#344054;cursor:pointer;text-align:center}
+#live-bicycle-cart .live-cart-actions button:not(:disabled):hover{background:#f9fafb;border-color:#98a2b3}
+#live-bicycle-cart .live-cart-actions button.btn-primary{background:#b7195e;border-color:#b7195e;color:#fff}
+#live-bicycle-cart .live-cart-actions button.btn-primary:not(:disabled):hover{background:#97184f;border-color:#97184f;color:#fff}
+#live-bicycle-cart .live-cart-actions button:focus-visible{outline:2px solid #9d174d;outline-offset:2px}
+#live-bicycle-cart .live-cart-actions button:disabled{opacity:1;background:#f2f4f7;border-color:#d0d5dd;color:#596579;cursor:not-allowed}
 #live-cart-state{display:inline-block;padding:4px 8px;background:#fff3cd;color:#7a4b00;border:1px solid #f6d88c;border-radius:6px;font-size:11px;font-weight:700}
 #live-cart-state[data-state=ORDER_CONFIRMED],#live-cart-state[data-state=COMPLETE]{background:#dcfce7;color:#166534;border-color:#bbf7d0}
 #live-cart-state[data-state=PAUSED],#live-cart-state[data-state=UNCERTAIN],#live-cart-state[data-state=REVIEW_REQUIRED]{background:#fee2e2;color:#991b1b;border-color:#fecaca}
