@@ -219,3 +219,32 @@ older replies that predate this record, exact historical accepted events
 can be matched only if the carousel's consumed indexes and the accepted
 replies quoting that same carousel correspond one-to-one in order. An
 ambiguous reply stays generic rather than displaying the wrong product.
+
+### Live Customer Cart in the CRM
+
+The conversation's Customer & order panel includes the latest enrolled
+bicycle cart, separately identifies a selection waiting for a greasing
+choice, and shows quantities, original quoted prices, greasing totals,
+overall total, status and last update. This is a read-only projection, not a
+sales order. It refreshes with the conversation.
+
+For staff-controlled cart reminders, enable
+`BICYCLE_FLOW_STAFF_CART_SUMMARY_ENABLED=true` in the main CRM service.
+The conversation owner or administrator can preview the exact photo
+captions, total and three localized continuation choices. Confirming
+queues the snapshot through the existing durable shopping worker. Changed
+cart/question versions, closed WhatsApp windows, active edits or delivery
+checkout, staff access changes and disarmed features block sending.
+No automatic reminders, duplicate retry or live catalogue reprice occur.
+A failed/uncertain transport pauses the flow for staff review.
+
+The three customer options are Complete order, Change selections, and
+Staff assistance. Checkout uses the existing cart and existing stock,
+price, delivery and final confirmation safeguards. Change selections opens
+the cart for edits; staff assistance pauses the automatic flow and alerts
+staff. The CRM also has an explicitly confirmed internal staff-assistance
+action that preserves the cart and sends no customer message.
+
+No schema migration. The existing confirmed payment/order workflow remains
+unchanged. Existing sent summaries remain usable after disabling new staff
+summary sends; new sends require the flag and explicit preview confirmation.

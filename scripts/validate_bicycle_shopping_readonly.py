@@ -14,6 +14,7 @@ def report(db):
     out['direct_selection']={'enabled':bool(settings.BICYCLE_FLOW_DIRECT_SELECTION_ENABLED),'new_cart_sessions_only':True}
     out['carousel']={'enabled':bool(settings.BICYCLE_FLOW_CAROUSEL_ENABLED),'new_cart_sessions_only':True}
     out['smart_reply_recovery']={'enabled':bool(settings.BICYCLE_FLOW_SMART_REPLY_RECOVERY_ENABLED),'notice_only_during_active_checkout':True}
+    out['staff_cart_summary']={'enabled':bool(settings.BICYCLE_FLOW_STAFF_CART_SUMMARY_ENABLED),'explicit_staff_action_only':True}
     # Library definitions only: never expose question text, options or identities.
     flows=[]
     for flow in db.query(Flow).filter_by(archived=False).order_by(Flow.id):

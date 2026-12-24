@@ -436,7 +436,7 @@
       if (message.product.image?.startsWith("https://")) { const image = new Image(); image.loading = "lazy"; image.src = message.product.image; image.alt = message.product.title; bubble.append(image); }
       const copy = document.createElement("div"), title = document.createElement("strong"), variant = document.createElement("span"), price = document.createElement("span"), link = document.createElement("a"); copy.className = "product-copy"; const match=message.source==="question_product"?message.text?.match(/^(\d{1,2})\. /):null; const number=match&&message.text.startsWith(match[1]+". "+message.product.title+"\n")?match[1]:null; text(title, (number?number+". ":"")+message.product.title); text(variant, message.product.variant && message.product.variant !== "Default Title" ? message.product.variant : ""); text(price, money(message.product.price));
       if (message.product.url?.startsWith("https://")) { link.href = message.product.url; link.target = "_blank"; link.rel = "noopener noreferrer"; text(link, "View product ↗"); }
-      copy.append(title); if (variant.textContent) copy.append(variant); copy.append(price); if (link.href) copy.append(link); bubble.append(copy);
+      copy.append(title); if (variant.textContent) copy.append(variant); copy.append(price); if (link.href) copy.append(link); bubble.append(copy); if(message.source==="staff_cart_photo"){const details=document.createElement("p");details.className="cart-photo-caption";text(details,message.text);bubble.append(details);}
     } else if (message.message_type === "audio" && message.media_url) { bubble.classList.add("audio-bubble"); const label = document.createElement("span"), audio = document.createElement("audio"); text(label, `Voice message${message.duration_seconds ? ` · ${clock(message.duration_seconds)}` : ""}`); audio.controls = true; audio.preload = "none";
       const unavailable = document.createElement("small");
       unavailable.className = "history-unavailable";
@@ -515,7 +515,7 @@
       const manualHeader=document.getElementById('chat-manual-unread'),manualSignature=JSON.stringify([id,data.conversation.manual_unread]);
       if(manualHeader.dataset.signature!==manualSignature){manualHeader.dataset.signature=manualSignature;manualHeader.replaceChildren(window.CRMManualUnread.controls(data.conversation,()=>{manualHeader.dataset.signature='';loadList(true);openConversation(id,false);}));}
       window.CRMWorkActions?.buttons(document.getElementById('conversation-work-actions'),{id,name:data.conversation.customer_name,work:data.conversation.work,can_manage:data.conversation.can_manage},()=>{});
-      root.dispatchEvent(new CustomEvent("inbox-conversation-data", {detail: {id, conversation: data.conversation, customer_id:data.sales_order?.customer_id}}));
+      root.dispatchEvent(new CustomEvent("inbox-conversation-data", {detail: {id, conversation: data.conversation, customer_id:data.sales_order?.customer_id, live_bicycle_cart:data.live_bicycle_cart}}));
       text(document.getElementById("chat-name"), data.conversation.customer_name); text(document.getElementById("chat-phone"), data.conversation.phone_number); const modeBadge=document.getElementById("mode-badge");if(modeBadge.dataset.mode!==data.conversation.mode){modeBadge.dataset.mode=data.conversation.mode;modeBadge.replaceChildren(badge(data.conversation.mode,data.conversation.mode.toLowerCase()));}
       const action = document.getElementById("mode-action"); text(action, data.conversation.mode === "AI" ? "Take Over" : "Return to AI"); action.dataset.mode = data.conversation.mode; document.getElementById("payment-banner").hidden = !data.conversation.payment_required;
       reconcileMessages(withReplyHistory(data.messages)); timeline?.controls(); renderDetails(data);
@@ -523,6 +523,11 @@
     } catch (error) { if ([403,404].includes(error.status) && selected === id && generation === conversationGeneration) clearRevokedConversation(); else if (error.name !== "AbortError" && !messages.children.length) messages.innerHTML = '<div class="empty">Conversation not found or could not be loaded.</div>'; }
     finally { if (conversationController === controller) { conversationLoading = false; conversationMarkRead = false; conversationController = null; } }
   }
+  root.addEventListener("inbox-bicycle-cart-updated", event => {
+    if(selected!==event.detail.id)return;
+    conversationGeneration++;conversationController?.abort();conversationLoading=false;
+    openConversation(selected,false);
+  });
   root.addEventListener("inbox-lead-status-updated", event => {
     const id = event.detail.id; loadList(true);
     if (selected === id) {

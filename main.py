@@ -2623,7 +2623,8 @@ def whatsapp_conversation_detail(conversation_id: int, response: Response, limit
                      and "edit" in staff_access.sales_permissions(user,SALES_ORDER_PERMISSIONS) else None),
     }
     import conversation_work_service
-    return {"viewer_id":user.id,"conversation": {**_conversation_payload(db, conversation),"work":conversation_work_service.snapshots(db,[conversation])[conversation.id],
+    from bicycle_live_cart import snapshot as live_bicycle_cart
+    return {"live_bicycle_cart":live_bicycle_cart(db,conversation,user),"viewer_id":user.id,"conversation": {**_conversation_payload(db, conversation),"work":conversation_work_service.snapshots(db,[conversation])[conversation.id],
                              "phone_country": phone_country(conversation.phone_number)}, "messages": message_data,
                              **({"history": history} if flags["pagination"] or on_date is not None
                                 or (around_message_id is not None and any(flags.values())) else {}),
