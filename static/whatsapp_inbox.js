@@ -250,14 +250,25 @@
     if (!reply.available) { text(heading, "Reply to an earlier message"); text(copy, "Original message unavailable in CRM."); card.append(heading, copy); return card; }
     card.type = "button"; card.setAttribute("aria-label", `Jump to original message from ${reply.author}`);
     card.onclick = () => jumpToReply(reply.message_id);
-    text(heading, `Replying to ${reply.author}`);
-    const label = ({image: "Photo", sticker: "Sticker", video: "Video", audio: "Voice message", document: "Document", product: "Product", carousel: "Bicycle carousel"})[reply.type];
-    text(copy, [label, reply.text].filter(Boolean).join(" · ")); card.append(heading, copy);
+    const selectedBicycle = reply.type === "carousel_selection";
+    if (selectedBicycle) {
+      card.classList.add("selected-bicycle-quote");
+      card.setAttribute("aria-label", "Selected bicycle, jump to original carousel");
+      text(heading, `Customer selected bicycle ${reply.card_number}`);
+      copy.className = "selected-bicycle-name"; text(copy, reply.text);
+      const details = document.createElement("span"); details.className = "selected-bicycle-details";
+      text(details, [reply.variant && reply.variant !== "Default Title" ? reply.variant : "", money(reply.price)].filter(Boolean).join(" · "));
+      card.append(heading, copy, details);
+    } else {
+      text(heading, `Replying to ${reply.author}`);
+      const label = ({image: "Photo", sticker: "Sticker", video: "Video", audio: "Voice message", document: "Document", product: "Product", carousel: "Bicycle carousel"})[reply.type];
+      text(copy, [label, reply.text].filter(Boolean).join(" · ")); card.append(heading, copy);
+    }
     let safeProduct = false;
-    try { const url = new URL(reply.preview_url); safeProduct = reply.type === "product" && url.protocol === "https:" && url.host === "cdn.shopify.com" && !url.username && !url.password; } catch (_) {}
+    try { const url = new URL(reply.preview_url); safeProduct = (reply.type === "product" || selectedBicycle) && url.protocol === "https:" && (url.hostname === "cdn.shopify.com" || (selectedBicycle && url.hostname.endsWith(".myshopify.com"))) && !url.username && !url.password && !url.port; } catch (_) {}
     if (typeof reply.preview_url === "string" && (safeProduct || /^\/crm\/whatsapp\/api\/conversations\/\d+\/messages\/\d+\/attachments\/\d+\/media$/.test(reply.preview_url))) {
       card.classList.add("has-preview");
-      const image = new Image(); image.alt = reply.type === "product" ? "Quoted product" : "Quoted photo"; image.loading = "lazy"; image.decoding = "async"; image.referrerPolicy = "no-referrer";
+      const image = new Image(); image.alt = selectedBicycle ? reply.text : reply.type === "product" ? "Quoted product" : "Quoted photo"; image.loading = "lazy"; image.decoding = "async"; image.referrerPolicy = "no-referrer";
       image.onerror = () => { image.hidden = true; image.removeAttribute("src"); card.classList.remove("has-preview"); }; image.src = reply.preview_url; card.append(image);
     }
     return card;

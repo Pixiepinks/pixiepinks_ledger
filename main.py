@@ -2551,6 +2551,8 @@ def whatsapp_conversation_detail(conversation_id: int, response: Response, limit
             SalesOrder.updated_at.desc(), SalesOrder.id.desc()
         ).first()
     replies_by_message = reply_previews(db, conversation, messages)
+    from whatsapp_carousel_selection import selected_carousel_replies
+    replies_by_message.update(selected_carousel_replies(db, conversation, messages))
     buttons_by_provider = interactive_previews(db, conversation, messages)
     from whatsapp_carousel_preview import carousel_previews
     carousels = carousel_previews(db, conversation, messages)

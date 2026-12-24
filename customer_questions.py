@@ -201,6 +201,8 @@ def inbound(db,c,message,button_id):
     control=config(db,True)
     run=latest(db,c.id,True)
     if not run:return
+    from whatsapp_carousel_selection import record_tap
+    record_tap(db,c,message,button_id)
     import ad_flow_service
     if not ad_flow_service.guard_run(db,run,c):return
     from bicycle_shopping import receive as shopping_receive

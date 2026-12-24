@@ -78,7 +78,10 @@ def test_carousel_quote_compact_and_browser_scrolls_without_sending(shopper,monk
     carousel=get_carousel(v)
     all_messages=v.client.get(f'/crm/whatsapp/api/conversations/{v.ids[0]}').json()['messages']
     inbound=next(m for m in all_messages if m['source']=='question_card_reply')
-    assert inbound['reply_context']['type']=='carousel'
+    assert inbound['reply_context']['type']=='carousel_selection'
+    assert inbound['reply_context']['card_number']==5
+    assert inbound['reply_context']['text']=='Bicycle 5 - 16 inch'
+    assert inbound['reply_context']['preview_url']=='https://cdn.shopify.com/5.png'
     assert inbound['reply_context']['message_id']==carousel['id']
     assert 'Price:' not in inbound['reply_context']['text']
     state=v.state()
@@ -110,6 +113,11 @@ def test_carousel_quote_compact_and_browser_scrolls_without_sending(shopper,monk
         assert wrap.locator('.carousel-card a').first.get_attribute('href')=='https://www.pixiepinks.shop/products/bicycle-1'
         assert '45,000' in wrap.locator('.carousel-price').first.inner_text()
         assert 'Price: Rs.' not in wrap.locator('.bubble').inner_text()
+        quote=page.locator(f'[data-message-id="{inbound["id"]}"] .selected-bicycle-quote')
+        api.expect(quote.locator('.selected-bicycle-name')).to_have_text('Bicycle 5 - 16 inch')
+        api.expect(quote.locator('.selected-bicycle-details')).to_contain_text('45,000.00')
+        assert quote.locator('img').get_attribute('src')=='https://cdn.shopify.com/5.png'
+        assert quote.locator('strong').inner_text()=='Customer selected bicycle 5'
         rail=wrap.locator('.carousel-rail');wrap.scroll_into_view_if_needed()
         assert rail.evaluate('n=>n.scrollWidth>n.clientWidth')
         api.expect(wrap.get_by_role('button',name='Previous bicycle')).to_be_disabled()
