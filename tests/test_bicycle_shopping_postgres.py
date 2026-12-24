@@ -42,7 +42,7 @@ def test_postgres_migration_default_flags_readonly_and_history_rollback(postgres
         db.execute(text('ROLLBACK TO SAVEPOINT cart_readonly'));return original(db)
     monkeypatch.setattr(diagnostic,'report',checked)
     diagnostic.main();out=capsys.readouterr().out;report=json.loads(out)
-    assert report['migration']=='20261222_75' and report['schema_ready'] and report['transaction_read_only']
+    assert report['migration']=='20261224_76' and report['schema_ready'] and report['transaction_read_only']
     assert report['database_write_count']==report['external_api_request_count']==0 and '94770000001' not in out
     assert report['bicycle_quantities']==2 and 'DO_NOT_PRINT' not in out and '4 years' not in out and 'private-retained-token' not in out
     command.downgrade(cfg,'20261221_74');command.upgrade(cfg,'head')

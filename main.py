@@ -41,7 +41,8 @@ from sqlalchemy import func, inspect, text, or_, and_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
-from settings import settings
+from settings import settings, production_environment
+import crm_auth_security
 import history_identity
 from conversation_history import Window, history_flags, VOICE
 from database import SessionLocal, engine
@@ -81,7 +82,6 @@ from image_understanding_service import inspect_customer_image, image_language, 
 from whatsapp_referral_service import extract_referral, public_referral
 from referral_preview_service import preview_candidate, preview_candidates, get_preview, PreviewError
 from seed import init_db
-from utils_auth import hash_password, verify_password
 from whatsapp_service import (
     AttachmentMediaError,
     download_whatsapp_attachment,
@@ -155,7 +155,13 @@ from shopify_fulfillment_service import (ShopifyFulfillmentError,
 logger = logging.getLogger(__name__)
 
 # ---------------------- App & Middleware ----------------------
-app = FastAPI(title=settings.APP_NAME)
+_public_api_docs = not production_environment()
+app = FastAPI(
+    title=settings.APP_NAME,
+    docs_url="/docs" if _public_api_docs else None,
+    redoc_url="/redoc" if _public_api_docs else None,
+    openapi_url="/openapi.json" if _public_api_docs else None,
+)
 
 app.add_middleware(
     SessionMiddleware,
@@ -2010,10 +2016,7 @@ def startup():
     init_db()
 
     with SessionLocal() as db:
-        admin = db.query(User).filter_by(username="admin").first()
-        if not admin:
-            db.add(User(username="admin", password_hash=hash_password("change-me"), role="ADMIN"))
-            db.commit()
+        crm_auth_security.ensure_admin(db, settings.ADMIN_PASSWORD, production=production_environment())
 
     _start_customer_question_worker()
     _start_staff_notification_worker()
@@ -2115,15 +2118,29 @@ def login_post(
     db: Session = Depends(get_db),
 ):
     request.session.clear()
-    user = db.query(User).filter(User.username == username).first()
-    if user and user.is_active and verify_password(password, user.password_hash):
+    # Validate redirect targets on both success and error.
+    if not _is_safe_next(next):
+        next = "/"
+    user = db.query(User).filter(User.username == username).first() if len(username) <= 100 else None
+    user_id = user.id if user else None
+    retry_after = crm_auth_security.reserve_login_attempt(db, user_id)
+    if retry_after:
+        return templates.TemplateResponse(
+            "login.html", {"request": request, "next": next, "login_throttled": True},
+            status_code=429, headers={"Retry-After": str(retry_after), "Cache-Control": "no-store"},
+        )
+    if crm_auth_security.verify_login_password(user, password):
+        # Capture the credential's session version before subsequent commits.
+        # A concurrent password reset must not authenticate an old password
+        # into a session carrying the new version.
+        auth_version = user.session_version or 0
+        authenticated_username = user.username
+        crm_auth_security.clear_login_attempts(db, user_id)
         from staff_notification_routes import revoke_browser
         revoke_browser(db, request)
-        request.session["uid"] = user.id
-        request.session['auth_version']=user.session_version or 0
-        request.session["user"] = {"username": user.username}
-        if not _is_safe_next(next):
-            next = "/"
+        request.session["uid"] = user_id
+        request.session['auth_version'] = auth_version
+        request.session["user"] = {"username": authenticated_username}
         next=staff_access.login_destination(user,next)
         return RedirectResponse(next, status_code=303)
     return RedirectResponse(f"{LOGIN_PATH}?error=Invalid&next={quote(next)}", status_code=303)

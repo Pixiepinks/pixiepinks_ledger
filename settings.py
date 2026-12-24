@@ -1,10 +1,27 @@
 import os
+import secrets
 from typing import Optional
 
 from pydantic_settings import BaseSettings
 from pydantic import Field
 
+def production_environment():
+    return (any(os.getenv(name) for name in (
+        "RAILWAY_PROJECT_ID", "RAILWAY_ENVIRONMENT_ID", "RAILWAY_ENVIRONMENT",
+    )) or os.getenv("APP_ENV", "").strip().lower() in {"production", "prod"})
+
+
+def _local_session_key():
+    # Missing production settings must fail, not fall back to a public key.
+    return "" if production_environment() else secrets.token_urlsafe(48)
+
+
 class Settings(BaseSettings):
+    def __init__(self, **values):
+        super().__init__(**values)
+        if production_environment() and (len(self.SECRET_KEY) < 32 or not self.SECRET_KEY.strip()):
+            raise RuntimeError("Production requires a secure SECRET_KEY of at least 32 characters")
+
     WHATSAPP_HISTORY_PAGINATION_ENABLED: bool = False
     WHATSAPP_HISTORY_SEARCH_ENABLED: bool = False
     WHATSAPP_HISTORY_DATE_NAVIGATION_ENABLED: bool = False
@@ -110,7 +127,8 @@ class Settings(BaseSettings):
     RETAIL_MAX_LABELS: int = Field(5000, ge=1, le=10000)
     RETAIL_MAX_VARIANTS: int = Field(50000, ge=1500, le=100000)
     CURRENCY: str = "LKR"
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "change-this-in-railway")
+    SECRET_KEY: str = Field(default_factory=_local_session_key, repr=False)
+    ADMIN_PASSWORD: Optional[str] = Field(None, repr=False)
     # Local fallback only. Set META_VERIFY_TOKEN in Railway for production.
     META_VERIFY_TOKEN: str = os.getenv(
         "META_VERIFY_TOKEN", "change-this-local-meta-verify-token"
