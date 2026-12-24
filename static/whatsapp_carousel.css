@@ -24,3 +24,10 @@
 @media(max-width:700px){.message.has-carousel{max-width:97%}.carousel-card{flex-basis:min(166px,85%)}.carousel-picture{height:114px}}
 
 @media(max-height:800px) and (min-width:701px){.carousel-picture{height:96px}.carousel-title{-webkit-line-clamp:2}.carousel-copy{padding:6px 8px;gap:3px}.carousel-heading{margin-bottom:6px}}
+
+/* Show the exact historical card chosen in the customer reply. */
+.message-quote.selected-bicycle-quote{gap:3px;min-height:68px}
+.message-quote.selected-bicycle-quote.has-preview{padding-right:94px;min-height:94px}
+.message-quote.selected-bicycle-quote img{width:76px;height:76px;object-fit:contain;background:#fff}
+.message-quote.selected-bicycle-quote .selected-bicycle-name{font-size:12px;font-weight:650;line-height:1.35;-webkit-line-clamp:4}
+.message-quote.selected-bicycle-quote .selected-bicycle-details{color:#9d174d;font-weight:700;line-height:1.35}

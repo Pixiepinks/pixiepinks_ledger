@@ -210,3 +210,12 @@ snapshot, including older messages loaded through history pagination. Missing
 or invalid receipts use the original text instead. The original message text
 and delivery metadata are retained for search and audit; the display does not
 read live catalogue prices, expose button tokens, or send any messages.
+
+Customer replies to carousel cards now show the exact selected bicycle in
+the CRM quote (photo, title, variant and originally offered price). The
+signed callback's receipt/index is recorded as immutable internal evidence
+even when the flow is paused; it does not imply an order was accepted. For
+older replies that predate this record, exact historical accepted events
+can be matched only if the carousel's consumed indexes and the accepted
+replies quoting that same carousel correspond one-to-one in order. An
+ambiguous reply stays generic rather than displaying the wrong product.
