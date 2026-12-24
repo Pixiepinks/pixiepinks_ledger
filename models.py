@@ -1,4 +1,4 @@
-from sqlalchemy import Index, Boolean, Column, Integer, String, Date, DateTime, ForeignKey, Numeric, Text, Float, Enum, JSON, UniqueConstraint, CheckConstraint, event, func, false
+from sqlalchemy import Index, Boolean, Column, Integer, BigInteger, String, Date, DateTime, ForeignKey, Numeric, Text, Float, Enum, JSON, UniqueConstraint, CheckConstraint, event, func, false
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from datetime import datetime
 from database import Base
@@ -105,6 +105,14 @@ class User(Base):
     section_access = Column(JSON, nullable=True)  # NULL preserves pre-existing role behavior.
     is_active = Column(Boolean, nullable=False, default=True, server_default='1')
     session_version = Column(Integer, nullable=False, default=0, server_default='0')
+
+
+class LoginAttemptWindow(Base):
+    __tablename__ = "login_attempt_windows"
+    # 0 is the shared unknown-account bucket; real account IDs are positive.
+    bucket = Column(Integer, primary_key=True)
+    attempts = Column(Integer, nullable=False)
+    window_end = Column(BigInteger, nullable=False)
 
 
 class StaffAccessAudit(Base):

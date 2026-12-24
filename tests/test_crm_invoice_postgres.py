@@ -69,7 +69,7 @@ def test_postgres_diagnostic_readonly_enforcement_no_network_no_private_output(i
     with sessions() as db:before=db.get(InvoicePolicy,1).version
     diagnostic.main();out=capsys.readouterr().out;result=json.loads(out)
     assert observed and result['transaction_read_only'] and result['database_write_count']==result['external_api_request_count']==0
-    assert result['migration']=='20261222_75' and result['schema_ready']
+    assert result['migration']=='20261224_76' and result['schema_ready']
     assert service.DEFAULT['bank_account'] not in out and service.DEFAULT['bank_beneficiary'] not in out
     with sessions() as db:assert db.get(InvoicePolicy,1).version==before and not db.query(SalesPayment).count()
 
