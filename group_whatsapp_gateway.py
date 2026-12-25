@@ -69,13 +69,33 @@ def configured():
             and bool(settings.META_APP_SECRET)
             and bool(settings.META_WHATSAPP_ACCESS_TOKEN)
             and bool(settings.META_WHATSAPP_PHONE_NUMBER_ID)
-            and bool([x for x in settings.GROUP_SLIS_PILOT_RECIPIENTS.split(",") if x.strip()])
+            and (settings.GROUP_SLIS_LIVE_ENABLED or bool(pilot_numbers()))
             and all(normalize_number(x) for x in settings.GROUP_SLIS_PILOT_RECIPIENTS.split(",") if x.strip()))
 
 
+def pilot_numbers():
+    return {normalize_number(x) for x in settings.GROUP_SLIS_PILOT_RECIPIENTS.split(",") if x.strip()}
+
+
 def pilot_allowed(number):
-    raw = settings.GROUP_SLIS_PILOT_RECIPIENTS.strip()
-    return bool(raw) and number in {normalize_number(x) for x in raw.split(",") if x.strip()}
+    return bool(number) and number in pilot_numbers()
+
+
+def recipient_allowed(number):
+    return bool(number) and (settings.GROUP_SLIS_LIVE_ENABLED or pilot_allowed(number))
+
+
+def slis_ad_ids():
+    # Exact Meta ad IDs only; never infer education intent from headline or URL.
+    return {x.strip() for x in settings.GROUP_SLIS_AD_IDS.split(",")
+            if re.fullmatch(r"[0-9]{5,32}", x.strip())}
+
+
+def is_slis_ad(message):
+    referral = message.get("referral")
+    return (isinstance(referral, dict) and referral.get("source_type") == "ad"
+            and isinstance(referral.get("source_id"), str)
+            and referral["source_id"] in slis_ad_ids())
 
 
 def digest(data):
@@ -134,8 +154,8 @@ def transmit(db, data, raw, post=httpx.post):
     except (ValueError, TypeError, AttributeError):
         raise HTTPException(422, "Invalid request ID") from None
     number = normalize_number(data.get("recipient"))
-    if not number or not pilot_allowed(number):
-        raise HTTPException(403, "Recipient is outside the authorized SLIS pilot")
+    if not recipient_allowed(number):
+        raise HTTPException(403, "Recipient is outside the authorized SLIS scope")
     kind = data.get("type")
     key = recipient_key(number)
     fingerprint = digest(raw)
@@ -150,6 +170,10 @@ def transmit(db, data, raw, post=httpx.post):
     payload = {"messaging_product":"whatsapp","recipient_type":"individual","to":number,
                "type":kind,"biz_opaque_callback_data":PREFIX+request_id}
     if kind == "template":
+        # Broad launch enables only recipient-initiated support. Do not send
+        # registration templates to unverified, non-pilot household numbers.
+        if not pilot_allowed(number):
+            raise HTTPException(403, "Proactive templates remain pilot-only")
         if set(data) - {"request_id","recipient","type","name","language","body_params","header_image_url"}:
             raise HTTPException(422, "Unexpected template fields")
         payload["template"] = valid_template(data)
@@ -208,10 +232,12 @@ def route_for_message(db, message, phone_id):
         return False
     number = normalize_number(message.get("from"))
     mid = message.get("id")
-    if not number or not pilot_allowed(number) or not isinstance(mid,str) or len(mid)>255:
+    if not recipient_allowed(number) or not isinstance(mid,str) or not mid or len(mid)>255:
         return False
-    # A misconfigured education pilot cannot block unrelated retail contacts.
-    # Pilot messages fail closed, never fall into the retail inbox.
+    # If the live gateway has lost its signing configuration, it cannot safely
+    # distinguish a previously elected education route. Fail closed instead of
+    # copying an education message into retail. In pilot only, other customers
+    # bypass this path entirely.
     if not configured():
         raise HTTPException(503, "Group gateway configuration unavailable")
     key = recipient_key(number)
@@ -227,12 +253,15 @@ def route_for_message(db, message, phone_id):
     switch_retail = bool(re.match(r"^PIXIE\s*PINKS(?:$|\s|:)", body, re.I))
     context = message.get("context")
     reply_id = context.get("id") if isinstance(context,dict) else None
-    # Old retail buttons/referrals and explicit retail replies stay on the retail flow.
-    retail_signal = switch_retail or bool(message.get("referral")) or message.get("type") in ("interactive","button")
+    # Only an explicitly registered Meta ad ID can override the normal
+    # referral-to-retail path, and only for a new text inquiry.
+    slis_ad = is_slis_ad(message) and message.get("type") == "text"
+    switch_slis = switch_slis or slis_ad
+    retail_signal = switch_retail or (bool(message.get("referral")) and not slis_ad) or message.get("type") in ("interactive","button")
     if reply_id and isinstance(reply_id,str):
         if db.query(GroupSLISSend).filter_by(provider_id=reply_id,recipient_key=key).first():
             switch_slis = True
-            retail_signal = switch_retail or bool(message.get("referral"))
+            retail_signal = switch_retail or (bool(message.get("referral")) and not slis_ad)
         else:
             from models import WhatsAppConversationMessage
             if db.query(WhatsAppConversationMessage.id).filter_by(whatsapp_message_id=reply_id).first():
@@ -368,6 +397,8 @@ def build_router(get_db, require_user, templates):
         return templates.TemplateResponse("group_communications.html",{
             "request":request,"user":user,"settings":settings,"page_title":"Group Communications",
             "enabled":enabled(),"configured":configured(),"pilot":bool(settings.GROUP_SLIS_PILOT_RECIPIENTS.strip()),
+            "live":settings.GROUP_SLIS_LIVE_ENABLED,
+            "slis_ad_count":len(slis_ad_ids()),
             "inbound":db.query(GroupSLISInbound).filter_by(forwarded=True).count(),
             "pending":db.query(GroupSLISInbound).filter_by(forwarded=False).count(),
             "accepted":db.query(GroupSLISSend).filter_by(state="ACCEPTED").count(),

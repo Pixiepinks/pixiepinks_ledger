@@ -137,3 +137,64 @@ def test_invalid_pilot_configuration_never_blocks_normal_retail(db,monkeypatch):
     assert not g.route_for_message(db,msg("wamid.other2","Hello",**{"from":"94771111111"}),PHONE_ID)
     with pytest.raises(HTTPException) as e:g.route_for_message(db,msg("wamid.pilot2","SLIS"),PHONE_ID)
     assert e.value.status_code==503
+
+
+def test_live_mode_allows_opt_in_not_random_retail_or_proactive_templates(db, monkeypatch):
+    other = "94771111111"
+    monkeypatch.setattr(settings, "GROUP_SLIS_LIVE_ENABLED", True)
+    assert g.configured()
+    def incoming(mid, body, **extra):
+        return msg(mid, body, **{"from": other, **extra})
+    def blocked(kind, status):
+        data, raw = request(kind, recipient=other)
+        with pytest.raises(HTTPException) as e:
+            g.transmit(db, data, raw, lambda *a, **kw: pytest.fail("Unexpected provider send"))
+        assert e.value.status_code == status
+    assert not g.route_for_message(db, incoming("retail-hi", "Hi"), PHONE_ID)
+    assert not g.route_for_message(db, incoming("retail-refer", "SLIS", referral={"source_id":"ad"}), PHONE_ID)
+    assert db.query(g.GroupSLISRoute).count() == 0
+    blocked("text", 409)
+    blocked("template", 403)
+    assert g.route_for_message(db, incoming("other-slis", "SLIS"), PHONE_ID)
+    assert not g.route_for_message(db, msg("pilot-retail","Hi"), PHONE_ID)
+    assert g.route_for_message(db, incoming("other-question", "Lesson question"), PHONE_ID)
+    data, raw = request("text", recipient=other)
+    assert g.transmit(db, data, raw, accepted)["accepted"]
+    blocked("template", 403)
+    assert g.route_for_message(db, incoming("other-stop","STOP"), PHONE_ID)
+    blocked("text", 403)
+    assert g.route_for_message(db, incoming("other-resume", "START SLIS"), PHONE_ID)
+    assert not g.route_for_message(db, incoming("other-switch","PIXIEPINKS"), PHONE_ID)
+    assert not g.route_for_message(db, incoming("other-bicycle","bicycle"), PHONE_ID)
+    blocked("text", 409)
+    assert g.route_for_message(db, incoming("other-original-context","Reply", context={"id":"wamid.slis"}), PHONE_ID)
+    assert not g.route_for_message(db, incoming("old-retail-button","",type="interactive"), PHONE_ID)
+    assert db.query(g.GroupSLISRoute).count() == 1
+    assert all(r.recipient_key != other for r in db.query(g.GroupSLISRoute).all())
+
+
+def test_live_flag_independent_of_pilot_and_master_kill_switch(db, monkeypatch):
+    monkeypatch.setattr(settings, "GROUP_SLIS_PILOT_RECIPIENTS", "")
+    assert not g.configured()
+    monkeypatch.setattr(settings, "GROUP_SLIS_LIVE_ENABLED", True)
+    assert g.configured()
+    monkeypatch.setattr(settings, "GROUP_SLIS_GATEWAY_ENABLED", False)
+    assert not g.route_for_message(db, msg("off","SLIS"), PHONE_ID)
+    monkeypatch.setattr(settings, "GROUP_SLIS_GATEWAY_ENABLED", True)
+    assert g.route_for_message(db, msg("on","SLIS"), PHONE_ID)
+
+
+def test_registered_slis_ads_only(monkeypatch, db):
+    monkeypatch.setattr(settings, "GROUP_SLIS_LIVE_ENABLED", True)
+    monkeypatch.setattr(settings, "GROUP_SLIS_AD_IDS", "11111111111111, 22222222222222, malformed")
+    other = "94771111111"
+    def ad(mid, source_id, source_type="ad", **extra):
+        return msg(mid,"Hi", **{"from":other,"referral":{"source_id":source_id,"source_type":source_type},**extra})
+    assert not g.route_for_message(db,ad("random","33333333333333"),PHONE_ID)
+    assert not g.route_for_message(db,ad("post","11111111111111","post"),PHONE_ID)
+    assert not g.route_for_message(db,ad("match-prefix","111111111111110"),PHONE_ID)
+    assert g.route_for_message(db,ad("education","11111111111111"),PHONE_ID)
+    assert g.route_for_message(db,msg("education-follow-up","Question",**{"from":other}),PHONE_ID)
+    assert not g.route_for_message(db,ad("retail","33333333333333"),PHONE_ID)
+    assert not g.route_for_message(db,msg("retail-follow-up","Hi",**{"from":other}),PHONE_ID)
+    assert not g.route_for_message(db,ad("retail-button","22222222222222",type="interactive"),PHONE_ID)
