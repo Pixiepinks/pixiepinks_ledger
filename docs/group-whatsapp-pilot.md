@@ -77,3 +77,32 @@ safeguards, teacher / education-staff least privilege, deletion/retention policy
 and both numbers' billing and actual delivery performance. The pilot-only
 allowlist must not be bypassed. Shared number does not remove per-message Meta
 charges, and profile reputation/business messaging limits may affect both brands.
+
+## Live inbound support rollout
+
+After the owner has verified the restricted pilot (inbound SLIS, automatic and
+manual support replies, and return to retail), deploy the coordinated live-mode
+changes to both services, including the private /students guard in SLIS. Keep
+existing matching credentials and pilot numbers. Add
+`GROUP_SLIS_LIVE_ENABLED=true` to **SLIS first**, with
+`GROUP_WHATSAPP_GATEWAY_ENABLED=true` and `WHATSAPP_ENABLED=false`. Deploy and
+check health; then add `GROUP_SLIS_LIVE_ENABLED=true` to **CRM** with
+`GROUP_SLIS_GATEWAY_ENABLED=true`. No new database migration is required.
+
+Ordinary first-contact text, existing retail referrals and retail buttons reach
+PixiePinks. SLIS users explicitly type SLIS (or START SLIS); selected SLIS routes
+remain separate until PIXIEPINKS or a retail signal. The gateway permits staff
+text only in a verified SLIS-specific 24-hour window. Templates remain
+pilot-only: consent and number ownership must be verified before widening
+proactive registration sends. Do not enable broadcast or unsolicited messages.
+Monitor Group Communications aggregate relay failures and retail health. If
+necessary disable CRM live mode first, then SLIS live mode; active non-pilot
+education conversations must be managed before rollback to avoid confusion.
+Do not change or rotate the existing shared secret during this rollout.
+
+Optional Meta ad routing: set `GROUP_SLIS_AD_IDS` **in CRM only** to the exact,
+comma-separated ad IDs of verified SLIS click-to-WhatsApp ads before publishing
+those ads. Only inbound text with Meta's referral source_type=ad and exact
+source_id is switched to SLIS. Unlisted ads, post referrals and malformed
+metadata stay retail. Do not use campaign/ad-set IDs, names or headline
+matching. The dashboard shows the count. Default is empty.

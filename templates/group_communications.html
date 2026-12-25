@@ -8,9 +8,10 @@
 </div>
 <section style="background:white;padding:22px;border:1px solid #ddd;border-radius:12px">
 <h2>SLIS gateway status</h2>
-<p><strong>{{ 'Enabled' if enabled else 'Disabled — no change to current WhatsApp flows' }}</strong> · {{ 'Transport configured' if configured else 'Private transport configuration required' }} · {{ 'Restricted pilot' if pilot else 'Pilot recipient list required' }}</p>
+<p><strong>{{ 'Enabled' if enabled else 'Disabled — no change to current WhatsApp flows' }}</strong> · {{ 'Transport configured' if configured else 'Private transport configuration required' }} · {{ 'Live inbound support' if live else ('Restricted pilot' if pilot else 'Pilot recipient list required') }}</p>
+<p>SLIS Meta ads configured: {{ slis_ad_count }}. All unlisted ads remain on PixiePinks.</p>
 <p>Messages relayed: {{ inbound }} · Relay retry pending: {{ pending }} · Provider accepted: {{ accepted }} · Send review: {{ review }}</p>
 <p>Only aggregate routing and delivery counts are shown. Student messages, marks, addresses and account records remain in SLIS. Send <b>SLIS</b> to start education support or <b>PIXIEPINKS</b> to return to retail.</p>
-<p>Do not enable for real pupils until the group identity, approved templates, consent and privacy safeguards are verified.</p>
+<p>Support is inbound-first. Proactive registration templates remain restricted to the authorized pilot. Never request passwords, sensitive pupil details or payment data in WhatsApp.</p>
 </section>
 {% endblock %}

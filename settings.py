@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     GROUP_SLIS_TEMPLATE_NAMES: str = ""
     GROUP_SLIS_HEADER_IMAGE_URL: str = ""
     GROUP_SLIS_PILOT_RECIPIENTS: str = ""
+    GROUP_SLIS_LIVE_ENABLED: bool = False
+    GROUP_SLIS_AD_IDS: str = ""
 
     WHATSAPP_HISTORY_PAGINATION_ENABLED: bool = False
     WHATSAPP_HISTORY_SEARCH_ENABLED: bool = False
