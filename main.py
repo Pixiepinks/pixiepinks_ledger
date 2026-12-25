@@ -1,6 +1,7 @@
 import voice_trace
 import inbox_reply_queue
 import global_ai_control
+import group_whatsapp_gateway
 import asyncio
 import threading
 import hashlib
@@ -1602,6 +1603,8 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
                         or delivery_status not in {"sent", "delivered", "read", "failed"}):
                     continue
                 with SessionLocal() as db:
+                    if group_whatsapp_gateway.enabled() and group_whatsapp_gateway.handle_status(db,delivery,account_metadata.get("phone_number_id")):
+                        continue
                     # Reminder delivery evidence stays active with send gates OFF.
                     reminder_callback=delivery.get('biz_opaque_callback_data')
                     from payment_reminder_models import PaymentReminderOperation
@@ -1703,6 +1706,10 @@ async def receive_meta_webhook(request: Request, background_tasks: BackgroundTas
                     logger.warning("Ignored malformed WhatsApp message object")
                     continue
 
+                if group_whatsapp_gateway.enabled():
+                    # SLIS is routed before retail persistence, AI, media or orders.
+                    if await run_in_threadpool(group_whatsapp_gateway.handle_inbound,message,account_metadata.get("phone_number_id")):
+                        continue
                 try:
                     received_at = datetime.utcfromtimestamp(int(message.get("timestamp")))
                 except (TypeError, ValueError, OSError, OverflowError):
@@ -4849,6 +4856,7 @@ app.include_router(build_saved_voice_router(get_db, require_user, _require_csrf,
 
 from staff_routes import build_router as build_staff_router
 app.include_router(build_staff_router(get_db,require_user,_csrf_token,templates))
+app.include_router(group_whatsapp_gateway.build_router(get_db,require_user,templates))
 
 from conversation_assignment_routes import build_router as build_assignment_router
 app.include_router(build_assignment_router(get_db,require_user,_require_csrf))

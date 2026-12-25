@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Group Communications</h1>
+<p>One WhatsApp gateway, separate PixiePinks and SLIS business workflows.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:20px 0">
+  <section style="background:white;padding:22px;border:1px solid #ddd;border-radius:12px"><h2>PixiePinks</h2><p>Retail shopping, customer support, orders and delivery.</p><a href="/crm/whatsapp">Open retail inbox</a></section>
+  <section style="background:white;padding:22px;border:1px solid #ddd;border-radius:12px"><h2>SLIS</h2><p>Education support, registration and Home Visits. Private, separate student records and inbox.</p><a href="https://slis-e.com/admin/whatsapp-inbox" target="_blank" rel="noopener noreferrer">Open SLIS inbox</a></section>
+</div>
+<section style="background:white;padding:22px;border:1px solid #ddd;border-radius:12px">
+<h2>SLIS gateway status</h2>
+<p><strong>{{ 'Enabled' if enabled else 'Disabled — no change to current WhatsApp flows' }}</strong> · {{ 'Transport configured' if configured else 'Private transport configuration required' }} · {{ 'Restricted pilot' if pilot else 'Pilot recipient list required' }}</p>
+<p>Messages relayed: {{ inbound }} · Relay retry pending: {{ pending }} · Provider accepted: {{ accepted }} · Send review: {{ review }}</p>
+<p>Only aggregate routing and delivery counts are shown. Student messages, marks, addresses and account records remain in SLIS. Send <b>SLIS</b> to start education support or <b>PIXIEPINKS</b> to return to retail.</p>
+<p>Do not enable for real pupils until the group identity, approved templates, consent and privacy safeguards are verified.</p>
+</section>
+{% endblock %}

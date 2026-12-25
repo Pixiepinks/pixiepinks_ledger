@@ -22,6 +22,12 @@ class Settings(BaseSettings):
         if production_environment() and (len(self.SECRET_KEY) < 32 or not self.SECRET_KEY.strip()):
             raise RuntimeError("Production requires a secure SECRET_KEY of at least 32 characters")
 
+    GROUP_SLIS_GATEWAY_ENABLED: bool = False
+    GROUP_SLIS_GATEWAY_SECRET: str = Field("", repr=False)
+    GROUP_SLIS_TEMPLATE_NAMES: str = ""
+    GROUP_SLIS_HEADER_IMAGE_URL: str = ""
+    GROUP_SLIS_PILOT_RECIPIENTS: str = ""
+
     WHATSAPP_HISTORY_PAGINATION_ENABLED: bool = False
     WHATSAPP_HISTORY_SEARCH_ENABLED: bool = False
     WHATSAPP_HISTORY_DATE_NAVIGATION_ENABLED: bool = False
